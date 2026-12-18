@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2M אב-טיפוס</title>
+<meta name="claude:search" content="Clickable prototype of B2M, a Hebrew right-to-left civic app where residents verify their phone and location, vote on hyper-local neighborhood issues and turn results into action. It has a one-question-per-screen onboarding with a glowing neighborhood skyline, a feed with an AI agent that proposes actions for approval, a hex map of micro-areas, an AI letter generator, commitments, local crowdfunding, mutual aid and an implementation tracker, plus a municipality dashboard. Soft teal, peach and coral palette in a phone frame.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#0d1918);--card:light-dark(#ffffff,#142321);--ink:light-dark(#1c2a29,#edf4f2);--mut:light-dark(#5b6a68,#9db1ad);--line:light-dark(#ece4da,#22332f);--deep:light-dark(#0e4f4a,#0a2f2c);--deep2:light-dark(#13665f,#114640);--peach:light-dark(#ffe3d1,#3b2a21);--coral:light-dark(#f25f3c,#ff8466);--mint:light-dark(#dcf3eb,#163a33);--sun:#ffc857;--r:20px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.55 Assistant,"Segoe UI",Arial,sans-serif;overflow:clip}
+h1,h2,h3,.num{font-family:Rubik,Assistant,Arial,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;padding:12px 16px 20px;position:relative;overflow:clip}
+.blob{position:absolute;border-radius:50%;pointer-events:none;animation:drift 18s ease-in-out infinite alternate}
+.b1{width:520px;height:520px;background:#ffb38f;opacity:.16;top:-160px;inset-inline-start:-140px}
+.b2{width:420px;height:420px;background:#7fd6c2;opacity:.14;bottom:-140px;inset-inline-end:-100px;animation-duration:22s}
+@keyframes drift{to{transform:translate(40px,30px) scale(1.08)}}
+.bar{width:min(1100px,100%);display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#e9f6f2;padding-bottom:10px;position:relative;z-index:1;font-size:14px}
+.bar b{font-family:Rubik,Arial,sans-serif;font-size:18px;color:#fff}
+.bar span{opacity:.75;flex:1}
+.bar button{background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:8px 14px;min-height:40px}
+.bar button:hover{background:rgba(255,255,255,.22)}
+.phone{width:min(430px,100%);height:100%;max-height:900px;background:var(--bg);border-radius:38px;box-shadow:0 30px 80px rgba(0,0,0,.35),0 0 0 10px rgba(255,255,255,.06);overflow:hidden;position:relative;z-index:1;display:flex;flex-direction:column;transition:width .45s cubic-bezier(.2,.8,.2,1),border-radius .45s}
+.phone.wide{width:min(1100px,100%);border-radius:24px}
+@media(max-width:520px){.stage{padding:0}.bar{padding:8px 12px;background:var(--deep)}.bar span{display:none}.phone{border-radius:0;box-shadow:none;max-height:none}}
+#app{flex:1;display:flex;flex-direction:column;min-height:0}
+.in{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.in2{animation:rise .55s .08s cubic-bezier(.2,.8,.2,1) both}
+.in3{animation:rise .55s .16s cubic-bezier(.2,.8,.2,1) both}
+.calm .in,.calm .in2,.calm .in3,.still,.still .sheet{animation:none}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+</style>
+<style>
+.onb{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.sky{background:var(--deep);color:#fff;padding:22px 22px 0;position:relative}
+.sky svg{display:block;width:100%;height:auto}
+.sky .cnt{position:absolute;top:18px;inset-inline-end:22px;font-size:13px;opacity:.8}
+.sky .lg{position:absolute;top:16px;inset-inline-start:22px;font-family:Rubik,Assistant,Arial,sans-serif;font-weight:700;font-size:18px}
+.w{fill:#1c6a63;transition:fill .6s,opacity .6s}
+.w.on{fill:var(--sun)}
+.glow{fill:var(--sun);opacity:0;transition:opacity .8s}
+.glow.on{opacity:.22}
+.q{padding:28px 24px 12px;flex:1;display:flex;flex-direction:column;gap:14px}
+.q h1{font-size:clamp(30px,8vw,38px);font-weight:700}
+.qt{font-family:Rubik;font-size:clamp(26px,7vw,32px);font-weight:700;line-height:1.15;display:block}
+.lead{font-size:17px;color:var(--mut);margin:0}
+.hint{font-size:14px;color:var(--mut);margin:0}
+.kick{color:var(--coral);font-weight:700;margin:0;font-size:15px}
+.field{width:100%;font-size:22px;padding:14px 18px;border-radius:16px;border:2px solid var(--line);background:var(--card);min-height:58px;transition:border-color .2s}
+.field:focus{border-color:var(--deep2);outline:none}
+.field.otp{letter-spacing:.6em;text-align:center;font-family:Rubik;font-size:28px}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(8px)}50%{transform:translateX(-8px)}75%{transform:translateX(4px)}}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:10px 18px;min-height:46px;font-size:17px;transition:all .2s}
+.chip:hover{border-color:var(--deep2)}
+.chip.on{background:var(--deep);border-color:var(--deep);color:#fff;transform:scale(1.04)}
+.opt{display:flex;gap:14px;align-items:center;text-align:start;width:100%;border:2px solid var(--line);background:var(--card);border-radius:var(--r);padding:16px;transition:all .2s}
+.opt:hover{border-color:var(--deep2);transform:translateY(-2px)}
+.opt i{flex:none;width:46px;height:46px;border-radius:14px;background:var(--mint);display:grid;place-items:center;font-style:normal}
+.opt b{display:block;font-size:18px}.opt small{color:var(--mut);font-size:14px;display:block}
+.foot{padding:12px 24px 24px;display:flex;gap:12px;align-items:center}
+.cta{flex:1;background:var(--coral);color:#fff;border-radius:999px;min-height:56px;font-size:18px;font-weight:700;box-shadow:0 10px 24px -10px var(--coral);transition:transform .15s,opacity .2s}
+.cta:active{transform:scale(.97)}
+.cta:disabled{opacity:.35;box-shadow:none;cursor:default}
+.ghost{color:var(--mut);padding:10px 12px;min-height:44px;font-size:16px}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.checks li{display:flex;gap:10px;align-items:center;font-size:16px;animation:rise .4s both}
+.ck{width:26px;height:26px;border-radius:50%;background:var(--deep2);display:grid;place-items:center;flex:none}
+.ck svg path{stroke-dasharray:20;stroke-dashoffset:20;animation:draw .5s .1s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.radar{width:120px;height:120px;margin:6px auto;position:relative}
+.radar span{position:absolute;inset:0;border-radius:50%;border:2px solid var(--deep2);animation:ping 1.8s ease-out infinite}
+.radar span:nth-child(2){animation-delay:.6s}.radar span:nth-child(3){animation-delay:1.2s}
+.radar em{position:absolute;inset:44px;border-radius:50%;background:var(--coral)}
+@keyframes ping{from{transform:scale(.3);opacity:1}to{transform:scale(1);opacity:0}}
+.lvl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lvl div{height:10px;border-radius:6px;background:var(--line);transition:background .5s}
+.lvl div.on{background:var(--deep2)}
+.lvn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mut)}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.big{font-family:Rubik;font-size:56px;font-weight:700;color:var(--coral);line-height:1}
+select.field{appearance:none;font-size:19px}
+</style>
+<div class="stage">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="bar"><b>B2M</b><span>אב-טיפוס לחיץ · כל הנתונים, השמות והמספרים הם דוגמה</span><button id="city" type="button">לוח עירייה</button><button id="reset" type="button">התחלה מחדש</button></div>
+  <div class="phone" id="phone"><div id="app">
+
+
+<div class="onb"><div class="sky"><div class="lg">B2M</div><svg viewBox="0 0 360 150" aria-hidden="true"></svg></div>
+<div class="q"><p class="kick">B2M</p><h1>השכונה שלך מחכה לקול שלך</h1><p class="lead">כמה שאלות קצרות, אחת בכל מסך, ואתה בפנים. לוקח פחות מדקה.</p></div></div>
+  </div><div id="toast" role="status" aria-live="polite"></div></div>
+</div>
+
+<style>
+.top{display:flex;align-items:center;gap:10px;padding:16px 18px 10px;background:var(--bg)}
+.top .hood{flex:1}
+.top .hood b{font-family:Rubik;font-size:20px;display:block;line-height:1.1}
+.top .hood small{color:var(--mut);font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border-radius:999px;padding:5px 10px;background:var(--mint);color:var(--deep2)}
+:root[data-theme=dark] .badge{color:#8fe0cc}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .badge{color:#8fe0cc}}
+.av{width:42px;height:42px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;font-family:Rubik;font-weight:700;font-size:18px}
+.scr>*,.onb>*{flex:none}
+.scr{flex:1;overflow-y:auto;padding:4px 16px 24px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:6px 6px 10px}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut);min-height:52px;border-radius:14px;padding-top:4px;transition:color .2s}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--deep2);font-weight:700}
+:root[data-theme=dark] .tabs button.on{color:#8fe0cc}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tabs button.on{color:#8fe0cc}}
+.tabs .plus span{width:48px;height:48px;border-radius:16px;background:var(--coral);color:#fff;display:grid;place-items:center;margin-top:-18px;box-shadow:0 10px 20px -8px var(--coral);transition:transform .2s}
+.tabs .plus:hover span{transform:rotate(90deg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.hero{background:var(--deep);color:#fff;border:0;position:relative;overflow:hidden}
+.hero h2{font-size:20px}
+.hero .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.hero .num{font-size:30px;font-weight:700;display:block}
+.hero small{opacity:.8;font-size:13px}
+.hero p{margin:12px 0 0;font-size:15px;opacity:.9}
+.hero .ring{position:absolute;width:180px;height:180px;border-radius:50%;border:26px solid rgba(255,200,87,.14);top:-70px;inset-inline-start:-60px}
+.agent{background:var(--peach);border:0}
+.agent h3{font-size:17px;display:flex;gap:8px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--coral);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.prop{background:var(--card);border-radius:16px;padding:12px 14px;margin-top:10px}
+.prop p{margin:0 0 2px;font-weight:700}
+.prop small{color:var(--mut)}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{white-space:nowrap;border-radius:999px;padding:9px 16px;min-height:44px;font-weight:700;font-size:15px;background:var(--deep2);color:#fff;transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.co{background:var(--coral)}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}
+.sec h2{font-size:19px}
+.sec small{color:var(--mut)}
+.iss{text-align:start;width:100%;display:block;transition:transform .2s,box-shadow .2s}
+.iss:hover{transform:translateY(-2px);box-shadow:0 12px 24px -16px rgba(0,0,0,.4)}
+.iss h3{font-size:17px;margin:8px 0 10px;font-family:Assistant;font-weight:700;line-height:1.3}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
+.pill{white-space:nowrap;border-radius:999px;padding:3px 10px;background:var(--mint);color:var(--ink);font-size:13px}
+.pill.st{background:var(--peach)}
+.track{height:10px;border-radius:6px;background:var(--line);overflow:hidden;display:flex}
+.track i{display:block;height:100%;background:var(--deep2);width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.track i.no{background:var(--coral);opacity:.75}
+.pct{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.voted{color:var(--deep2);font-weight:700}
+.empty{color:var(--mut);text-align:center;padding:12px}
+</style>
+
+<style>
+.ov{position:absolute;inset:0;background:rgba(5,20,18,.45);display:flex;align-items:flex-end;z-index:5;animation:fade .25s both}
+@keyframes fade{from{opacity:0}}
+.sheet{background:var(--bg);width:100%;max-height:92%;border-radius:28px 28px 0 0;overflow-y:auto;padding:10px 18px 28px;animation:up .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes up{from{transform:translateY(100%)}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.sheet h2{font-size:24px;margin:6px 0 8px}
+.sheet .x{position:sticky;top:0;float:left;width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px}
+.vote{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.vote button{min-height:56px;border-radius:16px;font-weight:700;font-size:17px;border:2px solid var(--line);background:var(--card);position:relative;overflow:hidden;transition:all .2s}
+.vote button.y.on{background:var(--deep2);color:#fff;border-color:var(--deep2)}
+.vote button.n.on{background:var(--coral);color:#fff;border-color:var(--coral)}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rip .7s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.steps{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding-bottom:14px;position:relative}
+.steps li::before{content:"";position:absolute;inset-inline-start:13px;top:26px;bottom:0;width:2px;background:var(--line)}
+.steps li:last-child::before{display:none}
+.steps li.done::before{background:var(--deep2)}
+.steps b{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:13px}
+.steps li.done b{background:var(--deep2);border-color:var(--deep2);color:#fff}
+.steps li.now b{border-color:var(--coral);color:var(--coral)}
+.steps span{padding-top:2px}
+.steps small{display:block;color:var(--mut)}
+.letter{white-space:pre-wrap;font-size:15px;line-height:1.7;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;min-height:120px}
+.cur::after{content:"▍";color:var(--coral);animation:pulse .8s infinite}
+.com{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.com:last-child{border:0}
+.com .who{flex:1}.com .who small{display:block;color:var(--mut)}
+.st-ok{background:var(--mint);color:var(--deep2)}.st-wip{background:var(--peach)}.st-bad{background:var(--coral);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{border-radius:999px;min-height:40px;font-size:14px;font-weight:600;color:var(--mut)}
+.seg button.on{background:var(--deep);color:#fff}
+.hexw svg{width:100%;height:auto;display:block}
+.hex{cursor:pointer;transition:opacity .3s;stroke:var(--bg);stroke-width:3}
+.hex.sel{stroke:var(--coral);stroke-width:4}
+.tog{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tog:last-child{border:0}
+.tog div{flex:1}.tog small{display:block;color:var(--mut)}
+.sw{width:52px;height:30px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on{background:var(--deep2)}.sw.on::after{transform:translateX(-22px)}
+.sw.lock{opacity:.6;cursor:not-allowed}
+.pro{background:linear-gradient(135deg,var(--coral),#ff9a6b);color:#fff;border:0}
+.pro ul{margin:8px 0 12px;padding-inline-start:20px}
+.pro .btn{background:#fff;color:#c2411f}
+textarea.field{font-size:17px;min-height:100px;resize:vertical}
+input.field.sm,select.field.sm{font-size:17px;min-height:50px;padding:10px 14px}
+label.lb{font-weight:700;font-size:15px;display:block;margin-bottom:6px}
+#toast{position:absolute;bottom:92px;inset-inline:16px;z-index:9;display:flex;justify-content:center;pointer-events:none}
+#toast div{background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.3);animation:toast 2.8s both;max-width:100%}
+@keyframes toast{0%{opacity:0;transform:translateY(20px)}10%,85%{opacity:1;transform:none}100%{opacity:0}}
+.city{flex:1;overflow-y:auto;padding:22px clamp(16px,3vw,32px) 28px;display:flex;flex-direction:column;gap:18px}
+.city h1{font-size:clamp(26px,4vw,38px)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpis .card .num{font-size:34px;font-weight:700;display:block;color:var(--deep2)}
+:root[data-theme=dark] .kpis .card .num{color:#8fe0cc}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .kpis .card .num{color:#8fe0cc}}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:13px}
+.hb{display:grid;grid-template-columns:90px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.hb .track i{background:var(--coral)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<script>
+{
+const app = document.getElementById('app');
+const phone = document.getElementById('phone');
+const toastEl = document.getElementById('toast');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('he-IL');
+
+const HOODS = ['גילה','תלפיות','ארנונה','קטמון','בקעה','קריית היובל','הר חומה','פסגת זאב'];
+const HOUSE = ['לבד','זוג','משפחה עם ילדים','שותפים לדירה','מעדיף לא לומר'];
+const TOPICS = ['תחבורה','ניקיון','גנים ופארקים','חינוך','בטיחות','עסקים מקומיים','נגישות','תרבות'];
+const STAGES = ['הצבעה','מכתב נשלח','תשובת העירייה','בביצוע','בוצע'];
+const BASE = [
+  {id:1,t:'גן שעשועים מוצל ליד המרכז המסחרי',cat:'גנים ופארקים',scope:'שכונה',d:'הגן הקיים חשוף לשמש ורוב היום ריק בקיץ. מבקשים הצללה, ברזיית מים וספסלים להורים.',yes:612,no:230,sig:140,stage:1,fund:{got:18400,goal:40000},com:[{who:'חבר מועצה (דוגמה)',type:'נבחר ציבור',st:'wip',txt:'התחייב להעלות לסדר היום'},{who:'מאפיית השכונה (דוגמה)',type:'עסק מקומי',st:'ok',txt:'תרמה ₪2,000 לגיוס'}],hex:9},
+  {id:2,t:'קו אוטובוס ישיר למרכז העיר בשעות הבוקר',cat:'תחבורה',scope:'שכונה',d:'בין 6:30 ל-8:30 יש צפיפות קשה וזמן נסיעה של יותר משעה. מבקשים קו מהיר בשעות השיא.',yes:1240,no:290,sig:310,stage:2,fund:null,com:[{who:'סיעה בעירייה (דוגמה)',type:'נבחר ציבור',st:'ok',txt:'הגישה בקשה רשמית למשרד התחבורה'}],hex:16},
+  {id:3,t:'מעבר חציה מואר ליד בית הספר',cat:'בטיחות',scope:'רחוב',d:'ילדים חוצים בחושך בחורף. מבקשים תאורה, פס האטה וסדרן בבוקר.',yes:590,no:50,sig:88,stage:3,fund:null,com:[{who:'ועד ההורים (דוגמה)',type:'ארגון',st:'ok',txt:'ליווה את הביצוע מול העירייה'}],hex:22},
+  {id:4,t:'שוק איכרים בימי שישי בכיכר',cat:'עסקים מקומיים',scope:'שכונה',d:'שוק קטן של חקלאים ויוצרים מהאזור, בבוקר עד הצהריים.',yes:234,no:176,sig:61,stage:0,fund:{got:3200,goal:12000},com:[],hex:12},
+  {id:5,t:'פינוי פסולת גושית פעמיים בשבוע',cat:'ניקיון',scope:'שכונה',d:'ערימות גזם ורהיטים נשארות ברחוב ימים שלמים. מבקשים פינוי קבוע פעמיים בשבוע.',yes:725,no:255,sig:120,stage:0,fund:null,com:[{who:'קבלן הפינוי (דוגמה)',type:'עסק',st:'bad',txt:'התחייב לפינוי שבועי ולא עמד בזה'}],hex:5},
+  {id:6,t:'רמפה לכיסאות גלגלים במרכז הקהילתי',cat:'נגישות',scope:'רחוב',d:'הכניסה היחידה למרכז הקהילתי היא במדרגות.',yes:880,no:20,sig:70,stage:4,fund:null,com:[{who:'המתנ"ס (דוגמה)',type:'ארגון',st:'ok',txt:'הרמפה נבנתה ונפתחה'}],hex:19}
+];
+const AID = [
+  {k:'offer',who:'מיכל',sk:'חינוך',t:'שיעורי עזר במתמטיקה לכיתות ז׳–ט׳, בהתנדבות',dist:'300 מ׳'},
+  {k:'need',who:'שמואל',sk:'הסעה',t:'מחפש הסעה להדסה עין כרם ביום שלישי בבוקר',dist:'450 מ׳'},
+  {k:'offer',who:'אבי',sk:'כלים',t:'מקדחה וסולם להשאלה, אפשר לאסוף בערב',dist:'200 מ׳'},
+  {k:'need',who:'גינה קהילתית',sk:'התנדבות',t:'מתנדבים לניקיון הגינה ביום שישי ב-9:00',dist:'600 מ׳'},
+  {k:'offer',who:'רינה',sk:'מחשבים',t:'עזרה למבוגרים בהתקנת אפליקציות וסמארטפון',dist:'350 מ׳'}
+];
+const TOTAL = 1284;
+
+const S = {step:0,name:'',house:'',phone:'',otp:'',locMode:'',scan:0,hood:'',street:'',level:0,doc:0,interests:[],tab:'home',issue:null,votes:{},skip:[],iss:null,letter:'',seg:'com',hexSel:null,hexMode:'p',agent:true,pro:false,aidF:'all',helped:[],view:'app',draft:{t:'',d:'',cat:'',scope:'שכונה'}};
+
+function toast(msg){ toastEl.innerHTML = '<div>' + esc(msg) + '</div>'; clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.innerHTML = '', 2900); }
+function snap(){ window.claude?.hot?.snapshot?.(() => ({S})); }
+function iss(){ if(!S.iss) S.iss = JSON.parse(JSON.stringify(BASE)); return S.iss; }
+const byId = id => iss().find(x => x.id === id);
+const pctYes = i => { const t = i.yes + i.no; return t ? Math.round(i.yes / t * 100) : 0; };
+const lvlName = l => ['לא מאומת','אות','נספר','תושב מאומת'][l];
+const greet = () => { const h = new Date().getHours(); return h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'; };
+const ck = '<span class="ck"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+
+/* ---------- skyline ---------- */
+const HS = [{x:0,w:56,h:70,r:'f'},{x:58,w:48,h:96,r:'d'},{x:108,w:62,h:62,r:'f'},{x:172,w:44,h:110,r:'t'},{x:218,w:64,h:78,r:'d'},{x:284,w:76,h:58,r:'f'}];
+function skyline(p){
+  const wins = []; HS.forEach(h => { for(let yy = 150 - h.h + 16; yy < 138; yy += 22){ for(let xx = h.x + 10; xx + 10 < h.x + h.w; xx += 16){ wins.push([xx, yy]); } } });
+  const lit = Math.round(p * wins.length);
+  const houses = HS.map(h => { const top = 150 - h.h; let roof = ''; if(h.r === 'd') roof = `<path d="M${h.x+6} ${top} a${h.w/2-6} ${h.w/2-10} 0 0 1 ${h.w-12} 0z" fill="#d9c7a8"/>`; if(h.r === 't') roof = `<path d="M${h.x} ${top} L${h.x+h.w/2} ${top-26} L${h.x+h.w} ${top}z" fill="#c9b08a"/>`; return roof + `<rect x="${h.x}" y="${top}" width="${h.w}" height="${h.h}" rx="3" fill="#e8dcc6"/><rect x="${h.x+h.w-10}" y="${top}" width="10" height="${h.h}" fill="#d3c3a6"/>`; }).join('');
+  const w = wins.map((c,i) => `<circle class="glow ${i<lit?'on':''}" cx="${c[0]+4}" cy="${c[1]+6}" r="11"/><rect class="w ${i<lit?'on':''}" x="${c[0]}" y="${c[1]}" width="8" height="12" rx="4"/>`).join('');
+  return `<circle cx="300" cy="34" r="16" fill="#ffe3b0" opacity="${.4 + p*.6}"/><path d="M0 150 Q90 118 180 132 T360 124 V150z" fill="#0a3d39"/>${houses}${w}<rect x="0" y="146" width="360" height="4" fill="#0a3d39"/>`;
+}
+
+/* ---------- onboarding ---------- */
+const STEPS = [
+  {h:() => `<p class="kick in">B2M</p><h1 class="in2">השכונה שלך מחכה לקול שלך</h1><p class="lead in3">כמה שאלות קצרות, אחת בכל מסך, ואתה בפנים. לוקח פחות מדקה.</p>`, ok:() => true, btn:'בוא נתחיל', noBack:true},
+  {h:() => `<label class="qt in" for="f-name">איך קוראים לך?</label><input class="field in2" id="f-name" data-f="name" autocomplete="given-name" placeholder="שם פרטי" value="${esc(S.name)}"><p class="hint in3">השם מופיע רק לשכנים שאתה בוחר לפנות אליהם.</p>`, ok:() => S.name.trim().length >= 2},
+  {h:() => `<p class="qt in">מי גר איתך בבית?</p><div class="chips in2">${HOUSE.map(x => `<button type="button" class="chip ${S.house===x?'on':''}" data-a="house" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="hint in3">כך נראה לך קודם נושאים שנוגעים לך, כמו גנים או בתי ספר.</p>`, ok:() => !!S.house},
+  {h:() => `<label class="qt in" for="f-phone">מה מספר הטלפון שלך?</label><input class="field in2" id="f-phone" data-f="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="050-000-0000" value="${esc(S.phone)}"><p class="hint in3">נשלח קוד חד-פעמי. המספר לא מוצג לאף אחד, ומונע הצבעות כפולות.</p>`, ok:() => S.phone.replace(/\D/g,'').length >= 9, go:() => toast('קוד נשלח. בדמו הקוד הוא 1234')},
+  {h:() => `<label class="qt in" for="f-otp">הקלד את הקוד שקיבלת</label><input class="field otp in2" id="f-otp" data-f="otp" inputmode="numeric" maxlength="4" dir="ltr" autocomplete="one-time-code" placeholder="••••" value="${esc(S.otp)}"><p class="hint in3">נשלח ל-<span dir="ltr">${esc(S.phone)}</span> · בדמו: 1234</p>`, ok:() => S.otp === '1234', go:() => { S.level = Math.max(S.level,1); }},
+  {h:locH, ok:() => S.scan === 4 || (S.locMode === 'addr' && S.hood && S.street.trim().length > 1), go:() => { if(S.locMode === 'gps') S.level = Math.max(S.level,2); else S.level = Math.max(S.level,1); }, btnF:() => S.locMode === 'gps' ? 'זה נכון, המשך' : 'המשך'},
+  {h:docH, ok:() => true, btnF:() => S.level >= 3 ? 'המשך' : 'אולי אחר כך'},
+  {h:() => `<p class="qt in">מה הכי חשוב לך ב${esc(S.hood||'שכונה')}?</p><div class="chips in2">${TOPICS.map(x => `<button type="button" class="chip ${S.interests.includes(x)?'on':''}" data-a="topic" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="hint in3">אפשר לבחור כמה שרוצים. הסוכן שלך ישתמש בזה כדי להציע לך פעולות.</p>`, ok:() => S.interests.length > 0},
+  {h:() => `<p class="kick in">הקול שלך נדלק</p><h1 class="in2">ברוך הבא ל${esc(S.hood)}, ${esc(S.name)}</h1><p class="lead in3">כבר <b id="cu">0</b> שכנים מאומתים כאן. אתה מספר ${fmt(TOTAL+1)}.</p><div class="card in3"><div class="lvl">${[1,2,3].map(i => `<div class="${S.level>=i?'on':''}"></div>`).join('')}</div><div class="lvn"><span>אות</span><span>נספר</span><span>תושב מאומת</span></div><p class="hint" style="margin-top:8px">רמת האימות שלך: <b>${lvlName(S.level)}</b>. ${S.level>=2?'הקולות שלך נספרים בתוצאה הרשמית.':'הקולות שלך מוצגים כאות. אמת מיקום כדי שייספרו.'}</p></div>`, ok:() => true, btn:'כניסה לשכונה', after:() => countUp(document.getElementById('cu'), TOTAL)}
+];
+
+function locH(){
+  if(S.locMode === 'gps'){
+    const L = ['מיקום GPS התקבל','זמן תגובת הרשת תואם לירושלים','לא זוהו VPN או פרוקסי'];
+    return `<p class="qt in">${S.scan < 4 ? 'מאמתים את המיקום שלך' : 'נמצאת ב' + esc(S.hood)}</p>${S.scan < 4 ? '<div class="radar"><span></span><span></span><span></span><em></em></div>' : ''}<ul class="checks">${L.slice(0, Math.min(S.scan,3)).map(x => `<li>${ck}${x}</li>`).join('')}</ul>${S.scan === 4 ? `<p class="hint">בדמו המיקום מדומה. במערכת האמיתית שומרים רק את השכונה, לא את הכתובת.</p><button type="button" class="ghost" data-a="addr" style="align-self:flex-start">לא נכון? אבחר ידנית</button>` : ''}`;
+  }
+  if(S.locMode === 'addr'){
+    return `<p class="qt in">איפה אתה גר?</p><div class="in2"><label class="lb" for="f-hood">שכונה</label><select class="field" id="f-hood" data-f="hood"><option value="">בחר שכונה</option>${HOODS.map(h => `<option ${S.hood===h?'selected':''}>${esc(h)}</option>`).join('')}</select></div><div class="in3"><label class="lb" for="f-street">רחוב</label><input class="field" id="f-street" data-f="street" placeholder="שם הרחוב" value="${esc(S.street)}"></div><p class="hint">כתובת ידנית נספרת כ"אות". אפשר להשלים לאימות מלא במסך הבא.</p>`;
+  }
+  return `<p class="qt in">איך לאמת שאתה גר באזור?</p><button type="button" class="opt in2" data-a="gps"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg></i><span><b>מיקום אוטומטי</b><small>הכי מהיר. בודקים GPS, זמני תגובת רשת ו-VPN</small></span></button><button type="button" class="opt in3" data-a="addr"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i><span><b>הקלדת כתובת</b><small>בחירת שכונה ורחוב ידנית</small></span></button>`;
+}
+function docH(){
+  const scanning = S.doc === 1;
+  return `<p class="qt in">רוצה להיות "תושב מאומת"?</p><div class="card in2"><div class="lvl">${[1,2,3].map(i => `<div class="${S.level>=i?'on':''}"></div>`).join('')}</div><div class="lvn"><span>אות</span><span>נספר</span><span>תושב מאומת</span></div></div>
+  <p class="lead in3">תושב מאומת נכלל בדוחות הרשמיים שנשלחים לעירייה. הכוח של כל קול נשאר שווה.</p>
+  ${S.level >= 3 ? `<ul class="checks"><li>${ck}המסמך אומת ונמחק מהשרת</li><li>${ck}קיבלת תג "תושב מאומת"</li></ul>` : scanning ? '<div class="radar"><span></span><span></span><span></span><em></em></div><p class="hint" style="text-align:center">בודקים את המסמך…</p>' : `<label class="opt file in3"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 14h6M9 17h4"/></svg></i><span><b>העלאת חשבון חשמל, ארנונה או מסמך</b><small>תמונה או PDF. נבדק אוטומטית ונמחק</small></span><input type="file" id="f-doc" accept="image/*,.pdf" aria-label="העלאת מסמך"></label>`}`;
+}
+
+function onb(){
+  const st = STEPS[S.step];
+  const p = S.step / (STEPS.length - 1);
+  const btn = st.btnF ? st.btnF() : (st.btn || 'המשך');
+  const showBtn = !(S.step === 5 && !S.locMode) && !(S.step === 5 && S.locMode === 'gps' && S.scan < 4) && S.doc !== 1;
+  app.innerHTML = `<div class="onb"><div class="sky"><div class="lg">B2M</div>${S.step>0 && S.step<STEPS.length-1 ? `<div class="cnt">שאלה ${S.step} מתוך ${STEPS.length-2}</div>` : ''}<svg viewBox="0 0 360 150" aria-hidden="true">${skyline(p)}</svg></div><form class="q" id="qf" novalidate>${st.h()}</form><div class="foot">${st.noBack ? '' : '<button type="button" class="ghost" data-a="back">חזרה</button>'}${showBtn ? `<button type="button" class="cta" id="next" data-a="next" ${st.ok() ? '' : 'disabled'}>${btn}</button>` : ''}</div></div>`;
+  const f = app.querySelector('.q input:not([type=file]), .q select');
+  if(f && window.matchMedia('(min-width:521px)').matches) f.focus();
+  st.after && st.after();
+}
+function next(){
+  const st = STEPS[S.step];
+  if(!st.ok()) return;
+  st.go && st.go();
+  S.step++;
+  if(S.step >= STEPS.length){ S.step = 99; toast('ברוך הבא! ההצבעה הראשונה שלך מחכה'); }
+  render();
+}
+function countUp(el, to){ if(!el) return; const t0 = performance.now(); const tick = t => { const k = Math.min(1,(t - t0)/1400); el.textContent = fmt(to * (1 - (1-k)**3)); if(k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+function startGps(){
+  S.locMode = 'gps'; S.scan = 0; S.hood = 'גילה'; render();
+  [700,1400,2100,2700].forEach((ms,i) => setTimeout(() => { if(S.locMode === 'gps' && S.step === 5){ S.scan = i+1; render(); } }, ms));
+}
+
+/* ---------- app ---------- */
+const ICONS = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path d="M12 8l3.5 2v4L12 16l-3.5-2v-4z"/></svg>',
+  plus:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  act:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
+};
+const TABS = [['home','בית'],['map','מפה'],['new',''],['act','פעולה'],['me','אני']];
+
+function issueCard(i){
+  const v = S.votes[i.id], p = pctYes(i);
+  return `<button type="button" class="card iss" data-a="open" data-v="${i.id}"><div class="meta"><span class="pill">${esc(i.cat)}</span><span class="pill st">${STAGES[i.stage]}</span><span>· ${esc(i.scope)}</span></div><h3>${esc(i.t)}</h3><div class="track"><i style="width:0" data-w="${p}"></i><i class="no" style="width:0" data-w="${100-p}"></i></div><div class="pct"><span>${p}% בעד · ${fmt(i.yes+i.no)} מאומתים</span>${v ? `<span class="voted">הצבעת ${v==='yes'?'בעד':'נגד'}</span>` : '<span>טרם הצבעת</span>'}</div></button>`;
+}
+function myStats(){
+  const n = Object.keys(S.votes).length;
+  const letters = iss().filter(i => S.votes[i.id] && i.stage >= 1).length;
+  const done = iss().filter(i => S.votes[i.id] && i.stage >= 3).length;
+  return {n, letters, done};
+}
+function homeV(){
+  const m = myStats();
+  const props = S.agent ? iss().filter(i => !S.votes[i.id] && !S.skip.includes(i.id) && i.stage === 0 || (!S.votes[i.id] && !S.skip.includes(i.id) && S.interests.includes(i.cat) && i.stage < 3)).slice(0,2) : [];
+  const list = iss().slice().sort((a,b) => a.stage - b.stage || (b.yes+b.no) - (a.yes+a.no));
+  return `<div class="card hero in"><div class="ring"></div><h2>${greet()}, ${esc(S.name)}</h2><div class="row"><div><span class="num">${m.n}</span><small>הצבעות שלך</small></div><div><span class="num">${m.letters}</span><small>הגיעו לעירייה</small></div><div><span class="num">${m.done}</span><small>בביצוע או בוצעו</small></div></div><p>יחד עם ${fmt(TOTAL)} שכנים: ${iss().filter(i=>i.stage>=3).length} החלטות של ${esc(S.hood)} כבר בביצוע או בוצעו.</p></div>
+  ${props.length ? `<div class="card agent in2"><h3><span class="dot"></span>הסוכן שלך הכין ${props.length} פעולות</h3>${props.map(i => `<div class="prop"><p>להצביע בעד: ${esc(i.t)}</p><small>${S.interests.includes(i.cat) ? 'תואם לתחום "' + esc(i.cat) + '" שבחרת' : 'הצבעה פתוחה בשכונה שלך'} · ${pctYes(i)}% מהשכנים בעד</small><div class="acts"><button type="button" class="btn" data-a="agentok" data-v="${i.id}">אשר והצבע</button><button type="button" class="btn alt" data-a="open" data-v="${i.id}">פרטים</button><button type="button" class="btn alt" data-a="agentno" data-v="${i.id}">לא עכשיו</button></div></div>`).join('')}<p class="hint" style="margin-top:10px">שום דבר לא נשלח בלי האישור שלך.</p></div>` : ''}
+  <div class="sec in3"><h2>מה קורה ב${esc(S.hood)}</h2><small>${list.length} נושאים</small></div>
+  ${list.map(issueCard).join('')}`;
+}
+function hexes(){
+  const out = []; const r = 28, w = Math.sqrt(3)*r;
+  let k = 0;
+  for(let row = 0; row < 5; row++){ for(let col = 0; col < 6; col++){ k++; const cx = 66 + col*w + (row%2 ? w/2 : 0), cy = 40 + row*r*1.5; const p = ((k*37) % 100)/100*.75 + .2; const top = BASE[(k*5) % BASE.length]; out.push({k,cx,cy,p,top}); } }
+  return out;
+}
+function mapV(){
+  const H = hexes(), r = 28, me = 14;
+  const sel = H.find(h => h.k === S.hexSel);
+  const poly = (cx,cy) => [0,1,2,3,4,5].map(i => { const a = Math.PI/180*(60*i-30); return (cx + r*Math.cos(a)).toFixed(1) + ',' + (cy + r*Math.sin(a)).toFixed(1); }).join(' ');
+  const cats = [...new Set(BASE.map(b => b.cat))];
+  const col = c => ['var(--deep2)','var(--coral)','#e3a43a','#5a8fd6','#8a6fd1','#3aa17e'][cats.indexOf(c) % 6];
+  return `<div class="sec in"><h2>מפת ${esc(S.hood)}</h2><small>${fmt(TOTAL)} מאומתים</small></div>
+  <div class="seg in" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" class="${S.hexMode==='p'?'on':''}" data-a="hexmode" data-v="p">השתתפות</button><button type="button" class="${S.hexMode==='t'?'on':''}" data-a="hexmode" data-v="t">הנושא הכי חם</button></div>
+  <div class="card hexw in2"><svg viewBox="0 0 400 260" role="img" aria-label="תרשים אזורים של השכונה">${H.map(h => `<polygon class="hex ${S.hexSel===h.k?'sel':''}" data-a="hex" data-v="${h.k}" points="${poly(h.cx,h.cy)}" fill="${S.hexMode==='p' ? 'var(--deep2)' : col(h.top.cat)}" fill-opacity="${S.hexMode==='p' ? h.p.toFixed(2) : .75}"><title>אזור ${h.k}</title></polygon>`).join('')}${(() => { const m = H.find(h => h.k === me); return `<circle cx="${m.cx}" cy="${m.cy}" r="9" fill="var(--coral)" stroke="#fff" stroke-width="3" pointer-events="none"/><text x="${m.cx}" y="${m.cy+26}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" pointer-events="none">אתה כאן</text>`; })()}</svg>
+  <p class="hint">תרשים אזורים להמחשה, לא מפת רחובות. כל משושה הוא מיקרו-אזור של כ-300 בתים.</p>
+  ${S.hexMode==='t' ? `<div class="chips" style="gap:6px;margin-top:8px">${cats.map(c => `<span class="pill" style="background:transparent;border:2px solid ${col(c)}">${esc(c)}</span>`).join('')}</div>` : ''}</div>
+  ${sel ? `<div class="card in"><div class="meta"><span class="pill">אזור ${sel.k}</span><span>${Math.round(sel.p*420)} מאומתים · השתתפות ${Math.round(sel.p*100)}%</span></div><h3 style="margin:10px 0 6px;font-size:17px">הנושא המוביל: ${esc(byId(sel.top.id).t)}</h3><button type="button" class="btn" data-a="open" data-v="${sel.top.id}">לנושא</button></div>` : '<p class="empty">לחץ על אזור כדי לראות מה חשוב לשכנים שם</p>'}`;
+}
+function newV(){
+  const d = S.draft;
+  return `<div class="sec in"><h2>הצעה חדשה ל${esc(S.hood)}</h2></div>
+  <div class="card in2" style="display:grid;gap:14px">
+  <div><label class="lb" for="n-t">מה צריך לקרות?</label><input class="field sm" id="n-t" data-d="t" placeholder="למשל: ספסלים בתחנת האוטובוס" value="${esc(d.t)}"></div>
+  <div><label class="lb" for="n-d">למה זה חשוב?</label><textarea class="field" id="n-d" data-d="d" placeholder="תאר בקצרה את הבעיה">${esc(d.d)}</textarea></div>
+  <div><span class="lb">תחום</span><div class="chips">${TOPICS.map(x => `<button type="button" class="chip ${d.cat===x?'on':''}" data-a="dcat" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+  <div><span class="lb">היקף</span><div class="chips">${['רחוב','שכונה','עיר'].map(x => `<button type="button" class="chip ${d.scope===x?'on':''}" data-a="dscope" data-v="${x}">${x}</button>`).join('')}</div></div>
+  <div class="acts"><button type="button" class="btn alt" data-a="improve">שפר ניסוח עם AI</button><button type="button" class="btn co" data-a="publish">פרסם להצבעה</button></div>
+  <p class="hint">ההצעה תוצג לתושבים ב${esc(S.hood)} בלבד. הצבעה נסגרת אחרי 14 יום.</p></div>`;
+}
+function actV(){
+  const segs = [['com','מחויבויות'],['fund','גיוסים'],['aid','עזרה הדדית'],['trk','מעקב']];
+  let body = '';
+  if(S.seg === 'com'){
+    const all = iss().flatMap(i => i.com.map(c => ({...c, it:i})));
+    const lab = {ok:'מקיים',wip:'בתהליך',bad:'לא עמד'};
+    body = `<p class="hint">התג "מכבד את קול התושבים" ניתן רק למי שעמד בהתחייבות. אי אפשר לקנות אותו.</p><div class="card">${all.map(c => `<div class="com"><div class="who"><b>${esc(c.who)}</b><small>${esc(c.type)} · ${esc(c.txt)}</small><small>על: ${esc(c.it.t)}</small></div><span class="pill st-${c.st}">${lab[c.st]}</span></div>`).join('')}</div>`;
+  } else if(S.seg === 'fund'){
+    body = iss().filter(i => i.fund).map(i => { const p = Math.min(100, Math.round(i.fund.got / i.fund.goal * 100)); return `<div class="card"><h3 style="font-size:17px;margin-bottom:8px">${esc(i.t)}</h3><div class="track"><i style="width:0;background:var(--coral)" data-w="${p}"></i></div><div class="pct"><span>₪${fmt(i.fund.got)} מתוך ₪${fmt(i.fund.goal)}</span><span>${p}%</span></div><div class="acts"><button type="button" class="btn co" data-a="give" data-v="${i.id}">תרום ₪50</button><button type="button" class="btn alt" data-a="open" data-v="${i.id}">להצבעה</button></div></div>`; }).join('') + '<p class="hint">הכסף עובר דרך ספק סליקה מורשה ישירות למארגן המאומת. B2M גובה עמלה של 5%.</p>';
+  } else if(S.seg === 'aid'){
+    const L = AID.filter(a => S.aidF === 'all' || a.k === S.aidF);
+    body = `<div class="chips">${[['all','הכל'],['offer','מציעים עזרה'],['need','צריכים עזרה']].map(([k,l]) => `<button type="button" class="chip ${S.aidF===k?'on':''}" data-a="aidf" data-v="${k}">${l}</button>`).join('')}</div>${L.map(a => { const id = AID.indexOf(a); const h = S.helped.includes(id); return `<div class="card"><div class="meta"><span class="pill ${a.k==='need'?'st':''}">${a.k==='need'?'צריך עזרה':'מציע'}</span><span class="pill">${esc(a.sk)}</span><span>· ${esc(a.who)} · ${a.dist}</span></div><p style="margin:8px 0 0;font-weight:600">${esc(a.t)}</p><div class="acts"><button type="button" class="btn ${h?'alt':''}" data-a="help" data-v="${id}">${h ? 'נשלח ✓' : a.k==='need' ? 'אני יכול לעזור' : 'אשמח לעזרה'}</button></div></div>`; }).join('')}<p class="hint">רק שכנים מאומתים מאותו אזור רואים את הלוח. מספרי טלפון לא נחשפים.</p>`;
+  } else {
+    body = iss().map(i => `<button type="button" class="card iss" data-a="open" data-v="${i.id}"><h3 style="margin-top:0">${esc(i.t)}</h3><div class="lvl" style="grid-template-columns:repeat(5,minmax(0,1fr))">${STAGES.map((s,k) => `<div class="${k<=i.stage?'on':''}"></div>`).join('')}</div><div class="pct"><span>${STAGES[i.stage]}</span><span>שלב ${i.stage+1} מתוך 5</span></div></button>`).join('');
+  }
+  return `<div class="sec in"><h2>מהצבעה לפעולה</h2></div><div class="seg in">${segs.map(([k,l]) => `<button type="button" class="${S.seg===k?'on':''}" data-a="seg" data-v="${k}">${l}</button>`).join('')}</div><div class="in2" style="display:grid;gap:12px">${body}</div>`;
+}
+function meV(){
+  return `<div class="card in" style="display:flex;gap:14px;align-items:center"><div class="av" style="width:58px;height:58px;font-size:24px">${esc(S.name.slice(0,1))}</div><div style="flex:1"><h2 style="font-size:22px">${esc(S.name)}</h2><span class="hint">${esc(S.hood)} · ${esc(S.house)}</span></div></div>
+  <div class="card in2"><h3 style="font-size:17px">רמת אימות: ${lvlName(S.level)}</h3><div class="lvl" style="margin-top:10px">${[1,2,3].map(i => `<div class="${S.level>=i?'on':''}"></div>`).join('')}</div><div class="lvn"><span>אות</span><span>נספר</span><span>תושב מאומת</span></div>${S.level < 3 ? `<label class="btn file" style="display:inline-flex;align-items:center;margin-top:12px">השלם אימות במסמך<input type="file" id="f-doc2" accept="image/*,.pdf" aria-label="העלאת מסמך"></label>` : '<p class="hint" style="margin-top:8px">אתה נכלל בדוחות הרשמיים לעירייה.</p>'}</div>
+  <div class="card in2"><h3 style="font-size:17px;margin-bottom:4px">סוכן AI</h3>
+   <div class="tog"><div><b>הצעות פעולה אוטומטיות</b><small>הסוכן מוצא הצבעות ומכתבים לפי התחומים שלך</small></div><button type="button" class="sw ${S.agent?'on':''}" data-a="agent" aria-label="הצעות אוטומטיות" aria-pressed="${S.agent}"></button></div>
+   <div class="tog"><div><b>אישור לפני כל פעולה</b><small>תמיד פעיל. הסוכן לא מצביע ולא שולח בשמך בלי אישור</small></div><span class="sw on lock" aria-label="תמיד פעיל"></span></div></div>
+  <div class="card in3"><h3 style="font-size:17px">התחומים שלך</h3><div class="chips" style="margin-top:10px">${TOPICS.map(x => `<button type="button" class="chip ${S.interests.includes(x)?'on':''}" data-a="topic" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+  <div class="card pro in3"><h3 style="font-size:20px">B2M Pro למארגנים · ₪49 לחודש</h3><ul><li>מכתבי AI ללא הגבלה (בחינם: 3 בחודש)</li><li>דף קמפיין, מפת תומכים וייצוא חתימות</li><li>דוח השפעה שבועי לשכונה</li></ul><button type="button" class="btn" data-a="pro">${S.pro ? 'Pro פעיל ✓' : 'נסה 14 יום בחינם'}</button></div>
+  <div class="card"><h3 style="font-size:17px">פרטיות</h3><p class="hint" style="margin-top:6px">שומרים את השכונה, לא את הכתובת. ההצבעות שלך לא נמכרות. נתונים יוצאים רק כמצרפיים, מ-50 משתתפים ומעלה.</p><div class="acts"><button type="button" class="btn alt" data-a="cityv">איך העירייה רואה את זה</button></div></div>`;
+}
+function sheetV(){
+  const i = byId(S.issue); if(!i) return '';
+  const v = S.votes[i.id], p = pctYes(i);
+  const lab = {ok:'מקיים',wip:'בתהליך',bad:'לא עמד'};
+  const notes = ['פתוח להצבעה עד סוף החודש','נשלח למחלקת פניות הציבור','התקבלה תשובה: הנושא בבדיקה תקציבית','הקבלן התחיל לעבוד','הושלם ונבדק בשטח על ידי תושבים'];
+  return `<div class="ov ${openAnim?'':'still'}" data-a="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(i.t)}"><button type="button" class="x" data-a="close" aria-label="סגירה">×</button><div class="grab"></div>
+  <div class="meta"><span class="pill">${esc(i.cat)}</span><span class="pill st">${STAGES[i.stage]}</span><span>· ${esc(i.scope)} · ${esc(S.hood)}</span></div>
+  <h2>${esc(i.t)}</h2><p style="margin:0;color:var(--mut)">${esc(i.d)}</p>
+  ${i.stage === 0 || !v ? `<div class="vote"><button type="button" class="y ${v==='yes'?'on':''}" data-a="vote" data-v="yes">בעד</button><button type="button" class="n ${v==='no'?'on':''}" data-a="vote" data-v="no">נגד</button></div>` : '<div style="height:14px"></div>'}
+  <div class="track" style="height:14px"><i style="width:0" data-w="${p}"></i><i class="no" style="width:0" data-w="${100-p}"></i></div>
+  <div class="pct"><span><b>${p}%</b> בעד · ${fmt(i.yes)} מול ${fmt(i.no)}</span><span>${fmt(i.sig)} אותות לא נספרים</span></div>
+  ${v ? `<p class="hint" style="margin-top:8px">${S.level>=2 ? '✓ הקול שלך נספר בתוצאה הרשמית' : 'הקול שלך מוצג כאות. אמת מיקום כדי שייספר.'}</p>` : ''}
+  <h3 style="font-size:18px;margin-top:20px">מה קרה אחרי ההצבעה</h3>
+  <ol class="steps">${STAGES.map((s,k) => `<li class="${k<i.stage?'done':k===i.stage?'now':''}"><b>${k<i.stage?'✓':k+1}</b><span>${s}${k<=i.stage?`<small>${notes[k]}</small>`:''}</span></li>`).join('')}</ol>
+  <div class="acts"><button type="button" class="btn co" data-a="letter">${S.letter ? 'כתוב מכתב מחדש' : 'צור מכתב לעירייה עם AI'}</button></div>
+  <div id="lt">${S.letter ? `<div class="letter" style="margin-top:12px">${esc(S.letter)}</div><div class="acts"><button type="button" class="btn" data-a="copy">העתק</button><button type="button" class="btn alt" data-a="send">שלח אחרי אישור</button></div>` : ''}</div>
+  ${i.fund ? (() => { const fp = Math.min(100, Math.round(i.fund.got/i.fund.goal*100)); return `<h3 style="font-size:18px;margin-top:20px">גיוס מקומי</h3><div class="track" style="margin-top:8px"><i style="width:0;background:var(--coral)" data-w="${fp}"></i></div><div class="pct"><span>₪${fmt(i.fund.got)} מתוך ₪${fmt(i.fund.goal)}</span><span>${fp}%</span></div><div class="acts"><button type="button" class="btn co" data-a="give" data-v="${i.id}">תרום ₪50</button></div>`; })() : ''}
+  ${i.com.length ? `<h3 style="font-size:18px;margin-top:20px">מי התחייב</h3><div class="card" style="margin-top:8px">${i.com.map(c => `<div class="com"><div class="who"><b>${esc(c.who)}</b><small>${esc(c.txt)}</small></div><span class="pill st-${c.st}">${lab[c.st]}</span></div>`).join('')}</div>` : ''}
+  </div></div>`;
+}
+function appV(){
+  const prevScr = app.querySelector('#scr'), prevSh = app.querySelector('.sheet');
+  const keep = prevScr && prevScr.dataset.tab === S.tab ? prevScr.scrollTop : 0;
+  const keepSh = prevSh && !openAnim ? prevSh.scrollTop : 0;
+  const views = {home:homeV,map:mapV,new:newV,act:actV,me:meV};
+  app.innerHTML = `<header class="top"><div class="hood"><b>${esc(S.hood)}</b><small>${fmt(TOTAL)} שכנים מאומתים</small></div><span class="badge">${lvlName(S.level)}</span><div class="av" aria-hidden="true">${esc(S.name.slice(0,1))}</div></header>
+  <main class="scr" id="scr" data-tab="${S.tab}">${views[S.tab]()}</main>
+  <nav class="tabs" aria-label="ניווט">${TABS.map(([k,l]) => k === 'new' ? `<button type="button" class="plus ${S.tab===k?'on':''}" data-a="tab" data-v="new" aria-label="הצעה חדשה"><span>${ICONS.plus}</span></button>` : `<button type="button" class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${ICONS[k]}${l}</button>`).join('')}</nav>${S.issue ? sheetV() : ''}`;
+  const scr = app.querySelector('#scr'); scr.style.scrollBehavior = 'auto'; scr.scrollTop = keep; scr.style.scrollBehavior = ''; const sh = app.querySelector('.sheet'); if(sh) sh.scrollTop = keepSh;
+}
+function cityV(){
+  const L = iss().slice().sort((a,b) => (b.yes+b.no) - (a.yes+a.no));
+  const hoodsP = [['גילה',64],['תלפיות',48],['ארנונה',41],['קטמון',37],['בקעה',29],['קריית היובל',22]];
+  const tot = L.reduce((s,i) => s + i.yes + i.no, 0);
+  return `<div class="city"><div><p class="kick">לוח עירייה · דוגמה למנוי B2M לרשויות</p><h1>תושבי ${esc(S.hood||'גילה')} רוצים קודם כול תחבורה ובטיחות</h1></div>
+  <div class="kpis"><div class="card"><span class="num">${fmt(TOTAL)}</span><span class="hint">תושבים מאומתים בשכונה</span></div><div class="card"><span class="num">${fmt(tot)}</span><span class="hint">קולות נספרים החודש</span></div><div class="card"><span class="num">${iss().filter(i=>i.stage===1).length}</span><span class="hint">פניות שממתינות לתשובה רשמית</span></div><div class="card"><span class="num">9 ימים</span><span class="hint">זמן תגובה ממוצע של המחלקות</span></div></div>
+  <div class="grid2"><div class="card"><h2 style="font-size:19px;margin-bottom:6px">נושאים לפי היקף השתתפות</h2><div style="overflow-x:auto"><table class="stack"><thead><tr><th>נושא</th><th>בעד</th><th>קולות</th><th>שלב</th><th></th></tr></thead><tbody>${L.map(i => `<tr><td>${esc(i.t)}</td><td>${pctYes(i)}%</td><td>${fmt(i.yes+i.no)}</td><td><span class="pill st">${STAGES[i.stage]}</span></td><td>${i.stage<=1?`<button type="button" class="btn" data-a="reply" data-v="${i.id}" style="min-height:40px;padding:6px 12px">השב רשמית</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2 style="font-size:19px">השתתפות לפי שכונה</h2><p class="hint">אחוז הבתים עם תושב מאומת</p>${hoodsP.map(([n,v]) => `<div class="hb"><span>${n}</span><div class="track"><i style="width:0" data-w="${v}"></i></div><b>${v}%</b></div>`).join('')}<p class="hint" style="margin-top:10px">הנתונים מצרפיים בלבד, ומוצגים רק לאזור עם 50 משתתפים ומעלה.</p></div></div>
+  <div class="acts"><button type="button" class="btn alt" data-a="back2">חזרה לאפליקציה</button></div></div>`;
+}
+
+let lastKey = '', openAnim = false;
+function bars(calm){ const set = () => app.querySelectorAll('[data-w]').forEach(e => e.style.width = e.dataset.w + '%'); if(calm){ app.querySelectorAll('[data-w]').forEach(e => e.style.transition = 'none'); set(); void app.offsetWidth; app.querySelectorAll('[data-w]').forEach(e => e.style.transition = ''); } else requestAnimationFrame(() => requestAnimationFrame(set)); }
+function render(){
+  const key = S.view + '|' + (S.step < STEPS.length ? 's' + S.step : S.tab) + '|' + S.seg;
+  const calm = key === lastKey; lastKey = key;
+  app.classList.toggle('calm', calm);
+  phone.classList.toggle('wide', S.view === 'city');
+  if(S.view === 'city') app.innerHTML = cityV();
+  else if(S.step < STEPS.length) onb();
+  else appV();
+  bars(calm && !openAnim);
+  openAnim = false;
+  snap();
+}
+
+function vote(id, val, btn){
+  const i = byId(id); const prev = S.votes[id];
+  const counted = S.level >= 2;
+  if(prev === val) return;
+  if(prev){ if(counted){ i[prev==='yes'?'yes':'no']--; } else i.sig--; }
+  if(counted){ i[val==='yes'?'yes':'no']++; } else i.sig++;
+  S.votes[id] = val;
+  if(btn){ const r = document.createElement('span'); r.className = 'rip'; const s = btn.offsetWidth; r.style.cssText = `width:${s}px;height:${s}px;left:0;top:${-s/2+20}px`; btn.appendChild(r); }
+  setTimeout(() => { render(); toast(counted ? 'הקול שלך נספר. תודה!' : 'נספר כאות. אמת מיקום כדי שהקול ייספר'); }, btn ? 260 : 0);
+}
+function makeLetter(i){
+  const d = new Date().toLocaleDateString('he-IL');
+  return `לכבוד\nמחלקת פניות הציבור, עיריית ירושלים\n\nהנדון: ${i.t} – בקשת תושבי ${S.hood}\n\nשלום רב,\nנכון ל-${d}, ${fmt(i.yes+i.no)} תושבים מאומתים של ${S.hood} הצביעו בפלטפורמת B2M על ההצעה "${i.t}", ו-${pctYes(i)}% מהם תמכו בה.\n\n${i.d}\n\nנבקש לקבל תשובה בכתב בתוך 30 יום, הכוללת עמדה, לוח זמנים ואיש קשר. התוצאות המלאות, בפילוח לפי מיקרו-אזורים ובלי פרטים מזהים, פתוחות לעיונכם.\n\nבכבוד רב,\n${S.name}, בשם ${fmt(i.yes)} תושבים תומכים`;
+}
+function typeLetter(){
+  const i = byId(S.issue); const full = makeLetter(i); S.letter = '';
+  const box = document.getElementById('lt');
+  box.innerHTML = '<div class="letter cur" style="margin-top:12px" id="lb"></div>';
+  const lb = document.getElementById('lb'); let n = 0;
+  const reduce = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const tick = () => { n = reduce ? full.length : Math.min(full.length, n + 4); lb.textContent = full.slice(0,n); if(n < full.length) setTimeout(tick, 16); else { S.letter = full; render(); } };
+  tick();
+}
+function docUpload(fromApp){
+  S.doc = 1; if(!fromApp) render(); else toast('בודקים את המסמך…');
+  setTimeout(() => { S.doc = 2; S.level = 3; render(); toast('אומתת! קיבלת תג תושב מאומת'); }, 1800);
+}
+
+app.addEventListener('click', e => {
+  const t = e.target.closest('[data-a]'); if(!t) return;
+  const a = t.dataset.a, v = t.dataset.v;
+  if(a === 'close' && e.target !== t) return;
+  switch(a){
+    case 'next': next(); break;
+    case 'back': if(S.step === 5 && S.locMode){ S.locMode = ''; S.scan = 0; } else if(S.step > 0) S.step--; render(); break;
+    case 'house': S.house = v; render(); setTimeout(next, 380); break;
+    case 'topic': S.interests = S.interests.includes(v) ? S.interests.filter(x => x !== v) : [...S.interests, v]; render(); break;
+    case 'gps': startGps(); break;
+    case 'addr': S.locMode = 'addr'; S.scan = 0; if(S.hood === 'גילה' && !S.street) S.hood = ''; render(); break;
+    case 'tab': S.tab = v; S.issue = null; render(); break;
+    case 'open': S.issue = +v; S.letter = ''; openAnim = true; render(); break;
+    case 'close': S.issue = null; S.letter = ''; render(); break;
+    case 'vote': vote(S.issue, v, t); break;
+    case 'agentok': vote(+v, 'yes'); break;
+    case 'agentno': S.skip.push(+v); render(); toast('בסדר, הסוכן לא יציע את זה שוב'); break;
+    case 'letter': typeLetter(); break;
+    case 'copy': try { navigator.clipboard.writeText(S.letter).then(() => toast('המכתב הועתק'), () => toast('ההעתקה נחסמה בדפדפן הזה')); } catch(err){ toast('ההעתקה נחסמה בדפדפן הזה'); } break;
+    case 'send': toast('בגרסה המלאה המכתב יישלח רק אחרי האישור שלך'); break;
+    case 'give': { const i = byId(+v); i.fund.got += 50; render(); toast('תודה! ₪50 נוספו לגיוס (דמו)'); break; }
+    case 'seg': S.seg = v; render(); break;
+    case 'aidf': S.aidF = v; render(); break;
+    case 'help': if(!S.helped.includes(+v)){ S.helped.push(+v); render(); toast('נשלחה הודעה לשכן דרך B2M (דמו)'); } break;
+    case 'hex': S.hexSel = +v; render(); break;
+    case 'hexmode': S.hexMode = v; render(); break;
+    case 'dcat': S.draft.cat = v; render(); break;
+    case 'dscope': S.draft.scope = v; render(); break;
+    case 'improve': { const d = S.draft; if(!d.t.trim()){ toast('כתוב קודם מה צריך לקרות'); break; } const tt = d.t.trim().replace(/^(צריך|רוצים|בבקשה)\s+/,''); d.t = tt.charAt(0) + tt.slice(1); d.d = (d.d.trim() || 'תושבי השכונה מבקשים לטפל בנושא.') + ` מבקשים מהעירייה לבחון את ההצעה ולפרסם לוח זמנים לביצוע.`; render(); toast('הניסוח שופר. אפשר לערוך'); break; }
+    case 'publish': { const d = S.draft; if(d.t.trim().length < 4 || !d.cat){ toast('צריך כותרת ותחום'); break; } const id = Math.max(...iss().map(x => x.id)) + 1; iss().unshift({id,t:d.t.trim(),cat:d.cat,scope:d.scope,d:d.d.trim()||'הצעה חדשה של תושב.',yes:0,no:0,sig:0,stage:0,fund:null,com:[],hex:14}); S.draft = {t:'',d:'',cat:'',scope:'שכונה'}; S.tab = 'home'; S.issue = id; openAnim = true; render(); vote(id,'yes'); break; }
+    case 'agent': S.agent = !S.agent; render(); break;
+    case 'pro': S.pro = !S.pro; render(); toast(S.pro ? 'Pro הופעל לניסיון (דמו)' : 'Pro בוטל'); break;
+    case 'cityv': S.view = 'city'; render(); break;
+    case 'back2': S.view = 'app'; render(); break;
+    case 'reply': toast('בגרסה המלאה נפתח טופס תשובה רשמית שמתפרסמת לתושבים'); break;
+  }
+});
+app.addEventListener('input', e => {
+  const f = e.target.dataset.f, d = e.target.dataset.d;
+  if(f){ S[f] = e.target.value; const st = STEPS[S.step]; const b = document.getElementById('next'); if(b && st) b.disabled = !st.ok(); if(f === 'otp' && S.otp.length === 4){ if(S.otp === '1234') setTimeout(next, 250); else { e.target.classList.remove('shake'); void e.target.offsetWidth; e.target.classList.add('shake'); toast('הקוד שגוי. בדמו: 1234'); } } snap(); }
+  if(d){ S.draft[d] = e.target.value; snap(); }
+});
+app.addEventListener('change', e => {
+  if(e.target.dataset.f === 'hood'){ S.hood = e.target.value; const b = document.getElementById('next'); if(b) b.disabled = !STEPS[S.step].ok(); }
+  if(e.target.type === 'file' && e.target.files.length) docUpload(e.target.id === 'f-doc2');
+});
+app.addEventListener('submit', e => e.preventDefault());
+app.addEventListener('keydown', e => { if(e.key === 'Enter' && S.step < STEPS.length && e.target.matches('input')){ e.preventDefault(); next(); } if(e.key === 'Escape' && S.issue){ S.issue = null; render(); } });
+document.getElementById('reset').addEventListener('click', () => { const keep = {view:'app'}; Object.assign(S, {step:0,name:'',house:'',phone:'',otp:'',locMode:'',scan:0,hood:'',street:'',level:0,doc:0,interests:[],tab:'home',issue:null,votes:{},skip:[],iss:null,letter:'',seg:'com',hexSel:null,hexMode:'p',agent:true,pro:false,aidF:'all',helped:[],draft:{t:'',d:'',cat:'',scope:'שכונה'}}, keep); render(); });
+document.getElementById('city').addEventListener('click', () => { S.view = S.view === 'city' ? 'app' : 'city'; render(); });
+
+function start(d){ if(d && d.S) Object.assign(S, d.S); if(S.step === 5 && S.locMode === 'gps' && S.scan < 4) S.scan = 4; if(S.doc === 1){ S.doc = 2; S.level = 3; } render(); }
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
