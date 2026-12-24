@@ -30,7 +30,8 @@
 
 | משתנה | חובה | הסבר |
 | --- | --- | --- |
-| `DATABASE_URL` | כן | מחרוזת חיבור ל-PostgreSQL. ב-Supabase: Session pooler, פורט 5432, `sslmode=require` |
+| `DATABASE_URL` | כן | מחרוזת חיבור ל-PostgreSQL בלי הסיסמה. ב-Supabase: Session pooler, פורט 5432, `sslmode=require` |
+| `DB_PASSWORD` | כן | סיסמת המסד, כסוד נפרד. השרת מכניס אותה לכתובת ומקודד תווים מיוחדים |
 | `MASTER_KEY` | כן | משפט סודי ארוך (24 תווים לפחות). ממנו נגזרים מפתח הצפנת הטלפונים ומפתח הגיבוב. **אם הוא אובד, אי אפשר לפענח טלפונים** |
 | `ADMIN_SETUP_TOKEN` | כן, פעם אחת | קוד חד-פעמי להקמת המנהל הראשון במסך `/admin` |
 | `BASE_URL` | כן | הכתובת הציבורית של השרת, לקישורי Verify |
@@ -51,7 +52,7 @@ go test ./... && go run ./cmd/server
 ## פריסה ל-Google Cloud Run (תל אביב)
 
 1. ב-Google Cloud פותחים פרויקט ומחברים חיובים.
-2. ב-Secret Manager יוצרים את הסודות: `DATABASE_URL`, `MASTER_KEY`, `ADMIN_SETUP_TOKEN`, ובהמשך גם את סודות Twilio.
+2. ב-Secret Manager יוצרים את הסודות: `DB_PASSWORD`, `MASTER_KEY`, `ADMIN_SETUP_TOKEN`, ובהמשך גם את סודות Twilio.
 3. ב-Cloud Run: **Create service** ← **Continuously deploy from a repository** ← מחברים את הריפו הזה ← Build type: **Dockerfile**.
 4. אזור: `me-west1 (Tel Aviv)`. Authentication: **Allow public access**. מינימום מופעים: 0.
 5. בלשונית Variables & Secrets מחברים את הסודות כמשתני סביבה, ומוסיפים `BASE_URL`.

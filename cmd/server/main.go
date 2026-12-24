@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -81,6 +82,15 @@ func run(log *slog.Logger) error {
 	}
 	if cfg.DatabaseURL == "" {
 		return errors.New("DATABASE_URL is required")
+	}
+	// The password can live in its own secret (DB_PASSWORD); it is encoded into the URL here.
+	if pw := os.Getenv("DB_PASSWORD"); pw != "" {
+		u, err := url.Parse(cfg.DatabaseURL)
+		if err != nil {
+			return errors.New("DATABASE_URL is not a valid URL")
+		}
+		u.User = url.UserPassword(u.User.Username(), pw)
+		cfg.DatabaseURL = u.String()
 	}
 	if cfg.SMSProvider == "twilio" && (cfg.TwilioSID == "" || cfg.TwilioToken == "" || cfg.TwilioVerifySID == "") {
 		return errors.New("SMS_PROVIDER=twilio needs TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SID")
