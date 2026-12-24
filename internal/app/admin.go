@@ -117,7 +117,7 @@ func (a *App) admSetup(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := readJSON(r, &in); err != nil {
 		return nil, err
 	}
-	if a.Cfg.AdminSetupToken == "" || subtle.ConstantTimeCompare([]byte(in.Token), []byte(a.Cfg.AdminSetupToken)) != 1 {
+	if a.Cfg.AdminSetupToken == "" || subtle.ConstantTimeCompare([]byte(strings.TrimSpace(in.Token)), []byte(a.Cfg.AdminSetupToken)) != 1 {
 		return nil, errf(403, "קוד ההקמה שגוי")
 	}
 	if len(in.Password) < 12 {

@@ -35,12 +35,12 @@ func main() {
 // key32 returns a 32-byte key: a 64-character hex value of the variable itself, or one derived from
 // MASTER_KEY (a long passphrase kept in Secret Manager). Without either, production refuses to start.
 func key32(name, purpose string, prod bool) ([]byte, error) {
-	v := os.Getenv(name)
+	v := strings.TrimSpace(os.Getenv(name))
 	if b, err := hex.DecodeString(v); err == nil && len(b) == 32 {
 		return b, nil
 	}
 	if v == "" {
-		if m := os.Getenv("MASTER_KEY"); m != "" {
+		if m := strings.TrimSpace(os.Getenv("MASTER_KEY")); m != "" {
 			if len(m) < 24 {
 				return nil, errors.New("MASTER_KEY must be at least 24 characters")
 			}
@@ -70,7 +70,7 @@ func run(log *slog.Logger) error {
 		BaseURL:         strings.TrimRight(os.Getenv("BASE_URL"), "/"),
 		PhoneKey:        phoneKey,
 		HMACKey:         hmacKey,
-		AdminSetupToken: os.Getenv("ADMIN_SETUP_TOKEN"),
+		AdminSetupToken: strings.TrimSpace(os.Getenv("ADMIN_SETUP_TOKEN")),
 		SMSProvider:     os.Getenv("SMS_PROVIDER"),
 		TwilioSID:       os.Getenv("TWILIO_ACCOUNT_SID"),
 		TwilioToken:     os.Getenv("TWILIO_AUTH_TOKEN"),
@@ -84,7 +84,7 @@ func run(log *slog.Logger) error {
 		return errors.New("DATABASE_URL is required")
 	}
 	// The password can live in its own secret (DB_PASSWORD); it is encoded into the URL here.
-	if pw := os.Getenv("DB_PASSWORD"); pw != "" {
+	if pw := strings.TrimSpace(os.Getenv("DB_PASSWORD")); pw != "" {
 		u, err := url.Parse(cfg.DatabaseURL)
 		if err != nil {
 			return errors.New("DATABASE_URL is not a valid URL")
