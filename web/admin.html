@@ -74,7 +74,7 @@ const opt = (o, v) => Object.entries(o).map(([k,l]) => `<option value="${k}" ${k
 /* ---------- auth screens ---------- */
 function loginV(setup){
   root.innerHTML = `<div class="login"><h1>B2ME ניהול</h1><p class="sub">${setup ? 'הקמת חשבון מנהל ראשון. קוד ההקמה מוגדר בשרת (ADMIN_SETUP_TOKEN).' : 'כניסה למנהלים בלבד.'}</p>
-  <form class="box formg" id="lf" novalidate>${setup ? '<label class="lb" for="s-token">קוד הקמה</label><input class="field sm" id="s-token" type="password" autocomplete="off">' : ''}
+  <form class="box formg" id="lf" novalidate>${setup ? '<label class="lb" for="s-token">קוד הקמה</label><input class="field sm" id="s-token" type="text" autocomplete="off" spellcheck="false" dir="ltr">' : ''}
   <label class="lb" for="s-email">מייל</label><input class="field sm" id="s-email" type="email" dir="ltr" autocomplete="username" value="adam@adam1.co.il">
   <label class="lb" for="s-pass">סיסמה${setup ? ' (12 תווים לפחות)' : ''}</label><input class="field sm" id="s-pass" type="password" autocomplete="${setup?'new-password':'current-password'}">
   <p class="err" id="lerr"></p><button type="submit" class="btn">${setup ? 'יצירת מנהל' : 'כניסה'}</button></form></div>`;
@@ -82,7 +82,7 @@ function loginV(setup){
     e.preventDefault();
     const body = {email:document.getElementById('s-email').value, password:document.getElementById('s-pass').value};
     try { if(setup){ body.token = document.getElementById('s-token').value; await post(A('/setup'), body); } else await post(A('/login'), body); boot(); }
-    catch(err){ document.getElementById('lerr').textContent = err.message; }
+    catch(err){ const le=document.getElementById('lerr'); le.textContent = '✖ ' + err.message; le.scrollIntoView({block:'center'}); B2ME.toast(err.message); }
   });
 }
 
