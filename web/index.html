@@ -23,7 +23,6 @@
   <div class="blob b1"></div><div class="blob b2"></div>
   <div class="bar"><b><img src="/assets/favicon.svg" alt="" width="28" height="28">B2ME</b><span>פיילוט סגור לבודקים · ירושלים</span><a href="/orgs"><button type="button">לארגונים ולרשויות</button></a><a href="/privacy"><button type="button">פרטיות</button></a></div>
   <div class="phone" id="phone">
-    <div class="pilot">גרסת פיילוט: הזן רק פרטים שאתה מסכים שיישמרו לבדיקה</div>
     <div id="app"><div class="onb"><div class="q"><p class="kick">B2ME</p><h1>אנחנו הכוח</h1><p class="lead">טוען…</p></div></div></div>
     <div id="toast" role="status" aria-live="polite"></div>
   </div>
@@ -77,8 +76,8 @@ function stepBody(){
   const me = S.me || {};
   switch(S.step){
   case 0: return {h:`<p class="kick in">B2ME · אנחנו הכוח</p><h1 class="in2">הכוח בידיים שלנו</h1>${ticker()}<p class="lead in3">שכונה לא משתנה מעצמה. היא משתנה כשאנחנו מחליטים יחד: מצביעים על מה שחשוב, הופכים את ההחלטה למכתב רשמי לרשות ועוקבים עד שזה קורה.</p><p class="lead in3"><b>כוחנו באחדותנו, וזה מתחיל בקול שלך.</b> שאלה אחת בכל מסך, פחות משתי דקות.</p>${verifyId ? '<p class="hint in3">אחרי ההרשמה נחזור לבקשת האימות שקיבלת.</p>' : ''}`, btn:'אני חלק מהכוח', ok:true, back:false};
-  case 1: return {h:`<p class="qt in">לפני שמתחילים</p><p class="hint in2" style="margin:0">אנחנו הריבון, גם על המידע שלנו. לכן כתוב כאן בדיוק מה נשמר ומה לא.</p><div class="consent in2"><b>B2ME נמצאת בפיילוט סגור.</b><ul><li>נשמור: שם פרטי, הרכב משק הבית, טלפון (מוצפן), השכונה שלך, תחומי עניין, ההצבעות והפעולות שלך.</li><li>לא נשמור: קואורדינטות מדויקות, מסמכים או כתובת (אלא אם תקליד רחוב).</li><li>ההצבעות שלך לא נמכרות. נתונים יוצאים לגופים אחרים רק כמצרפיים, מסף מינימום של משתתפים.</li><li>אפשר לייצא או למחוק את כל המידע שלך בכל רגע, מהמסך "אני".</li></ul><a href="/privacy" target="_blank" rel="noopener">מדיניות הפרטיות המלאה (טיוטה)</a></div>
-    <label class="ckrow in3"><input type="checkbox" id="c-ok" ${S.c1?'checked':''}> <span>קראתי ואני מסכים לתנאי הפיילוט ולשמירת המידע כמתואר</span></label>
+  case 1: return {h:`<p class="qt in">לפני שמתחילים</p><p class="hint in2" style="margin:0">אנחנו הריבון, גם על המידע שלנו. בתנאי הפיילוט כתוב בדיוק מה נשמר ומה לא, ואפשר לייצא או למחוק הכל בכל רגע.</p>
+    <label class="ckrow in3"><input type="checkbox" id="c-ok" ${S.c1?'checked':''}> <span>קראתי ואני מסכים ל<a href="/privacy#pilot" target="_blank" rel="noopener">תנאי הפיילוט ומדיניות הפרטיות</a></span></label>
     <label class="ckrow in3"><input type="checkbox" id="c-mk" ${S.c2?'checked':''}> <span>אפשר לשלוח לי עדכונים על נושאים בשכונה (לא חובה)</span></label>`, btn:'מסכים, ממשיכים', ok:!!S.c1};
   case 2: return {h:`<label class="qt in" for="f-name">איך קוראים לך?</label><input class="field in2" id="f-name" autocomplete="given-name" placeholder="שם פרטי" value="${esc(S.name ?? me.name ?? '')}"><p class="hint in3">מאחורי כל קול עומד אדם אמיתי, וזה מה שנותן לנו כוח. השם מופיע רק בפעולות שאתה בוחר לבצע, כמו חתימה על מכתב.</p>`, btn:'המשך', ok:(S.name ?? me.name ?? '').trim().length >= 2};
   case 3: return {h:`<p class="qt in">מי גר איתך בבית?</p><div class="chips in2">${HOUSE.map(x => `<button type="button" class="chip ${me.household===x?'on':''}" data-a="house" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="hint in3">כל בית הוא חלק מהכוח של השכונה. כך נציג לך קודם נושאים שנוגעים לך, כמו גנים או בתי ספר.</p>`, ok:false, nobtn:true};

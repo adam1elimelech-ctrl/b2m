@@ -201,7 +201,6 @@ th{color:var(--mut);font-weight:600;font-size:13px}
 .consent ul{margin:6px 0;padding-inline-start:20px}
 .ckrow{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
 .ckrow input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--deep2)}
-.pilot{background:var(--sun);color:#3a2a00;font-size:13px;font-weight:700;text-align:center;padding:6px 12px}
 .err{color:var(--coral);font-weight:600;font-size:15px;margin:0}
 .muted{color:var(--mut)}
 a{color:var(--deep2)}
@@ -229,3 +228,4 @@ dialog::backdrop{background:rgba(5,20,18,.5)}
 .motto span{font-size:15px}
 .hero .hslo{margin:0 0 4px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--sun,#ffc857);opacity:.95}
 @media(prefers-color-scheme:dark){.tk span{background:rgba(255,255,255,.08);color:#e9f6f2}.motto b{color:#e9f6f2}}
+.ckrow a{color:var(--coral);font-weight:700;text-decoration:underline;text-underline-offset:3px}
