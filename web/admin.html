@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2ME ניהול</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e4f4a'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ffc857'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/b2me.css">
+<style>
+body{overflow:hidden;background:var(--bg)}
+#root{height:100%}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);height:100%}
+.side{background:var(--deep);color:#e9f6f2;padding:18px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.side b{font-family:Rubik,Arial,sans-serif;font-size:22px;color:#fff;padding:4px 10px 14px}
+.side button{color:#d5ebe5;text-align:start;padding:10px 12px;border-radius:12px;font-size:15px;min-height:42px;display:flex;justify-content:space-between;gap:6px}
+.side button:hover{background:rgba(255,255,255,.08)}
+.side button.on{background:rgba(255,255,255,.16);color:#fff;font-weight:700}
+.side .cnt{background:var(--coral);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;line-height:20px}
+.side .sp{flex:1}
+.main{overflow-y:auto;padding:22px clamp(16px,3vw,32px) 40px}
+.main h1{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.sub{color:var(--mut);margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpis .card .num{font-size:30px;font-weight:700;display:block;color:var(--deep2)}
+.kpis .card small{color:var(--mut)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
+.box h2{font-size:18px;margin-bottom:10px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:13px;white-space:nowrap}
+td .btn{min-height:36px;padding:5px 12px;font-size:13px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools .field{max-width:320px}
+.fb{display:grid;grid-template-columns:140px minmax(0,1fr) 120px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.fb .track{height:16px}
+.fb .track i{background:var(--deep2)}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px;direction:ltr;unicode-bidi:plaintext}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.formg{display:grid;gap:10px}
+.formg .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+select.field.sm,input.field.sm{font-size:15px;min-height:44px}
+.login{max-width:420px;margin:10vh auto;padding:0 16px}
+@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto;padding:8px}.side b{display:none}.side button{white-space:nowrap}.side .sp{display:none}}
+#toast{position:fixed;bottom:24px}
+</style>
+</head>
+<body>
+<div id="root"><div class="login"><h1>B2ME ניהול</h1><p class="sub">טוען…</p></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<script src="/assets/api.js"></script>
+<script>
+{
+const {esc, fmt, money, date, get, post, patch, put, del, toast} = B2ME;
+const root = document.getElementById('root'), dlg = document.getElementById('dlg');
+const A = p => '/admin/api' + p;
+const LVL = ['לא מאומת','אות','נספר','תושב מאומת'];
+const STAGES = ['הצבעה','מכתב נשלח','תשובת הרשות','בביצוע','בוצע'];
+const PROD = {b2g:'רשות',business:'עסק',survey:'סקר',campaign:'Campaign',data:'דוחות מגמות',verify_api:'Verify API',verify_wl:'Verify white-label',pro:'Pro'};
+const LEAD_ST = {new:'חדש',contacted:'נוצר קשר',pilot:'בפיילוט',won:'נסגר',lost:'לא רלוונטי'};
+const FUNNEL = [['welcome','פתיחה'],['consent','הסכמה'],['name','שם'],['household','משק בית'],['phone','טלפון'],['otp','קוד SMS'],['location','מיקום'],['doc','מסמך'],['interests','תחומים'],['done','נכנס לשכונה']];
+const SECTIONS = [['overview','סקירה'],['funnel','משפך הרשמה'],['residents','תושבים'],['issues','נושאים ותצוגת רשות'],['activity','פעילות'],['leads','לידים ומכירות'],['subs','מנויים והכנסות'],['business','עסקים'],['surveys','סקרים מאומתים'],['verify','B2ME Verify'],['reports','דוחות מגמות'],['settings','הגדרות והגנות'],['privacy','יומן פרטיות']];
+let S = {sec: (location.hash || '#overview').slice(1), state:null, ov:null};
+const tbl = (cols, rows, empty = 'אין עדיין נתונים') => rows.length ? `<div class="tw"><table class="stack"><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="empty">${empty}</p>`;
+const kpi = (n, l) => `<div class="card"><span class="num">${n}</span><small>${l}</small></div>`;
+const yn = b => b ? '✓' : '–';
+const opt = (o, v) => Object.entries(o).map(([k,l]) => `<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
+
+/* ---------- auth screens ---------- */
+function loginV(setup){
+  root.innerHTML = `<div class="login"><h1>B2ME ניהול</h1><p class="sub">${setup ? 'הקמת חשבון מנהל ראשון. קוד ההקמה מוגדר בשרת (ADMIN_SETUP_TOKEN).' : 'כניסה למנהלים בלבד.'}</p>
+  <form class="box formg" id="lf" novalidate>${setup ? '<label class="lb" for="s-token">קוד הקמה</label><input class="field sm" id="s-token" type="password" autocomplete="off">' : ''}
+  <label class="lb" for="s-email">מייל</label><input class="field sm" id="s-email" type="email" dir="ltr" autocomplete="username" value="adam@adam1.co.il">
+  <label class="lb" for="s-pass">סיסמה${setup ? ' (12 תווים לפחות)' : ''}</label><input class="field sm" id="s-pass" type="password" autocomplete="${setup?'new-password':'current-password'}">
+  <p class="err" id="lerr"></p><button type="submit" class="btn">${setup ? 'יצירת מנהל' : 'כניסה'}</button></form></div>`;
+  document.getElementById('lf').addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = {email:document.getElementById('s-email').value, password:document.getElementById('s-pass').value};
+    try { if(setup){ body.token = document.getElementById('s-token').value; await post(A('/setup'), body); } else await post(A('/login'), body); boot(); }
+    catch(err){ document.getElementById('lerr').textContent = err.message; }
+  });
+}
+
+/* ---------- sections ---------- */
+const V = {};
+V.overview = async () => {
+  const o = S.ov = await get(A('/overview'));
+  const ai = o.ai || {}, used = ai.monthly_budget_ils ? Math.round(ai.used_ils / ai.monthly_budget_ils * 100) : 0;
+  return `<h1>סקירה</h1><p class="sub">${o.election_mode ? '<b style="color:var(--coral)">מצב בחירות פעיל</b> · ' : ''}SMS: ${S.state.sms === 'simulated' ? 'מצב בדיקה (1234)' : 'Twilio'} · AI: ${ai.mode === 'ai' && S.state.ai_key ? 'פעיל' : 'תבניות'} · בדיקת VPN: ${S.state.ip_check ? 'פעילה' : 'כבויה'}</p>
+  <div class="kpis">${kpi(fmt(o.residents),'תושבים רשומים')}${kpi(fmt(o.lvl2 + o.lvl3),'נספרים (רמה 2–3)')}${kpi(fmt(o.new_today),'נרשמו ב-24 שעות')}${kpi(fmt(o.votes_counted),'קולות נספרים')}${kpi(fmt(o.votes_signals),'אותות (לא נספרים)')}${kpi(fmt(o.issues),'נושאים')}${kpi(fmt(o.awaiting_response),'ממתינים לתשובת רשות')}${kpi(fmt(o.letters),'מכתבים')}</div>
+  <h2 style="font-size:20px;margin:6px 0 10px">הכנסות</h2>
+  <div class="kpis">${kpi(money(o.mrr),'הכנסה חודשית ממנויים פעילים')}${kpi(fmt(o.trials),'מנויי ניסיון')}${kpi(money(o.pipeline),'צנרת לידים פתוחים')}${kpi(fmt(o.leads_new),'לידים חדשים')}${kpi(money(o.verify_month),'חיובי Verify החודש')}${kpi(money(o.survey_revenue),'הכנסות סקרים')}${kpi(money(o.pledge_fees),'עמלות גיוס (5%)')}${kpi(money(o.credits_owed),'זיכויים לתושבים')}</div>
+  <div class="grid2"><div class="box"><h2>תושבים לפי רמת אימות</h2>${[o.lvl0,o.lvl1,o.lvl2,o.lvl3].map((n,i) => `<div class="fb"><span>${LVL[i]}</span><div class="track"><i style="width:${o.residents ? n/o.residents*100 : 0}%"></i></div><b>${fmt(n)}</b></div>`).join('')}${o.docs_waiting ? `<p class="hint">${o.docs_waiting} מסמכים ממתינים לאימות ידני. <a href="#residents">לתושבים</a></p>` : ''}</div>
+  <div class="box"><h2>תקציב AI החודש</h2><div class="fb"><span>${money(ai.used_ils)} מתוך ${money(ai.monthly_budget_ils)}</span><div class="track"><i style="width:${Math.min(100,used)}%;background:${used >= (ai.switch_at||.8)*100 ? 'var(--coral)' : 'var(--deep2)'}"></i></div><b>${used}%</b></div><p class="hint">ב-${Math.round((ai.switch_at||.8)*100)}% המערכת עוברת אוטומטית לתבניות בלבד.</p><p class="hint">${fmt(o.deletions)} תושבים מחקו את המידע שלהם · ${fmt(o.aid_posts)} פוסטים בלוח העזרה</p></div></div>`;
+};
+V.funnel = async () => {
+  const rows = await get(A('/funnel')); const m = Object.fromEntries(rows.map(r => [r.step, +r.sessions]));
+  const top = Math.max(1, m.welcome || 0);
+  return `<h1>משפך הרשמה</h1><p class="sub">כמה מבקרים הגיעו לכל שלב ב-90 הימים האחרונים. כל מבקר נספר פעם אחת לכל שלב.</p><div class="box">${FUNNEL.map(([k,l], i) => { const n = m[k] || 0, prev = i ? (m[FUNNEL[i-1][0]] || 0) : n; return `<div class="fb"><span>${l}</span><div class="track"><i style="width:${n/top*100}%"></i></div><b>${fmt(n)}${i && prev ? ` · ${Math.round(n/prev*100)}%` : ''}</b></div>`; }).join('')}</div><div class="box"><h2>דף ארגונים</h2><p>${fmt(m.orgs_view||0)} ביקורים · ${fmt(m.lead_sent||0)} לידים נשלחו</p></div>`;
+};
+V.residents = async () => {
+  const q = S.q || '';
+  const rows = await get(A('/residents?q=' + encodeURIComponent(q)));
+  return `<h1>תושבים</h1><p class="sub">הטלפון שמור מוצפן. הצגת טלפון מלא נרשמת ביומן הפרטיות.</p><div class="tools"><input class="field sm" id="rq" placeholder="חיפוש לפי שם, שכונה או 4 ספרות" value="${esc(q)}"><button type="button" class="btn alt" data-a="rsearch">חיפוש</button><a class="btn alt" href="/admin/api/export/residents" style="display:inline-flex;align-items:center">ייצוא ל-CSV</a></div>
+  <div class="box">${tbl([['נרשם', r => date(r.created_at)],['שם', r => r.deleted_at ? '<span class="muted">נמחק</span>' : esc(r.name||'–')],['משק בית', r => esc(r.household||'')],['טלפון', r => r.phone_last4 ? `<span class="mono" id="ph-${r.id}">****${esc(r.phone_last4)}</span> <button type="button" class="btn alt" data-a="phone" data-v="${r.id}">הצג</button>` : '–'],['שכונה', r => esc(r.hood||'') + (r.street ? '<br><small>' + esc(r.street) + '</small>' : '')],['מיקום', r => r.loc_method === 'gps' ? `GPS ${yn(r.loc_checks.gps_in_area)} · שעון ${yn(r.loc_checks.tz_israel)}` : esc(r.loc_method||'–')],['רמה', r => `<b>${LVL[r.level]}</b>`],['מסמך', r => r.doc_status === 'claimed' ? `<button type="button" class="btn" data-a="doc" data-v="${r.id}" data-ok="1">אשר</button> <button type="button" class="btn alt" data-a="doc" data-v="${r.id}" data-ok="0">דחה</button>` : esc({none:'–',approved:'אושר',rejected:'נדחה'}[r.doc_status]||r.doc_status)],['תחומים', r => esc((r.interests||[]).join(', '))],['הצבעות', r => fmt(r.votes)],['הסכמה', r => r.consent_at ? `${esc(r.consent_version)}${r.marketing_consent ? ' · דיוור' : ''}` : '–'],['', r => r.deleted_at ? '' : `<button type="button" class="btn alt" data-a="rdel" data-v="${r.id}" style="color:var(--coral)">מחיקה</button>`]], rows)}</div>`;
+};
+V.issues = async () => {
+  const [rows, comms] = await Promise.all([get(A('/issues')), get(A('/commitments'))]);
+  return `<h1>נושאים ותצוגת רשות</h1><p class="sub">זה מה שרשות מקבלת במנוי: דעת התושבים, ומענה רשמי שמתפרסם להם.</p>
+  ${rows.map(i => { const t = (+i.yes)+(+i.no); return `<div class="box"><div class="meta"><span class="pill">${esc(i.category||'')}</span><span>${esc(i.hood||'')} · ${esc(i.scope||'')} · ${date(i.created_at)}${i.is_sample ? ' · דוגמה' : ''}${i.political ? ' · פוליטי' : ''}</span></div><h2 style="margin:8px 0">${esc(i.title)}</h2><p class="hint">${t ? `${Math.round(i.yes/t*100)}% בעד · ${fmt(i.yes)} מול ${fmt(i.no)}` : 'אין קולות נספרים'} · ${fmt(i.signals)} אותות · ${fmt(i.letters)} מכתבים${i.fund_goal ? ` · גויס ${money(i.pledged)} מתוך ${money(i.fund_goal)}` : ''}</p>
+  <div class="formg"><div class="row"><div><label class="lb">שלב</label><select class="field sm" data-a="stage" data-v="${i.id}">${STAGES.map((s,k) => `<option value="${k}" ${k===i.stage?'selected':''}>${s}</option>`).join('')}</select></div><div><label class="lb">יעד גיוס (₪)</label><input class="field sm" type="number" min="0" id="fg-${i.id}" value="${i.fund_goal||''}"></div></div>
+  <label class="lb" for="or-${i.id}">תשובה רשמית של הרשות (מוצגת לתושבים)</label><textarea class="field" id="or-${i.id}" style="min-height:70px">${esc(i.official_response||'')}</textarea>
+  <div class="acts"><button type="button" class="btn" data-a="isave" data-v="${i.id}">שמירה</button><button type="button" class="btn alt" data-a="ipol" data-v="${i.id}" data-p="${i.political?0:1}">${i.political ? 'בטל סימון פוליטי' : 'סמן כפוליטי'}</button><button type="button" class="btn alt" data-a="idel" data-v="${i.id}" style="color:var(--coral)">מחיקה</button></div></div></div>`; }).join('') || '<p class="empty">אין נושאים</p>'}
+  <div class="box"><h2>מחויבויות</h2>${tbl([['גוף', c => esc(c.org_name) + (c.is_campaign ? ' · Campaign' : '')],['סוג', c => esc(c.org_type||'')],['נושא', c => esc(c.issue_title||'')],['התחייבות', c => esc(c.body||'')],['סטטוס', c => `<select class="field sm" data-a="cst" data-v="${c.id}">${opt({wip:'בתהליך',ok:'מקיים (מקבל תג)',bad:'לא עמד'}, c.status)}</select>`],['', c => `<button type="button" class="btn alt" data-a="cdel" data-v="${c.id}">מחיקה</button>`]], comms)}
+  <form class="formg" id="cf" style="margin-top:12px" novalidate><div class="row"><select class="field sm" id="c-issue"><option value="0">בלי נושא</option>${rows.map(i => `<option value="${i.id}">${esc(i.title)}</option>`).join('')}</select><input class="field sm" id="c-org" placeholder="שם הגוף"><input class="field sm" id="c-type" placeholder="סוג (נבחר ציבור, עסק, ארגון)"></div><input class="field sm" id="c-body" placeholder="ההתחייבות"><label class="ckrow"><input type="checkbox" id="c-camp"> מסלול Campaign (ממומן)</label><button type="submit" class="btn" style="justify-self:start">הוספת מחויבות</button></form></div>
+  <div class="box"><h2>נושא חדש מטעם הרשות או המערכת</h2><form class="formg" id="if" novalidate><input class="field sm" id="i-t" placeholder="כותרת"><textarea class="field" id="i-d" placeholder="תיאור" style="min-height:70px"></textarea><div class="row"><input class="field sm" id="i-cat" placeholder="תחום (למשל תחבורה)"><input class="field sm" id="i-hood" placeholder="שכונה"><select class="field sm" id="i-scope"><option>שכונה</option><option>רחוב</option><option>עיר</option></select></div><button type="submit" class="btn" style="justify-self:start">פרסום</button></form></div>`;
+};
+V.activity = async () => {
+  const d = await get(A('/activity'));
+  return `<h1>פעילות</h1><div class="box"><h2>הצבעות אחרונות</h2>${tbl([['זמן', r => date(r.created_at)],['תושב', r => esc(r.name)],['שכונה', r => esc(r.hood||'')],['נושא', r => esc(r.title)],['קול', r => r.value === 'yes' ? 'בעד' : 'נגד'],['נספר', r => yn(r.counted)]], d.votes)}</div>
+  <div class="box"><h2>מכתבים</h2>${tbl([['זמן', r => date(r.created_at)],['תושב', r => esc(r.name)],['נושא', r => esc(r.title)],['שיטה', r => r.mode === 'ai' ? 'AI' : 'תבנית'],['סטטוס', r => r.status === 'approved' ? 'אושר' : 'טיוטה'],['', r => `<button type="button" class="btn alt" data-a="lview" data-body="${esc(r.body)}">צפייה</button>`]], d.letters)}</div>
+  <div class="box"><h2>התחייבויות לתרומה (בלי חיוב בפיילוט)</h2>${tbl([['זמן', r => date(r.created_at)],['תושב', r => esc(r.name)],['נושא', r => esc(r.title)],['סכום', r => money(r.amount)],['עמלה', r => money(r.fee)]], d.donations)}</div>
+  <div class="box"><h2>לוח עזרה הדדית</h2>${tbl([['זמן', r => date(r.created_at)],['סוג', r => r.kind === 'need' ? 'צריך' : 'מציע'],['מאת', r => esc(r.author_name||'')],['שכונה', r => esc(r.hood||'')],['תוכן', r => esc(r.body)],['תגובות', r => fmt(r.replies)],['', r => `<button type="button" class="btn alt" data-a="aidhide" data-v="${r.id}">${r.hidden ? 'הצג' : 'הסתר'}</button>`]], d.aid)}</div>`;
+};
+V.leads = async () => {
+  const rows = await get(A('/leads'));
+  return `<h1>לידים ומכירות</h1><p class="sub">כל פנייה מדף הארגונים. "סגירה" הופכת ליד למנוי פעיל במחיר שתקבע.</p><div class="tools"><a class="btn alt" href="/admin/api/export/leads" style="display:inline-flex;align-items:center">ייצוא ל-CSV</a></div><div class="box">${tbl([['תאריך', r => date(r.created_at)],['מוצר', r => esc(PROD[r.product]||r.product)],['ארגון', r => esc(r.org_name||'')],['איש קשר', r => esc(r.contact_name||'') + '<br><span class="mono">' + esc(r.email||'') + ' ' + esc(r.phone||'') + '</span>'],['פרטים', r => esc(Object.entries(r.details||{}).filter(([k,v]) => v).map(([k,v]) => k + ': ' + v).join(' · '))],['הצעת מחיר', r => money(r.price_quote)],['סטטוס', r => `<select class="field sm" data-a="lst" data-v="${r.id}">${opt(LEAD_ST, r.status)}</select>`],['', r => r.status !== 'won' ? `<button type="button" class="btn" data-a="lwon" data-v="${r.id}" data-p="${r.price_quote||0}">סגירה למנוי</button>` : '']], rows)}</div>`;
+};
+V.subs = async () => {
+  const rows = await get(A('/subscriptions'));
+  const act = rows.filter(r => r.status === 'active'), by = {};
+  act.forEach(r => by[r.product] = (by[r.product]||0) + +r.price);
+  return `<h1>מנויים והכנסות</h1><div class="kpis">${kpi(money(act.reduce((s,r) => s + +r.price, 0)),'הכנסה חודשית פעילה')}${Object.entries(by).map(([k,v]) => kpi(money(v), PROD[k]||k)).join('')}${kpi(fmt(rows.filter(r => r.status === 'trial').length),'בניסיון')}</div><div class="box">${tbl([['נוצר', r => date(r.created_at)],['לקוח', r => esc(r.who||'')],['מוצר', r => esc(PROD[r.product]||r.product)],['מחיר חודשי', r => money(r.price)],['סיום ניסיון', r => r.ends_at ? date(r.ends_at) : ''],['סטטוס', r => `<select class="field sm" data-a="sst" data-v="${r.id}">${opt({trial:'ניסיון',active:'פעיל',canceled:'בוטל'}, r.status)}</select>`]], rows)}</div>`;
+};
+V.business = async () => {
+  const rows = await get(A('/businesses'));
+  return `<h1>עסקים מאומתים</h1><p class="sub">עסקים מאושרים מופיעים לתושבים עם תווית "ממומן".</p><div class="box">${tbl([['שם', r => esc(r.name)],['תחום', r => esc(r.category||'')],['שכונה', r => esc(r.hood||'')],['הצעה לתושבים', r => esc(r.offer||'')],['סטטוס', r => `<select class="field sm" data-a="bst" data-v="${r.id}">${opt({pending:'ממתין',approved:'מאושר',paused:'מושהה'}, r.status)}</select>`]], rows)}
+  <form class="formg" id="bf" style="margin-top:12px" novalidate><div class="row"><input class="field sm" id="b-name" placeholder="שם העסק"><input class="field sm" id="b-cat" placeholder="תחום"><input class="field sm" id="b-hood" placeholder="שכונה"></div><input class="field sm" id="b-offer" placeholder="הצעה לתושבים (למשל 10% הנחה לתושבי השכונה)"><button type="submit" class="btn" style="justify-self:start">הוספת עסק</button></form></div>`;
+};
+V.surveys = async () => {
+  const rows = await get(A('/surveys'));
+  return `<h1>סקרים מאומתים</h1><p class="sub">הלקוח מקבל תוצאות רק כשמספר המשיבים עובר את סף k. 30% מהתמורה חוזרים למשיב כזיכוי.</p>
+  <div class="box">${tbl([['לקוח', r => esc(r.client)],['שאלה', r => esc(r.question)],['אזור', r => esc(r.hood||'כל השכונות')],['משיבים', r => fmt(r.responses)],['הכנסה', r => money(r.revenue)],['פעיל', r => `<button type="button" class="btn alt" data-a="svact" data-v="${r.id}" data-on="${r.active?0:1}">${r.active ? 'עצור' : 'הפעל'}</button>`],['', r => `<button type="button" class="btn" data-a="svrep" data-v="${r.id}">דוח ללקוח</button>`]], rows)}</div>
+  <div class="box"><h2>סקר חדש</h2><form class="formg" id="sf" novalidate><div class="row"><input class="field sm" id="s-client" placeholder="שם הלקוח"><input class="field sm" id="s-hood" placeholder="שכונה (ריק = כולן)"><input class="field sm" id="s-price" type="number" value="25" min="1" placeholder="מחיר לתשובה"></div><input class="field sm" id="s-q" placeholder="השאלה"><input class="field sm" id="s-opts" placeholder="תשובות, מופרדות בפסיק: כן, לא, אולי"><label class="ckrow"><input type="checkbox" id="s-pol"> סקר פוליטי (ייעצר אוטומטית במצב בחירות)</label><button type="submit" class="btn" style="justify-self:start">יצירה</button></form></div>`;
+};
+V.verify = async () => {
+  const d = await get(A('/verify'));
+  return `<h1>B2ME Verify</h1><p class="sub">לקוח שולח בקשה, התושב מאשר בתוך B2ME, והלקוח מקבל רק כן/לא, שכונה ורמה.</p>
+  <div class="box"><h2>לקוחות</h2>${tbl([['לקוח', r => esc(r.name)],['תוכנית', r => r.plan === 'api' ? 'API' : 'White-label'],['מפתח', r => `<span class="mono">${esc(r.key_prefix)}</span>`],['מחיר לבדיקה', r => money(r.price_per_check)],['חודשי', r => money(r.monthly_fee)],['בדיקות', r => fmt(r.checks)],['חויב', r => money(r.charged)],['', r => `<button type="button" class="btn" data-a="vsand" data-v="${r.id}">בקשת ניסיון</button> <button type="button" class="btn alt" data-a="vact" data-v="${r.id}" data-on="${r.active?0:1}">${r.active ? 'השבת' : 'הפעל'}</button>`]], d.clients)}
+  <form class="formg" id="vf" style="margin-top:12px" novalidate><div class="row"><input class="field sm" id="v-name" placeholder="שם הלקוח"><select class="field sm" id="v-plan"><option value="api">API</option><option value="white-label">White-label</option></select><input class="field sm" id="v-price" type="number" step="0.1" value="1.5"><input class="field sm" id="v-month" type="number" placeholder="דמי מנוי חודשיים" value="0"><input class="field sm" id="v-setup" type="number" placeholder="דמי הקמה" value="0"><input class="field sm" id="v-color" placeholder="צבע מותג #0e4f4a"></div><button type="submit" class="btn" style="justify-self:start">יצירת לקוח ומפתח</button></form></div>
+  <div class="box"><h2>בקשות אימות</h2>${tbl([['זמן', r => date(r.created_at)],['לקוח', r => esc(r.client)],['סטטוס', r => esc({pending:'ממתין',approved:'אושר',denied:'סורב',expired:'פג'}[r.status])],['תוצאה', r => r.status === 'approved' ? (r.verified ? 'מאומת · ' + esc(r.area) + ' · רמה ' + r.level : 'לא מאומת') : ''],['חויב', r => money(r.charged)]], d.requests)}</div>
+  <div class="box"><h2>לקוח אמיתי מתחבר כך</h2><pre class="mono" style="white-space:pre-wrap">POST ${esc(location.origin)}/api/v1/verify/requests
+Authorization: Bearer b2me_test_…
+→ {"id":"…","url":"${esc(location.origin)}/v/…"}
+
+GET ${esc(location.origin)}/api/v1/verify/requests/{id}
+→ {"status":"approved","verified":true,"area":"גילה","level":2}</pre></div>`;
+};
+V.reports = async () => {
+  const d = await get(A('/reports/hoods'));
+  return `<h1>דוחות מגמות</h1><p class="sub">זה מה שמנוי דוחות מקבל: הצבעות נספרות לפי שכונה ותחום. תא עם פחות מ-${d.k} משתתפים מוסתר.</p><div class="box">${tbl([['שכונה', r => esc(r.hood)],['תחום', r => esc(r.category||'')],['משתתפים', r => r.hidden ? `<span class="muted">מוסתר (פחות מ-${d.k})</span>` : fmt(r.voters)],['% בעד', r => r.hidden ? '–' : r.yes_pct + '%']], d.rows)}</div>`;
+};
+V.settings = async () => {
+  const rows = await get(A('/settings')); const s = Object.fromEntries(rows.map(r => [r.key, r.value]));
+  const M = {crowdfunding:'גיוס המונים',aid:'עזרה הדדית',surveys:'סקרים מאומתים',campaign:'Campaign',data_reports:'דוחות מגמות',business:'עסקים',verify:'Verify API'};
+  return `<h1>הגדרות והגנות</h1><p class="sub">כל שינוי נרשם ביומן הפרטיות.</p>
+  <div class="grid2"><div class="box"><h2>מודולים</h2><p class="hint">אפשר לכבות כל מודול בלי לפגוע בליבה, למשל אם רגולציה תחייב.</p>${Object.entries(M).map(([k,l]) => `<div class="tog"><div><b>${l}</b></div><button type="button" class="sw ${s.modules[k]?'on':''}" data-a="mod" data-v="${k}" aria-pressed="${!!s.modules[k]}" aria-label="${l}"></button></div>`).join('')}</div>
+  <div class="box"><h2>רגולציה</h2><div class="tog"><div><b>מצב בחירות</b><small>מקפיא Campaign, סקרים ונושאים פוליטיים</small></div><button type="button" class="sw ${s.election_mode?'on':''}" data-a="elect" aria-pressed="${!!s.election_mode}" aria-label="מצב בחירות"></button></div>
+  <div class="formg" style="margin-top:12px"><label class="lb" for="k-th">סף k (מינימום משתתפים לנתון מצרפי)</label><input class="field sm" id="k-th" type="number" min="1" value="${s.k_threshold}"><label class="lb" for="c-ver">גרסת הסכמה</label><input class="field sm" id="c-ver" value="${esc(s.consent_version)}"><button type="button" class="btn" data-a="regsave" style="justify-self:start">שמירה</button></div></div>
+  <div class="box"><h2>AI ועלויות</h2><div class="formg"><label class="lb" for="ai-mode">מצב מכתבים</label><select class="field sm" id="ai-mode">${opt({template:'תבניות בלבד',ai:'AI עם תקרה'}, s.ai.mode)}</select>${S.state.ai_key ? '' : '<p class="hint">אין מפתח ANTHROPIC_API_KEY בשרת, ולכן המכתבים יישארו בתבניות.</p>'}<div class="row"><div><label class="lb" for="ai-b">תקציב חודשי (₪)</label><input class="field sm" id="ai-b" type="number" value="${s.ai.monthly_budget_ils}"></div><div><label class="lb" for="ai-c">עלות משוערת למכתב (₪)</label><input class="field sm" id="ai-c" type="number" step="0.01" value="${s.ai.cost_per_letter_ils}"></div><div><label class="lb" for="ai-s">מעבר לתבניות ב-%</label><input class="field sm" id="ai-s" type="number" value="${Math.round(s.ai.switch_at*100)}"></div></div>
+  <div class="row"><div><label class="lb" for="q-f">מכתבים בחינם בחודש</label><input class="field sm" id="q-f" type="number" value="${s.quotas.free_letters}"></div><div><label class="lb" for="q-p">מכתבים ב-Pro בחודש</label><input class="field sm" id="q-p" type="number" value="${s.quotas.pro_letters}"></div></div><button type="button" class="btn" data-a="aisave" style="justify-self:start">שמירה</button></div></div>
+  <div class="box"><h2>מחירון</h2><p class="hint">המחירים שמוצגים בדף הארגונים ובאפליקציה.</p><textarea class="field mono" id="prices" style="min-height:220px;font-size:13px">${esc(JSON.stringify(s.prices, null, 2))}</textarea><button type="button" class="btn" data-a="psave" style="margin-top:8px">שמירה</button></div></div>`;
+};
+V.privacy = async () => {
+  const rows = await get(A('/privacy'));
+  const L = {consent:'הסכמה','login-new-device':'כניסה ממכשיר חדש','doc-claimed':'הצהרת מסמך','doc-approved':'מסמך אושר','doc-rejected':'מסמך נדחה',export:'ייצוא מידע',delete:'מחיקה','admin-view-phone':'מנהל צפה בטלפון','verify-share':'שיתוף Verify','verify-denied':'סירוב Verify','export-residents':'ייצוא תושבים','export-leads':'ייצוא לידים'};
+  return `<h1>יומן פרטיות</h1><p class="sub">כל פעולה שנוגעת במידע אישי. היומן הזה הוא חלק מהתיעוד שעורך הדין יבקש לראות.</p><div class="box">${tbl([['זמן', r => date(r.created_at)],['מי', r => r.actor === 'admin' ? 'מנהל' : r.actor === 'resident' ? 'תושב' : 'מערכת'],['פעולה', r => esc(L[r.action] || r.action)],['תושב', r => esc(r.name || (r.resident_id ? r.resident_id.slice(0,8) + '…' : ''))],['פרטים', r => `<span class="mono">${esc(JSON.stringify(r.meta))}</span>`]], rows)}</div>`;
+};
+
+/* ---------- frame ---------- */
+async function show(){
+  if(!V[S.sec]) S.sec = 'overview';
+  const side = `<nav class="side"><b>B2ME</b>${SECTIONS.map(([k,l]) => `<button type="button" class="${S.sec===k?'on':''}" data-a="sec" data-v="${k}"><span>${l}</span>${k==='leads' && S.ov && S.ov.leads_new ? `<span class="cnt">${S.ov.leads_new}</span>` : ''}${k==='residents' && S.ov && S.ov.docs_waiting ? `<span class="cnt">${S.ov.docs_waiting}</span>` : ''}</button>`).join('')}<span class="sp"></span><button type="button" data-a="out"><span>יציאה (${esc(S.state.email)})</span></button></nav>`;
+  if(!root.querySelector('.shell')) root.innerHTML = `<div class="shell">${side}<main class="main" id="main"><div class="spin"></div></main></div>`;
+  else root.querySelector('.side').outerHTML = side;
+  const main = document.getElementById('main');
+  try { main.innerHTML = await V[S.sec](); }
+  catch(e){ if(e.status === 401) return boot(); main.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+async function boot(){
+  try { S.state = await get(A('/state')); } catch(e){ root.innerHTML = `<div class="login"><h1>אין חיבור לשרת</h1><p class="err">${esc(e.message)}</p></div>`; return; }
+  if(!S.state.logged_in) return loginV(S.state.needs_setup);
+  if(!S.ov) S.ov = await get(A('/overview')).catch(() => null);
+  root.innerHTML = '';
+  show();
+}
+const val = id => (document.getElementById(id) || {}).value;
+async function act(a, t){
+  const v = t.dataset.v;
+  try {
+    switch(a){
+    case 'sec': S.sec = v; location.hash = v; return show();
+    case 'out': await post(A('/logout')); S.state = null; return boot();
+    case 'rsearch': S.q = val('rq'); return show();
+    case 'phone': { const r = await post(A(`/residents/${v}/phone`)); document.getElementById('ph-' + v).textContent = r.phone || '—'; t.remove(); return; }
+    case 'doc': await post(A(`/residents/${v}/doc`), {approve: t.dataset.ok === '1'}); toast('עודכן'); return show();
+    case 'rdel': if(!confirmBox('למחוק את כל המידע של התושב? הפעולה סופית.', async () => { await post(A(`/residents/${v}/delete`)); toast('נמחק'); show(); })) return; return;
+    case 'isave': { const fg = val('fg-' + v); await patch(A(`/issues/${v}`), {official_response: val('or-' + v), ...(fg ? {fund_goal: +fg} : {clear_fund: true})}); toast('נשמר'); return show(); }
+    case 'ipol': await patch(A(`/issues/${v}`), {political: t.dataset.p === '1'}); return show();
+    case 'idel': confirmBox('למחוק את הנושא וכל ההצבעות עליו?', async () => { await del(A(`/issues/${v}`)); toast('נמחק'); show(); }); return;
+    case 'cdel': await del(A(`/commitments/${v}`)); return show();
+    case 'aidhide': await post(A(`/aid/${v}/hide`)); return show();
+    case 'lview': dlg.innerHTML = `<div style="padding:20px"><div class="letter">${esc(t.dataset.body)}</div><div class="acts"><button type="button" class="btn alt" id="dc">סגירה</button></div></div>`; dlg.showModal(); document.getElementById('dc').onclick = () => dlg.close(); return;
+    case 'lwon': priceBox(+t.dataset.p, async price => { await post(A(`/leads/${v}/convert`), {price}); toast('הליד הפך למנוי פעיל'); show(); }); return;
+    case 'svact': await patch(A(`/surveys/${v}`), {active: t.dataset.on === '1'}); return show();
+    case 'svrep': { const r = await get(A(`/surveys/${v}/report`)); dlg.innerHTML = `<div style="padding:20px"><h2 style="font-size:22px">דוח ללקוח</h2>${r.hidden ? `<p>${r.total} משיבים, פחות מסף k=${r.k}. הלקוח לא מקבל תוצאות עד שהסף יעבור.</p>` : tbl([['תשובה', x => esc(x.answer)],['משיבים', x => fmt(x.n)],['%', x => Math.round(x.n / r.total * 100) + '%']], r.rows)}<div class="acts"><button type="button" class="btn alt" id="dc">סגירה</button></div></div>`; dlg.showModal(); document.getElementById('dc').onclick = () => dlg.close(); return; }
+    case 'vsand': { const r = await post(A('/verify/sandbox'), {client_id: +v}); dlg.innerHTML = `<div style="padding:20px"><h2 style="font-size:22px">נוצרה בקשת אימות</h2><p>פתח את הקישור בטלפון שרשום כתושב, ואשר או סרב:</p><p class="mono">${esc(location.origin + r.url)}</p><div class="acts"><a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">פתיחה</a><button type="button" class="btn alt" id="dc">סגירה</button></div></div>`; dlg.showModal(); document.getElementById('dc').onclick = () => { dlg.close(); show(); }; return; }
+    case 'vact': await patch(A(`/verify/clients/${v}`), {active: t.dataset.on === '1'}); return show();
+    case 'mod': { const rows = await get(A('/settings')); const m = rows.find(r => r.key === 'modules').value; m[v] = !m[v]; await put(A('/settings/modules'), m); toast('עודכן'); return show(); }
+    case 'elect': { const rows = await get(A('/settings')); const cur = rows.find(r => r.key === 'election_mode').value; await put(A('/settings/election_mode'), !cur); toast(!cur ? 'מצב בחירות הופעל' : 'מצב בחירות כובה'); return show(); }
+    case 'regsave': await put(A('/settings/k_threshold'), +val('k-th')); await put(A('/settings/consent_version'), val('c-ver')); toast('נשמר'); return show();
+    case 'aisave': { const rows = await get(A('/settings')); const ai = rows.find(r => r.key === 'ai').value; Object.assign(ai, {mode: val('ai-mode'), monthly_budget_ils: +val('ai-b'), cost_per_letter_ils: +val('ai-c'), switch_at: +val('ai-s') / 100}); await put(A('/settings/ai'), ai); await put(A('/settings/quotas'), {free_letters: +val('q-f'), pro_letters: +val('q-p')}); toast('נשמר'); return show(); }
+    case 'psave': { let p; try { p = JSON.parse(val('prices')); } catch(e){ return toast('ה-JSON לא תקין'); } await put(A('/settings/prices'), p); toast('נשמר'); return show(); }
+    }
+  } catch(e){ if(e.status === 401) return boot(); toast(e.message); }
+}
+function confirmBox(msg, fn){ dlg.innerHTML = `<div style="padding:20px"><p style="font-size:17px">${esc(msg)}</p><div class="acts"><button type="button" class="btn co" id="dy">כן</button><button type="button" class="btn alt" id="dn">ביטול</button></div></div>`; dlg.showModal(); document.getElementById('dn').onclick = () => dlg.close(); document.getElementById('dy').onclick = async () => { dlg.close(); try { await fn(); } catch(e){ toast(e.message); } }; return false; }
+function priceBox(def, fn){ dlg.innerHTML = `<div style="padding:20px"><label class="lb" for="pb">מחיר חודשי (₪)</label><input class="field sm" id="pb" type="number" value="${def}"><div class="acts"><button type="button" class="btn" id="dy">סגירה למנוי</button><button type="button" class="btn alt" id="dn">ביטול</button></div></div>`; dlg.showModal(); document.getElementById('dn').onclick = () => dlg.close(); document.getElementById('dy').onclick = async () => { const p = +document.getElementById('pb').value; dlg.close(); try { await fn(p); } catch(e){ toast(e.message); } }; }
+root.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if(!t || t.tagName === 'SELECT') return; act(t.dataset.a, t); });
+root.addEventListener('change', async e => {
+  const t = e.target, a = t.dataset.a, v = t.dataset.v; if(!a) return;
+  try {
+    if(a === 'stage') await patch(A(`/issues/${v}`), {stage: +t.value});
+    if(a === 'cst') await patch(A(`/commitments/${v}`), {status: t.value});
+    if(a === 'lst') await patch(A(`/leads/${v}`), {status: t.value});
+    if(a === 'sst') await patch(A(`/subscriptions/${v}`), {status: t.value});
+    if(a === 'bst') await patch(A(`/businesses/${v}`), {status: t.value});
+    toast('עודכן');
+  } catch(err){ toast(err.message); }
+});
+root.addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = e.target.id;
+  try {
+    if(id === 'cf') await post(A('/commitments'), {issue_id: +val('c-issue'), org_name: val('c-org'), org_type: val('c-type'), body: val('c-body'), is_campaign: document.getElementById('c-camp').checked});
+    if(id === 'if') await post(A('/issues'), {title: val('i-t'), description: val('i-d'), category: val('i-cat'), hood: val('i-hood'), scope: val('i-scope')});
+    if(id === 'bf') await post(A('/businesses'), {name: val('b-name'), category: val('b-cat'), hood: val('b-hood'), offer: val('b-offer')});
+    if(id === 'sf') await post(A('/surveys'), {client: val('s-client'), question: val('s-q'), options: val('s-opts').split(/[,،]/), hood: val('s-hood'), price_per_response: +val('s-price'), political: document.getElementById('s-pol').checked});
+    if(id === 'vf') { const r = await post(A('/verify/clients'), {name: val('v-name'), plan: val('v-plan'), price_per_check: +val('v-price'), monthly_fee: +val('v-month'), setup_fee: +val('v-setup'), brand_color: val('v-color')}); dlg.innerHTML = `<div style="padding:20px"><h2 style="font-size:22px">מפתח ה-API</h2><p>מוצג פעם אחת בלבד. שמור אותו במקום בטוח ומסור ללקוח.</p><p class="mono" style="background:var(--card);padding:10px;border-radius:10px">${esc(r.api_key)}</p><div class="acts"><button type="button" class="btn alt" id="dc">סגירה</button></div></div>`; dlg.showModal(); document.getElementById('dc').onclick = () => { dlg.close(); show(); }; return; }
+    toast('נשמר'); show();
+  } catch(err){ toast(err.message); }
+});
+root.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'rq'){ e.preventDefault(); S.q = e.target.value; show(); } });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h && h !== S.sec && S.state && S.state.logged_in){ S.sec = h; show(); } });
+dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
+boot();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2ME מדיניות פרטיות</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e4f4a'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ffc857'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/b2me.css">
+<style>
+body{overflow:auto;background:var(--bg)}
+.doc{max-width:860px;margin:0 auto;padding:32px max(5vw,16px) 60px;font-size:17px;line-height:1.7}
+.doc h1{font-size:clamp(30px,5vw,42px);margin-bottom:8px}
+.doc h2{font-size:22px;margin:30px 0 8px}
+.draft{background:var(--sun);color:#3a2a00;border-radius:14px;padding:12px 16px;font-weight:600}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+th,td{text-align:start;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+</style>
+</head>
+<body>
+<main class="doc">
+<p><a href="/">B2ME</a> · <a href="/orgs">לארגונים</a></p>
+<h1>מדיניות פרטיות</h1>
+<p class="draft">טיוטה לבדיקת עורך דין. B2ME נמצאת בפיילוט סגור, והמסמך ישתנה לפני פתיחה לציבור.</p>
+
+<h2>בקצרה</h2>
+<ul>
+<li>אנחנו שומרים את המינימום שצריך כדי לוודא שאדם אמיתי שגר באזור מצביע פעם אחת.</li>
+<li>הטלפון נשמר מוצפן. את המיקום המדויק אנחנו לא שומרים, רק את שם השכונה.</li>
+<li>ההצבעות והדעות שלך לא נמכרות. גופים חיצוניים מקבלים רק נתונים מצרפיים, מסף מינימום של משתתפים.</li>
+<li>אפשר לראות, להעתיק ולמחוק את כל המידע שלך בכל רגע, מהמסך "אני".</li>
+</ul>
+
+<h2>מפת המידע</h2>
+<div class="tw"><table class="stack"><thead><tr><th>מידע</th><th>למה</th><th>איך נשמר</th><th>מי רואה</th></tr></thead><tbody>
+<tr><td>שם פרטי, הרכב משק בית</td><td>חתימה על מכתבים, התאמת נושאים</td><td>במסד הנתונים</td><td>אתה, ומנהלי B2ME</td></tr>
+<tr><td>מספר טלפון</td><td>אימות אדם אמיתי ומניעת הצבעה כפולה</td><td>מוצפן (AES-256), ובנוסף טביעת חיפוש חד-כיוונית (HMAC)</td><td>מנהל B2ME, וכל צפייה נרשמת ביומן</td></tr>
+<tr><td>מיקום</td><td>אימות שאתה גר באזור</td><td>המיקום נבדק בשרת ונמחק מיד. נשמרים רק שם השכונה ותוצאות הבדיקות</td><td>אתה, ומנהלי B2ME</td></tr>
+<tr><td>רחוב (רק אם הקלדת)</td><td>שיוך לשכונה כשאין GPS</td><td>במסד הנתונים</td><td>אתה, ומנהלי B2ME</td></tr>
+<tr><td>מסמך (חשבון ארנונה או חשמל)</td><td>רמת "תושב מאומת"</td><td>בפיילוט הקובץ לא עולה לשרת. נרשם רק שהוצג מסמך, והאימות נעשה ידנית</td><td>–</td></tr>
+<tr><td>הצבעות, מכתבים, התחייבויות, תשובות לסקרים</td><td>תפעול השירות</td><td>במסד הנתונים, בנפרד מפרטי הזהות</td><td>אתה. לאחרים רק סיכומים מצרפיים</td></tr>
+<tr><td>אירועי שימוש (לאיזה שלב הגעת)</td><td>שיפור תהליך ההרשמה</td><td>מזהה אקראי של הדפדפן</td><td>מנהלי B2ME</td></tr>
+</tbody></table></div>
+
+<h2>שיתוף עם אחרים</h2>
+<p><b>רשויות ולקוחות:</b> מקבלים תוצאות מצרפיות בלבד, ורק כשמספר המשתתפים עובר את סף המינימום. אין מכירה של מידע על אדם מסוים ואין מיקוד פרסום לפי דעה.</p>
+<p><b>B2ME Verify:</b> כשאפליקציה אחרת מבקשת לאמת אותך, אתה מאשר כל בקשה בנפרד. היא מקבלת רק "מאומת או לא", שם השכונה ורמת האימות. שם, טלפון או כתובת לא נשלחים לעולם.</p>
+<p><b>ספקי שירות:</b> אחסון ומסד נתונים (Google Cloud בישראל ו-Supabase באיחוד האירופי), שליחת SMS (Twilio). כל אחד מקבל רק מה שנדרש לשירות שלו.</p>
+
+<h2>הזכויות שלך</h2>
+<ul>
+<li><b>עיון והעתקה:</b> כפתור "צפייה והעתקה של כל המידע שלי" במסך "אני".</li>
+<li><b>מחיקה:</b> כפתור "מחיקת כל המידע שלי" מוחק את השם, הטלפון, השכונה, ההצבעות, המכתבים, ההתחייבויות והתשובות. נשאר רק רישום ביומן שבוצעה מחיקה.</li>
+<li><b>דיוור:</b> רק אם סימנת הסכמה, ואפשר לבטל.</li>
+</ul>
+
+<h2>אבטחה</h2>
+<p>תקשורת מוצפנת (HTTPS), טלפונים מוצפנים במסד, סיסמאות מנהלים שמורות כגיבוב PBKDF2, עוגיות מאובטחות, הגבלת קצב לבקשות, ויומן פרטיות לכל פעולה רגישה.</p>
+
+<h2>יצירת קשר</h2>
+<p>שאלות על פרטיות: <span dir="ltr">adam@adam1.co.il</span></p>
+</main>
+</body>
+</html>
