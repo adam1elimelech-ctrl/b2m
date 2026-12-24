@@ -24,7 +24,11 @@ func (a *App) pageRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /admin", page("admin.html"))
 	m.HandleFunc("GET /privacy", page("privacy.html"))
 	sub, _ := fs.Sub(a.Web, "assets")
-	m.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(sub)))
+	assets := http.StripPrefix("/assets/", http.FileServerFS(sub))
+	m.Handle("GET /assets/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		assets.ServeHTTP(w, r)
+	}))
 	m.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		if err := a.DB.PingContext(r.Context()); err != nil {
 			http.Error(w, "db down", http.StatusServiceUnavailable)
