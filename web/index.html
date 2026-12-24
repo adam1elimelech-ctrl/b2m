@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>B2ME · אנחנו הכוח</title>
 <meta name="description" content="B2ME · הכוח בידיים שלנו. תושבים מאומתים מצביעים על מה שחשוב בשכונה, הופכים החלטות למכתב רשמי לרשות ועוקבים עד הביצוע.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/assets/manifest.json">
+<meta name="theme-color" content="#0e4f4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="B2ME">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
@@ -13,7 +21,7 @@
 <body>
 <div class="stage">
   <div class="blob b1"></div><div class="blob b2"></div>
-  <div class="bar"><b>B2ME</b><span>פיילוט סגור לבודקים · ירושלים</span><a href="/orgs"><button type="button">לארגונים ולרשויות</button></a><a href="/privacy"><button type="button">פרטיות</button></a></div>
+  <div class="bar"><b><img src="/assets/favicon.svg" alt="" width="28" height="28">B2ME</b><span>פיילוט סגור לבודקים · ירושלים</span><a href="/orgs"><button type="button">לארגונים ולרשויות</button></a><a href="/privacy"><button type="button">פרטיות</button></a></div>
   <div class="phone" id="phone">
     <div class="pilot">גרסת פיילוט: הזן רק פרטים שאתה מסכים שיישמרו לבדיקה</div>
     <div id="app"><div class="onb"><div class="q"><p class="kick">B2ME</p><h1>אנחנו הכוח</h1><p class="lead">טוען…</p></div></div></div>
@@ -61,22 +69,26 @@ function resumeStep(me){
   if(!me.interests || !me.interests.length) return 8;
   return 9;
 }
+const SLOGANS = ['אנחנו הכוח','אנחנו הריבון','כוחנו באחדותנו','הכוח בידיים שלנו','אנחנו הולכים לעשות שינוי לטובה','קול אחד. שכונה אחת. כוח אחד.','השינוי מתחיל בנו','כשאנחנו יחד, שומעים אותנו','כל קול מוסיף כוח','הריבון גר בשכונה','לא מחכים לשינוי. עושים אותו'];
+const STEP_MOTTO = ['','כוח אמיתי נבנה על אמון','אנחנו הכוח','קול אחד. שכונה אחת. כוח אחד.','כשאנחנו יחד, שומעים אותנו','הכוח בידיים שלנו','כוחנו באחדותנו','כל קול מוסיף כוח','לא מחכים לשינוי. עושים אותו',''];
+function ticker(){ const L = SLOGANS.slice(0,7); return `<div class="tick in2" aria-label="${esc(L.join(' · '))}"><div class="tk">${[...L,...L].map(x => `<span>${esc(x)}</span>`).join('')}</div></div>`; }
+function dailySlogan(){ const d = Math.floor(Date.now()/864e5); return SLOGANS[d % SLOGANS.length]; }
 function stepBody(){
   const me = S.me || {};
   switch(S.step){
-  case 0: return {h:`<p class="kick in">B2ME · אנחנו הכוח</p><h1 class="in2">הכוח בידיים שלנו</h1><p class="lead in3">שכונה לא משתנה מעצמה. היא משתנה כשהתושבים מחליטים יחד: מצביעים על מה שחשוב, הופכים את ההחלטה למכתב רשמי לרשות ועוקבים עד הביצוע.</p><p class="lead in3"><b>כוחנו באחדותנו, וזה מתחיל בקול שלך.</b> שאלה אחת בכל מסך, פחות מ-2 דקות.</p>${verifyId ? '<p class="hint in3">אחרי ההרשמה נחזור לבקשת האימות שקיבלת.</p>' : ''}`, btn:'אני מצטרף', ok:true, back:false};
-  case 1: return {h:`<p class="qt in">לפני שמתחילים</p><p class="hint in2" style="margin:0">כוח אמיתי נבנה על אמון. לכן כתוב כאן בדיוק מה נשמר ומה לא.</p><div class="consent in2"><b>B2ME נמצאת בפיילוט סגור.</b><ul><li>נשמור: שם פרטי, הרכב משק הבית, טלפון (מוצפן), השכונה שלך, תחומי עניין, ההצבעות והפעולות שלך.</li><li>לא נשמור: קואורדינטות מדויקות, מסמכים או כתובת (אלא אם תקליד רחוב).</li><li>ההצבעות שלך לא נמכרות. נתונים יוצאים לגופים אחרים רק כמצרפיים, מסף מינימום של משתתפים.</li><li>אפשר לייצא או למחוק את כל המידע שלך בכל רגע, מהמסך "אני".</li></ul><a href="/privacy" target="_blank" rel="noopener">מדיניות הפרטיות המלאה (טיוטה)</a></div>
+  case 0: return {h:`<p class="kick in">B2ME · אנחנו הכוח</p><h1 class="in2">הכוח בידיים שלנו</h1>${ticker()}<p class="lead in3">שכונה לא משתנה מעצמה. היא משתנה כשאנחנו מחליטים יחד: מצביעים על מה שחשוב, הופכים את ההחלטה למכתב רשמי לרשות ועוקבים עד שזה קורה.</p><p class="lead in3"><b>כוחנו באחדותנו, וזה מתחיל בקול שלך.</b> שאלה אחת בכל מסך, פחות משתי דקות.</p>${verifyId ? '<p class="hint in3">אחרי ההרשמה נחזור לבקשת האימות שקיבלת.</p>' : ''}`, btn:'אני חלק מהכוח', ok:true, back:false};
+  case 1: return {h:`<p class="qt in">לפני שמתחילים</p><p class="hint in2" style="margin:0">אנחנו הריבון, גם על המידע שלנו. לכן כתוב כאן בדיוק מה נשמר ומה לא.</p><div class="consent in2"><b>B2ME נמצאת בפיילוט סגור.</b><ul><li>נשמור: שם פרטי, הרכב משק הבית, טלפון (מוצפן), השכונה שלך, תחומי עניין, ההצבעות והפעולות שלך.</li><li>לא נשמור: קואורדינטות מדויקות, מסמכים או כתובת (אלא אם תקליד רחוב).</li><li>ההצבעות שלך לא נמכרות. נתונים יוצאים לגופים אחרים רק כמצרפיים, מסף מינימום של משתתפים.</li><li>אפשר לייצא או למחוק את כל המידע שלך בכל רגע, מהמסך "אני".</li></ul><a href="/privacy" target="_blank" rel="noopener">מדיניות הפרטיות המלאה (טיוטה)</a></div>
     <label class="ckrow in3"><input type="checkbox" id="c-ok" ${S.c1?'checked':''}> <span>קראתי ואני מסכים לתנאי הפיילוט ולשמירת המידע כמתואר</span></label>
-    <label class="ckrow in3"><input type="checkbox" id="c-mk" ${S.c2?'checked':''}> <span>אפשר לשלוח לי עדכונים על נושאים בשכונה (לא חובה)</span></label>`, btn:'מסכים, המשך', ok:!!S.c1};
-  case 2: return {h:`<label class="qt in" for="f-name">איך קוראים לך?</label><input class="field in2" id="f-name" autocomplete="given-name" placeholder="שם פרטי" value="${esc(S.name ?? me.name ?? '')}"><p class="hint in3">מאחורי כל קול עומד אדם אמיתי. השם מופיע רק בפעולות שאתה בוחר לבצע, כמו חתימה על מכתב.</p>`, btn:'המשך', ok:(S.name ?? me.name ?? '').trim().length >= 2};
+    <label class="ckrow in3"><input type="checkbox" id="c-mk" ${S.c2?'checked':''}> <span>אפשר לשלוח לי עדכונים על נושאים בשכונה (לא חובה)</span></label>`, btn:'מסכים, ממשיכים', ok:!!S.c1};
+  case 2: return {h:`<label class="qt in" for="f-name">איך קוראים לך?</label><input class="field in2" id="f-name" autocomplete="given-name" placeholder="שם פרטי" value="${esc(S.name ?? me.name ?? '')}"><p class="hint in3">מאחורי כל קול עומד אדם אמיתי, וזה מה שנותן לנו כוח. השם מופיע רק בפעולות שאתה בוחר לבצע, כמו חתימה על מכתב.</p>`, btn:'המשך', ok:(S.name ?? me.name ?? '').trim().length >= 2};
   case 3: return {h:`<p class="qt in">מי גר איתך בבית?</p><div class="chips in2">${HOUSE.map(x => `<button type="button" class="chip ${me.household===x?'on':''}" data-a="house" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="hint in3">כל בית הוא חלק מהכוח של השכונה. כך נציג לך קודם נושאים שנוגעים לך, כמו גנים או בתי ספר.</p>`, ok:false, nobtn:true};
-  case 4: return {h:`<label class="qt in" for="f-phone">מה מספר הנייד שלך?</label><input class="field in2" id="f-phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="050-000-0000" value="${esc(S.phone)}"><p class="hint in3">תושב אחד, קול אחד. נשלח קוד חד-פעמי ב-SMS. המספר נשמר מוצפן, לא מוצג לאף אחד ומונע הצבעות כפולות.</p>`, btn:'שלח לי קוד', ok:S.phone.replace(/\D/g,'').length >= 9};
+  case 4: return {h:`<label class="qt in" for="f-phone">מה מספר הנייד שלך?</label><input class="field in2" id="f-phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="050-000-0000" value="${esc(S.phone)}"><p class="hint in3">תושב אחד, קול אחד, וכך הכוח שלנו נשאר נקי ואמין. נשלח קוד חד-פעמי ב-SMS. המספר נשמר מוצפן, לא מוצג לאף אחד ומונע הצבעות כפולות.</p>`, btn:'שלח לי קוד', ok:S.phone.replace(/\D/g,'').length >= 9};
   case 5: return {h:`<label class="qt in" for="f-otp">הקלד את הקוד שקיבלת</label><input class="field otp in2" id="f-otp" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="one-time-code" placeholder="••••" value=""><p class="hint in3">נשלח ל-<span dir="ltr">${esc(S.phone)}</span>${S.cfg && S.cfg.sms==='simulated' ? ' · מצב בדיקה: הקוד הוא 1234' : ''}. <button type="button" class="ghost" data-a="resend" style="padding:0;min-height:0">לא הגיע? שלח שוב</button></p>`, btn:'אמת', ok:true};
   case 6: return {h:locH(), ok: !!(S.loc && S.loc.done), btn: S.loc && S.loc.done ? 'המשך' : '', nobtn: !(S.loc && S.loc.done)};
   case 7: return {h:`<p class="qt in">רוצה להיות "תושב מאומת"?</p><div class="card in2">${lvlBars(me.level||0)}</div><p class="lead in3">אנחנו הריבון, ולכל אחד מאיתנו קול אחד ושווה. תושב מאומת נכלל בדוחות הרשמיים לרשות, וכך הקול שלו נשמע שם.</p>${me.doc_status==='claimed' ? `<ul class="checks"><li>${ck}סימנת שיש לך מסמך. רמה 3 תאושר ידנית על ידי צוות B2ME.</li></ul>` : `<label class="opt file in3"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 14h6M9 17h4"/></svg></i><span><b>יש לי חשבון ארנונה, חשמל או מסמך עם הכתובת</b><small>בפיילוט הקובץ לא עולה לשרת. צוות B2ME יאמת איתך ידנית</small></span><input type="file" id="f-doc" accept="image/*,.pdf" aria-label="בחירת מסמך"></label>`}`, btn: me.doc_status==='claimed' ? 'המשך' : 'אולי אחר כך', ok:true};
-  case 8: return {h:`<p class="qt in">מה הכי חשוב לך ב${esc(me.hood || 'שכונה')}?</p><div class="chips in2">${TOPICS.map(x => `<button type="button" class="chip ${S.interests.includes(x)?'on':''}" data-a="topic" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="hint in3">אנחנו הולכים לעשות שינוי לטובה, ומתחילים במה שחשוב לך. אפשר לבחור כמה שרוצים. הסוכן שלך יציע פעולות לפי זה, ותמיד יבקש אישור.</p>`, btn:'המשך', ok:S.interests.length > 0};
+  case 8: return {h:`<p class="qt in">מה הכי חשוב לך ב${esc(me.hood || 'שכונה')}?</p><div class="chips in2">${TOPICS.map(x => `<button type="button" class="chip ${S.interests.includes(x)?'on':''}" data-a="topic" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="hint in3">אנחנו הולכים לעשות שינוי לטובה, והשינוי מתחיל במה שחשוב לך. אפשר לבחור כמה שרוצים. הסוכן שלך יציע פעולות לפי זה, ותמיד יבקש אישור.</p>`, btn:'המשך', ok:S.interests.length > 0};
   case 9: { const hd = S.hoods.find(h => h.hood === me.hood); const n = hd ? hd.verified : 0;
-    return {h:`<p class="kick in">עכשיו אתה חלק מהכוח</p><h1 class="in2">ברוך הבא${me.hood ? ' ל' + esc(me.hood) : ''}, ${esc(me.name)}</h1><p class="lead in3">${me.hood ? `ב${esc(me.hood)} יש כרגע <b>${fmt(n)}</b> תושבים מאומתים.` : 'עוד לא זיהינו את השכונה שלך.'}</p><div class="card in3">${lvlBars(me.level)}<p class="hint" style="margin-top:8px">רמת האימות שלך: <b>${LVL[me.level]}</b>. ${me.level>=2 ? 'הקולות שלך נספרים בתוצאה הרשמית.' : 'הקולות שלך מוצגים כ"אות". אימות מיקום ב-GPS מהשכונה יהפוך אותם לנספרים.'}</p></div><p class="lead in3" style="margin-top:14px"><b>יחד אנחנו הולכים לעשות שינוי לטובה.</b></p>`, btn: verifyId ? 'המשך לבקשת האימות' : 'כניסה לשכונה', ok:true}; }
+    return {h:`<p class="kick in">עכשיו אתה חלק מהכוח</p><h1 class="in2">ברוך הבא${me.hood ? ' ל' + esc(me.hood) : ''}, ${esc(me.name)}</h1><p class="lead in3">${me.hood ? `ב${esc(me.hood)} יש כרגע <b>${fmt(n)}</b> תושבים מאומתים.` : 'עוד לא זיהינו את השכונה שלך.'}</p><div class="card in3">${lvlBars(me.level)}<p class="hint" style="margin-top:8px">רמת האימות שלך: <b>${LVL[me.level]}</b>. ${me.level>=2 ? 'הקולות שלך נספרים בתוצאה הרשמית.' : 'הקולות שלך מוצגים כ"אות". אימות מיקום ב-GPS מהשכונה יהפוך אותם לנספרים.'}</p></div><div class="motto in3"><b>אנחנו הכוח. אנחנו הריבון.</b><span>כוחנו באחדותנו, ויחד אנחנו הולכים לעשות שינוי לטובה.</span></div>`, btn: verifyId ? 'המשך לבקשת האימות' : 'כניסה לשכונה', ok:true}; }
   }
 }
 function locH(){
@@ -85,19 +97,19 @@ function locH(){
     if(!L.done) return `<p class="qt in">מאמתים את המיקום שלך</p><div class="radar"><span></span><span></span><span></span><em></em></div><p class="hint" style="text-align:center">${L.msg || 'מבקשים מהדפדפן מיקום…'}</p>`;
     const c = L.checks || {};
     const row = (ok, t) => `<li>${ok ? ck : xk}${t}</li>`;
-    return `<p class="qt in">${L.hood ? 'נמצאת ב' + esc(L.hood) : 'המיקום מחוץ לאזור הפיילוט'}</p><ul class="checks">${row(c.gps_in_area,'מיקום GPS בתוך אזור הפיילוט')}${row(c.tz_israel,'שעון המכשיר מכוון לישראל')}${c.ip_ran ? row(!c.vpn_or_proxy,'לא זוהו VPN או פרוקסי') : '<li class="muted">בדיקת VPN לפי כתובת רשת: תופעל בשלב הבא</li>'}</ul><p class="hint">שמרנו רק את שם השכונה ואת תוצאות הבדיקות. הקואורדינטות נמחקו מיד.</p><p class="hint">רמת אימות: <b>${LVL[L.level]}</b></p>${!L.hood ? '<button type="button" class="ghost" data-a="manual" style="align-self:flex-start">אבחר שכונה ידנית</button>' : ''}`;
+    return `<p class="qt in">${L.hood ? 'נמצאת ב' + esc(L.hood) : 'המיקום מחוץ לאזור הפיילוט'}</p><ul class="checks">${row(c.gps_in_area,'מיקום GPS בתוך אזור הפיילוט')}${row(c.tz_israel,'שעון המכשיר מכוון לישראל')}${c.ip_ran ? row(!c.vpn_or_proxy,'לא זוהו VPN או פרוקסי') : '<li class="muted">בדיקת VPN לפי כתובת רשת: תופעל בשלב הבא</li>'}</ul><p class="hint">שמרנו רק את שם השכונה ואת תוצאות הבדיקות. הקואורדינטות נמחקו מיד.</p><p class="hint">רמת אימות: <b>${LVL[L.level]}</b>${L.level >= 2 ? '. הקול שלך נספר. אנחנו הכוח.' : ''}</p>${!L.hood ? '<button type="button" class="ghost" data-a="manual" style="align-self:flex-start">אבחר שכונה ידנית</button>' : ''}`;
   }
   if(L && L.mode === 'manual'){
     if(L.done) return `<p class="qt in">שכונה: ${esc(L.hood)}</p><p class="hint">בחירה ידנית נספרת כ"אות". אפשר לאמת ב-GPS מאוחר יותר מהמסך "אני".</p>`;
     return `<p class="qt in">איפה אתה גר?</p><div class="in2"><label class="lb" for="f-hood">שכונה</label><select class="field" id="f-hood"><option value="">בחר שכונה</option>${S.cfg.hoods.map(h => `<option ${L.hood===h?'selected':''}>${esc(h)}</option>`).join('')}</select></div><div class="in3"><label class="lb" for="f-street">רחוב (לא חובה)</label><input class="field" id="f-street" placeholder="שם הרחוב" value="${esc(L.street||'')}"></div><button type="button" class="cta" data-a="manualsave" style="flex:none">שמור</button><p class="hint">בחירה ידנית נספרת כ"אות", ולא בתוצאה הרשמית.</p>`;
   }
-  return `<p class="qt in">איך נוודא שאתה גר באזור?</p><p class="hint in2" style="margin:0">הכוח שלנו אמין רק כשכל קול שייך לתושב אמיתי מהשכונה.</p><button type="button" class="opt in2" data-a="gps"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg></i><span><b>מיקום אוטומטי (מומלץ)</b><small>בדיקה חד-פעמית מהבית. נשמרת רק השכונה</small></span></button><button type="button" class="opt in3" data-a="manual"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i><span><b>בחירת שכונה ידנית</b><small>נספר כ"אות" עד שתאמת מיקום</small></span></button>`;
+  return `<p class="qt in">איך נוודא שאתה גר באזור?</p><p class="hint in2" style="margin:0">הריבון גר בשכונה. הכוח שלנו אמין רק כשכל קול שייך לתושב אמיתי שגר בה.</p><button type="button" class="opt in2" data-a="gps"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg></i><span><b>מיקום אוטומטי (מומלץ)</b><small>בדיקה חד-פעמית מהבית. נשמרת רק השכונה</small></span></button><button type="button" class="opt in3" data-a="manual"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i><span><b>בחירת שכונה ידנית</b><small>נספר כ"אות" עד שתאמת מיקום</small></span></button>`;
 }
 function onb(){
   track(STEP_NAMES[S.step]);
   const st = stepBody();
   const p = S.step / 9;
-  app.innerHTML = `<div class="onb"><div class="sky"><div class="lg">B2ME</div>${S.step>0 && S.step<9 ? `<div class="cnt">שלב ${S.step} מתוך 8</div>` : ''}<svg viewBox="0 0 360 150" aria-hidden="true">${skyline(p)}</svg></div><form class="q" id="qf" novalidate>${st.h}${S.err ? `<p class="err">${esc(S.err)}</p>` : ''}</form><div class="foot">${st.back===false || S.step<=2 || S.step===6 || S.step===9 ? '' : '<button type="button" class="ghost" data-a="back">חזרה</button>'}${st.nobtn ? '' : `<button type="button" class="cta" id="next" data-a="next" ${st.ok && !S.busy ? '' : 'disabled'}>${S.busy ? '<span class="spin"></span>' : st.btn}</button>`}</div></div>`;
+  app.innerHTML = `<div class="onb"><div class="sky"><div class="lg"><img src="/assets/favicon.svg" alt="" width="24" height="24">B2ME</div>${S.step>0 && S.step<9 ? `<div class="cnt">שלב ${S.step} מתוך 8</div>` : ''}<svg viewBox="0 0 360 150" aria-hidden="true">${skyline(p)}</svg></div><form class="q" id="qf" novalidate>${STEP_MOTTO[S.step] ? `<p class="mot in">${esc(STEP_MOTTO[S.step])}</p>` : ''}${st.h}${S.err ? `<p class="err">${esc(S.err)}</p>` : ''}</form><div class="foot">${st.back===false || S.step<=2 || S.step===6 || S.step===9 ? '' : '<button type="button" class="ghost" data-a="back">חזרה</button>'}${st.nobtn ? '' : `<button type="button" class="cta" id="next" data-a="next" ${st.ok && !S.busy ? '' : 'disabled'}>${S.busy ? '<span class="spin"></span>' : st.btn}</button>`}</div></div>`;
   const f = app.querySelector('.q input:not([type=file]):not([type=checkbox]), .q select');
   if(f && matchMedia('(min-width:521px)').matches) f.focus();
 }
@@ -169,12 +181,12 @@ function homeV(){
   const me = S.me;
   const props = S.issues.filter(i => i.stage === 0 && !i.my_vote && !S.skip.includes(i.id)).sort((a,b) => (me.interests.includes(b.category)) - (me.interests.includes(a.category))).slice(0,2);
   const done = S.issues.filter(i => i.stage >= 3).length;
-  return `<div class="card hero in"><div class="ring"></div><h2>${greet()}, ${esc(me.name)}</h2><div class="row"><div><span class="num">${fmt(me.votes)}</span><small>הצבעות שלך</small></div><div><span class="num">${fmt(me.letters)}</span><small>מכתבים שיצרת</small></div><div><span class="num">${fmt(me.impact_done)}</span><small>בביצוע מתוך שהצבעת</small></div></div><p>${done ? `${done} נושאים ב${esc(me.hood||'אזור')} כבר בביצוע או בוצעו. כוחנו באחדותנו.` : 'הכוח בידיים שלנו: כל הצבעה מקרבת החלטה לביצוע.'}</p></div>
-  ${me.level < 2 ? `<div class="card in2"><b>הקולות שלך עדיין לא נספרים</b><p class="hint" style="margin-top:4px">רמת האימות שלך היא "${LVL[me.level]}". אימות מיקום ב-GPS מהשכונה יספור את הקולות שלך בתוצאה הרשמית.</p><div class="acts"><button type="button" class="btn" data-a="regps">אמת מיקום עכשיו</button></div></div>` : ''}
+  return `<div class="card hero in"><div class="ring"></div><p class="hslo">${esc(dailySlogan())}</p><h2>${greet()}, ${esc(me.name)}</h2><div class="row"><div><span class="num">${fmt(me.votes)}</span><small>הצבעות שלך</small></div><div><span class="num">${fmt(me.letters)}</span><small>מכתבים שיצרת</small></div><div><span class="num">${fmt(me.impact_done)}</span><small>בביצוע מתוך שהצבעת</small></div></div><p>${done ? `${done} נושאים ב${esc(me.hood||'אזור')} כבר בביצוע או בוצעו. כוחנו באחדותנו.` : 'הכוח בידיים שלנו: כל קול מוסיף כוח, וכל הצבעה מקרבת החלטה לביצוע.'}</p></div>
+  ${me.level < 2 ? `<div class="card in2"><b>הקול שלך עוד לא נספר בכוח של השכונה</b><p class="hint" style="margin-top:4px">רמת האימות שלך היא "${LVL[me.level]}". אימות מיקום ב-GPS מהשכונה יספור את הקולות שלך בתוצאה הרשמית.</p><div class="acts"><button type="button" class="btn" data-a="regps">אמת מיקום עכשיו</button></div></div>` : ''}
   ${props.length && me.level >= 1 ? `<div class="card agent in2"><h3><span class="dot"></span>הסוכן שלך הכין ${props.length} ${props.length===1?'פעולה':'פעולות'}</h3>${props.map(i => `<div class="prop"><p>להצביע בעד: ${esc(i.title)}</p><small>${me.interests.includes(i.category) ? 'תואם לתחום "' + esc(i.category) + '" שבחרת' : 'הצבעה פתוחה באזור שלך'}${(+i.yes)+(+i.no) ? ' · ' + pct(i) + '% בעד' : ''}</small><div class="acts"><button type="button" class="btn" data-a="agentok" data-v="${i.id}">אשר והצבע</button><button type="button" class="btn alt" data-a="open" data-v="${i.id}">פרטים</button><button type="button" class="btn alt" data-a="agentno" data-v="${i.id}">לא עכשיו</button></div></div>`).join('')}<p class="hint" style="margin-top:10px">שום דבר לא נשלח ולא נספר בלי האישור שלך.</p></div>` : ''}
   ${S.biz.length ? `<div class="card in3"><h3 style="font-size:17px">עסקים מאומתים באזור</h3>${S.biz.map(b => `<div class="com"><div class="who"><b>${esc(b.name)}</b><small>${esc(b.category||'')}${b.offer ? ' · ' + esc(b.offer) : ''}</small></div><span class="pill st">ממומן</span></div>`).join('')}</div>` : ''}
   <div class="sec in3"><h2>מה קורה ב${esc(me.hood||'אזור')}</h2><small>${S.issues.length} נושאים</small></div>
-  ${S.issues.length ? S.issues.map(issueCard).join('') : '<p class="empty">עוד אין נושאים. אפשר להעלות את הראשון בכפתור +</p>'}`;
+  ${S.issues.length ? S.issues.map(issueCard).join('') : '<p class="empty">עוד אין נושאים. השינוי מתחיל בנו: אפשר להעלות את הראשון בכפתור +</p>'}`;
 }
 function mapV(){
   const max = Math.max(1, ...S.hoods.map(h => +h.verified));
@@ -189,7 +201,7 @@ function newV(){
   <div><span class="lb">תחום</span><div class="chips">${TOPICS.map(x => `<button type="button" class="chip ${d.cat===x?'on':''}" data-a="dcat" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
   <div><span class="lb">היקף</span><div class="chips">${['רחוב','שכונה','עיר'].map(x => `<button type="button" class="chip ${d.scope===x?'on':''}" data-a="dscope" data-v="${x}">${x}</button>`).join('')}</div></div>
   <div class="acts"><button type="button" class="btn alt" data-a="improve">שפר ניסוח</button><button type="button" class="btn co" data-a="publish">פרסם להצבעה</button></div>
-  <p class="hint">ההצעה תוצג לתושבי ${esc(S.me.hood||'האזור')}.</p></div>`;
+  <p class="hint">ההצעה תוצג לתושבי ${esc(S.me.hood||'האזור')}. לא מחכים לשינוי, עושים אותו.</p></div>`;
 }
 function actV(){
   const m = mods();
@@ -294,12 +306,12 @@ async function act(a, v, t){
     case 'vote': case 'agentok': {
       const id = a === 'vote' ? S.issue : +v;
       const r = await post(`/api/issues/${id}/vote`, {value: a === 'vote' ? v : 'yes'});
-      await refresh(); toast(r.counted ? 'הקול שלך נספר. תודה!' : 'נספר כאות. אימות מיקום יספור אותו'); return; }
+      await refresh(); toast(r.counted ? 'הקול שלך נספר. כוחנו באחדותנו!' : 'נספר כאות. אימות מיקום יצרף אותו לכוח של השכונה'); return; }
     case 'agentno': S.skip.push(+v); render(); return toast('בסדר, הסוכן לא יציע את זה שוב');
     case 'letter': { t.disabled = true; const r = await post(`/api/issues/${S.issue}/letter`); S.letter = r; await loadMe(); return render(); }
-    case 'approve': await post(`/api/letters/${S.letter.id}/approve`); S.letter.approved = true; render(); return toast('המכתב אושר. בפיילוט הוא לא נשלח בפועל');
+    case 'approve': await post(`/api/letters/${S.letter.id}/approve`); S.letter.approved = true; render(); return toast('המכתב אושר. הכוח בידיים שלנו (בפיילוט הוא לא נשלח בפועל)');
     case 'copy': try { await navigator.clipboard.writeText(S.letter.body); toast('המכתב הועתק'); } catch(e){ toast('ההעתקה נחסמה בדפדפן הזה'); } return;
-    case 'pledge': await post(`/api/issues/${S.issue}/pledge`, {amount:+v}); await refresh(); return toast(`נרשמה התחייבות של ${money(v)}. תודה!`);
+    case 'pledge': await post(`/api/issues/${S.issue}/pledge`, {amount:+v}); await refresh(); return toast(`נרשמה התחייבות של ${money(v)}. יחד עושים שינוי לטובה!`);
     case 'seg': S.seg = v; return render();
     case 'aidk': S.aidKind = v; return render();
     case 'aidpost': { const body = document.getElementById('a-b').value, skill = document.getElementById('a-sk').value; await post('/api/aid', {kind:S.aidKind, skill, body}); S.aid = await get('/api/aid'); render(); return toast('פורסם בלוח'); }
@@ -308,7 +320,7 @@ async function act(a, v, t){
     case 'dcat': S.draft.cat = v; return render();
     case 'dscope': S.draft.scope = v; return render();
     case 'improve': { const d = S.draft; if(!d.t.trim()) return toast('כתוב קודם מה צריך לקרות'); d.t = d.t.trim().replace(/^(צריך|רוצים|בבקשה|למה אין)\s+/, ''); d.t = d.t.charAt(0) + d.t.slice(1); if(d.d.trim() && !/לוח זמנים/.test(d.d)) d.d = d.d.trim().replace(/[.!]*$/, '.') + ' מבקשים מהרשות לבחון את ההצעה ולפרסם לוח זמנים לביצוע.'; render(); return toast('הניסוח עודכן. אפשר לערוך'); }
-    case 'publish': { const d = S.draft; const r = await post('/api/issues', {title:d.t, description:d.d, category:d.cat, scope:d.scope}); S.draft = {t:'',d:'',cat:'',scope:'שכונה'}; await refresh(); S.tab = 'home'; S.issue = r.id; S.openAnim = true; render(); return toast('ההצעה פורסמה להצבעה'); }
+    case 'publish': { const d = S.draft; const r = await post('/api/issues', {title:d.t, description:d.d, category:d.cat, scope:d.scope}); S.draft = {t:'',d:'',cat:'',scope:'שכונה'}; await refresh(); S.tab = 'home'; S.issue = r.id; S.openAnim = true; render(); return toast('ההצעה פורסמה. עכשיו אוספים את הכוח של השכונה'); }
     case 'pro': await post('/api/pro/trial'); await loadMe(); render(); return toast('Pro הופעל ל-14 יום');
     case 'procancel': await post('/api/pro/cancel'); await loadMe(); render(); return toast('Pro בוטל');
     case 'export': { const data = await get('/api/me/export'); const txt = JSON.stringify(data, null, 2); showDialog(`<h2 style="font-size:22px;margin-bottom:8px">כל המידע ששמור עליך</h2><pre style="white-space:pre-wrap;max-height:55vh;overflow:auto;background:var(--card);padding:12px;border-radius:12px;font-size:13px" dir="ltr">${esc(txt)}</pre><div class="acts"><button type="button" class="btn" id="d-copy">העתק</button><button type="button" class="btn alt" id="d-close">סגירה</button></div>`); document.getElementById('d-copy').onclick = async () => { try { await navigator.clipboard.writeText(txt); toast('הועתק'); } catch(e){ toast('ההעתקה נחסמה'); } }; document.getElementById('d-close').onclick = () => dlg.close(); return; }

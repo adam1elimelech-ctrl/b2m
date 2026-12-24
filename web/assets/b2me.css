@@ -212,3 +212,20 @@ a{color:var(--deep2)}
 .amt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 dialog{border:0;border-radius:24px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(5,20,18,.5)}
+/* brand + slogans */
+.sky .lg{display:flex;align-items:center;gap:8px}
+.sky .lg img{border-radius:6px;display:block}
+.q .mot{margin:0 0 -6px;font-size:13px;font-weight:700;color:var(--coral);letter-spacing:.02em}
+.bar b{display:inline-flex;align-items:center;gap:8px}
+.bar b img{border-radius:7px;display:block}
+.tick{overflow:hidden;margin:4px 0 2px;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.tk{display:flex;width:max-content;gap:10px;animation:tk 26s linear infinite}
+.tk span{flex:none;white-space:nowrap;font-family:Rubik,Assistant,Arial,sans-serif;font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;background:rgba(14,79,74,.09);color:var(--deep)}
+.tk span:nth-child(3n+2){background:rgba(255,200,87,.25)}
+@keyframes tk{from{transform:translateX(0)}to{transform:translateX(50%)}}
+@media(prefers-reduced-motion:reduce){.tk{animation:none;flex-wrap:wrap;width:auto}.tk span:nth-child(n+8){display:none}}
+.motto{margin-top:14px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(14,79,74,.1),rgba(255,200,87,.22));display:grid;gap:4px}
+.motto b{font-family:Rubik,Assistant,Arial,sans-serif;font-size:19px;color:var(--deep)}
+.motto span{font-size:15px}
+.hero .hslo{margin:0 0 4px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--sun,#ffc857);opacity:.95}
+@media(prefers-color-scheme:dark){.tk span{background:rgba(255,255,255,.08);color:#e9f6f2}.motto b{color:#e9f6f2}}
