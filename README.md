@@ -24,7 +24,7 @@
 | `/privacy` | מדיניות פרטיות (טיוטה) |
 | `/v/{id}` | מסך אישור בקשת Verify לתושב |
 | `/api/v1/verify/requests` | ה-API של Verify ללקוחות (מפתח Bearer) |
-| `/healthz` | בדיקת תקינות |
+| `/health` | בדיקת תקינות |
 
 ## הגדרות (משתני סביבה)
 
@@ -34,7 +34,7 @@
 | `DB_PASSWORD` | כן | סיסמת המסד, כסוד נפרד. השרת מכניס אותה לכתובת ומקודד תווים מיוחדים |
 | `MASTER_KEY` | כן | משפט סודי ארוך (24 תווים לפחות). ממנו נגזרים מפתח הצפנת הטלפונים ומפתח הגיבוב. **אם הוא אובד, אי אפשר לפענח טלפונים** |
 | `ADMIN_SETUP_TOKEN` | כן, פעם אחת | קוד חד-פעמי להקמת המנהל הראשון במסך `/admin` |
-| `BASE_URL` | כן | הכתובת הציבורית של השרת, לקישורי Verify |
+| `BASE_URL` | לא | הכתובת הציבורית לקישורי Verify. בלי ערך נלקחת הכתובת שהבקשה הגיעה אליה |
 | `SMS_PROVIDER` | לא | `twilio` לקוד SMS אמיתי. כל ערך אחר: מצב בדיקה עם הקוד 1234 |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SID` | עם Twilio | פרטי Twilio Verify |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | לא | מכתבי AI. בלי מפתח המכתבים נכתבים מתבניות |
@@ -55,7 +55,7 @@ go test ./... && go run ./cmd/server
 2. ב-Secret Manager יוצרים את הסודות: `DB_PASSWORD`, `MASTER_KEY`, `ADMIN_SETUP_TOKEN`, ובהמשך גם את סודות Twilio.
 3. ב-Cloud Run: **Create service** ← **Continuously deploy from a repository** ← מחברים את הריפו הזה ← Build type: **Dockerfile**.
 4. אזור: `me-west1 (Tel Aviv)`. Authentication: **Allow public access**. מינימום מופעים: 0.
-5. בלשונית Variables & Secrets מחברים את הסודות כמשתני סביבה, ומוסיפים `BASE_URL`.
+5. בלשונית Variables & Secrets מחברים את הסודות כמשתני סביבה.
 6. אחרי הפריסה הראשונה נכנסים ל-`/admin`, מקימים מנהל עם קוד ההקמה, ואז מוחקים את `ADMIN_SETUP_TOKEN`.
 
 מכאן כל `git push` ל-`main` בונה ומפרסם גרסה חדשה אוטומטית.

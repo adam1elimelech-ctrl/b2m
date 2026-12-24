@@ -25,7 +25,7 @@ func (a *App) pageRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /privacy", page("privacy.html"))
 	sub, _ := fs.Sub(a.Web, "assets")
 	m.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(sub)))
-	m.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+	m.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		if err := a.DB.PingContext(r.Context()); err != nil {
 			http.Error(w, "db down", http.StatusServiceUnavailable)
 			return
