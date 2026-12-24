@@ -65,11 +65,16 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	docKey, err := key32("DOC_KEY", "doc", prod)
+	if err != nil {
+		return err
+	}
 	cfg := app.Config{
 		DatabaseURL:     os.Getenv("DATABASE_URL"),
 		BaseURL:         strings.TrimRight(os.Getenv("BASE_URL"), "/"),
 		PhoneKey:        phoneKey,
 		HMACKey:         hmacKey,
+		DocKey:          docKey,
 		AdminSetupToken: strings.TrimSpace(os.Getenv("ADMIN_SETUP_TOKEN")),
 		SMSProvider:     os.Getenv("SMS_PROVIDER"),
 		TwilioSID:       os.Getenv("TWILIO_ACCOUNT_SID"),

@@ -28,6 +28,7 @@ func (a *App) adminRoutes(m *http.ServeMux) {
 	g("GET /admin/api/residents", a.admResidents)
 	g("POST /admin/api/residents/{id}/phone", a.admRevealPhone)
 	g("POST /admin/api/residents/{id}/doc", a.admDoc)
+	g("GET /admin/api/residents/{id}/doc/file", a.admDocFile)
 	g("POST /admin/api/residents/{id}/delete", a.admDeleteResident)
 	g("GET /admin/api/issues", a.admIssues)
 	g("POST /admin/api/issues", a.admNewIssue)
@@ -216,7 +217,8 @@ func (a *App) admResidents(w http.ResponseWriter, r *http.Request) (any, error) 
 	q := "%" + strings.TrimSpace(r.URL.Query().Get("q")) + "%"
 	return a.queryJSON(r.Context(), `select id, created_at, name, household, phone_last4, phone_method, phone_verified_at is not null as phone_ok, hood, street,
 		loc_method, loc_checks, doc_status, level, interests, onboarded, consent_version, consent_at, marketing_consent, credits, is_test, deleted_at,
-		(select count(*) from votes v where v.resident_id=r.id) as votes
+		(select count(*) from votes v where v.resident_id=r.id) as votes,
+		(select json_build_object('mime', d.mime, 'bytes', d.size_bytes, 'at', d.created_at) from resident_docs d where d.resident_id=r.id) as doc
 		from residents r where (coalesce(name,'') ilike $1 or coalesce(hood,'') ilike $1 or coalesce(phone_last4,'') ilike $1)
 		order by created_at desc limit 500`, q)
 }
@@ -251,10 +253,39 @@ func (a *App) admDoc(w http.ResponseWriter, r *http.Request) (any, error) {
 	if _, err := a.DB.ExecContext(r.Context(), "update residents set doc_status=$2 where id::text=$1", id, st); err != nil {
 		return nil, err
 	}
+	// Data minimisation: once decided, the document itself is no longer needed.
+	dr, err := a.DB.ExecContext(r.Context(), "delete from resident_docs where resident_id::text=$1", id)
+	if err != nil {
+		return nil, err
+	}
+	n, _ := dr.RowsAffected()
 	u, _ := a.currentAdmin(r)
-	a.privacy(r.Context(), id, "admin", "doc-"+st, map[string]any{"admin": u.Email})
+	a.privacy(r.Context(), id, "admin", "doc-"+st, map[string]any{"admin": u.Email, "file_deleted": n > 0})
 	lvl, err := a.recomputeLevel(r.Context(), id)
 	return map[string]any{"doc_status": st, "level": lvl}, err
+}
+
+// admDocFile decrypts and shows a resident's address document to a signed-in admin. Every view is logged.
+func (a *App) admDocFile(w http.ResponseWriter, r *http.Request) (any, error) {
+	id := r.PathValue("id")
+	var mime string
+	var enc []byte
+	if err := a.DB.QueryRowContext(r.Context(), "select mime, data_enc from resident_docs where resident_id::text=$1", id).Scan(&mime, &enc); err != nil {
+		return nil, err
+	}
+	b, err := openBytes(a.Cfg.DocKey, enc)
+	if err != nil {
+		return nil, err
+	}
+	u, _ := a.currentAdmin(r)
+	a.privacy(r.Context(), id, "admin", "admin-view-doc", map[string]any{"admin": u.Email})
+	ext := map[string]string{"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf"}[mime]
+	w.Header().Set("Content-Type", mime)
+	w.Header().Set("Content-Disposition", `inline; filename="b2me-doc.`+ext+`"`)
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; object-src 'self'; frame-ancestors 'self'")
+	_, _ = w.Write(b)
+	return nil, errWritten
 }
 
 func (a *App) admDeleteResident(w http.ResponseWriter, r *http.Request) (any, error) {

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -388,17 +389,46 @@ func (a *App) apiLocation(w http.ResponseWriter, r *http.Request) (any, error) {
 	return map[string]any{"hood": hood, "checks": checks, "level": lvl}, err
 }
 
-// apiDoc records that a document was presented. The file never leaves the browser in the pilot;
-// an admin approves level 3 by hand (for example, after seeing the document in person).
+const maxDocBytes = 8 << 20
+
+// apiDoc stores an address document (image or PDF, up to 8 MB) for level-3 verification.
+// The file is encrypted before it is written and is deleted once an admin approves or rejects it.
 func (a *App) apiDoc(w http.ResponseWriter, r *http.Request) (any, error) {
 	res, err := a.mustResident(r)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := a.DB.ExecContext(r.Context(), "update residents set doc_status='claimed' where id=$1 and doc_status in ('none','rejected')", res.ID); err != nil {
+	if res.Level < 1 {
+		return nil, errf(403, "צריך קודם לאמת טלפון")
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxDocBytes+1))
+	if err != nil || len(body) > maxDocBytes {
+		return nil, errf(413, "הקובץ גדול מדי. עד 8MB")
+	}
+	mime := docMime(body)
+	if mime == "" {
+		return nil, errf(415, "אפשר להעלות תמונה (JPG, PNG, HEIC) או PDF בלבד")
+	}
+	enc, err := sealBytes(a.Cfg.DocKey, body)
+	if err != nil {
 		return nil, err
 	}
-	a.privacy(r.Context(), res.ID, "resident", "doc-claimed", map[string]any{"stored": false})
+	tx, err := a.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(r.Context(), `insert into resident_docs (resident_id, mime, size_bytes, data_enc) values ($1,$2,$3,$4)
+		on conflict (resident_id) do update set created_at=now(), mime=excluded.mime, size_bytes=excluded.size_bytes, data_enc=excluded.data_enc`, res.ID, mime, len(body), enc); err != nil {
+		return nil, err
+	}
+	if _, err := tx.ExecContext(r.Context(), "update residents set doc_status='claimed' where id=$1 and doc_status <> 'approved'", res.ID); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	a.privacy(r.Context(), res.ID, "resident", "doc-claimed", map[string]any{"stored": true, "encrypted": true, "mime": mime, "bytes": len(body)})
 	return map[string]string{"doc_status": "claimed"}, nil
 }
 
@@ -820,7 +850,7 @@ func (a *App) eraseResident(ctx context.Context, id, actor string) error {
 	for _, q := range []string{
 		"delete from votes where resident_id=$1", "delete from letters where resident_id=$1", "delete from donations where resident_id=$1",
 		"delete from aid_replies where resident_id=$1", "delete from aid_posts where resident_id=$1", "delete from survey_answers where resident_id=$1",
-		"delete from subscriptions where resident_id=$1", "delete from sessions where resident_id=$1",
+		"delete from subscriptions where resident_id=$1", "delete from sessions where resident_id=$1", "delete from resident_docs where resident_id=$1",
 		"update events set resident_id=null where resident_id=$1", "update verify_requests set resident_id=null where resident_id=$1",
 		`update residents set name=null, household=null, phone_enc=null, phone_hash=null, phone_last4=null, street=null, hood=null,
 		 interests='{}', loc_checks='{}', level=0, credits=0, doc_status='none', deleted_at=now() where id=$1`,

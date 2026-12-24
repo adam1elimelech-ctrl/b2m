@@ -61,6 +61,53 @@ func (a *App) openPhone(enc []byte) (string, error) {
 	return string(out), err
 }
 
+// sealBytes / openBytes encrypt arbitrary data (uploaded documents) with AES-256-GCM.
+func sealBytes(key, plain []byte) ([]byte, error) {
+	blk, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	g, err := cipher.NewGCM(blk)
+	if err != nil {
+		return nil, err
+	}
+	nonce := make([]byte, g.NonceSize())
+	_, _ = rand.Read(nonce)
+	return g.Seal(nonce, nonce, plain, nil), nil
+}
+
+func openBytes(key, enc []byte) ([]byte, error) {
+	blk, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	g, err := cipher.NewGCM(blk)
+	if err != nil {
+		return nil, err
+	}
+	if len(enc) < g.NonceSize() {
+		return nil, errors.New("short ciphertext")
+	}
+	return g.Open(nil, enc[:g.NonceSize()], enc[g.NonceSize():], nil)
+}
+
+// docMime identifies an uploaded document by its first bytes; only images and PDF are accepted.
+func docMime(b []byte) string {
+	switch {
+	case len(b) > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF:
+		return "image/jpeg"
+	case len(b) > 8 && string(b[:8]) == "\x89PNG\r\n\x1a\n":
+		return "image/png"
+	case len(b) > 12 && string(b[:4]) == "RIFF" && string(b[8:12]) == "WEBP":
+		return "image/webp"
+	case len(b) > 12 && string(b[4:8]) == "ftyp" && (strings.HasPrefix(string(b[8:12]), "hei") || strings.HasPrefix(string(b[8:12]), "mif") || string(b[8:12]) == "heix"):
+		return "image/heic"
+	case len(b) > 5 && string(b[:5]) == "%PDF-":
+		return "application/pdf"
+	}
+	return ""
+}
+
 // normalizeILPhone turns 050-1234567 / +972501234567 into +972501234567.
 func normalizeILPhone(s string) (string, error) {
 	var d strings.Builder

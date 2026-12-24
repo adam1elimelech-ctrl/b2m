@@ -22,6 +22,7 @@ type Config struct {
 	BaseURL         string // e.g. https://b2me-xxxx.me-west1.run.app
 	PhoneKey        []byte // 32 bytes, AES-256 for phone numbers
 	HMACKey         []byte // 32 bytes, for phone lookup hashes and tokens
+	DocKey          []byte // 32 bytes, AES-256 for uploaded address documents
 	AdminSetupToken string // one-time secret to create the first admin
 	SMSProvider     string // twilio | simulated
 	TwilioSID       string
@@ -179,6 +180,9 @@ type httpErr struct {
 
 func (e *httpErr) Error() string { return e.Msg }
 
+// errWritten tells a.h that the handler already wrote its own (non-JSON) response.
+var errWritten = errors.New("response written")
+
 func errf(code int, format string, args ...any) error {
 	return &httpErr{Code: code, Msg: fmt.Sprintf(format, args...)}
 }
@@ -216,6 +220,9 @@ func (a *App) h(fn handlerFunc) http.HandlerFunc {
 		defer cancel()
 		r = r.WithContext(ctx)
 		v, err := fn(w, r)
+		if errors.Is(err, errWritten) {
+			return
+		}
 		if err != nil {
 			var he *httpErr
 			if errors.As(err, &he) {

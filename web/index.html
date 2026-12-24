@@ -84,7 +84,7 @@ function stepBody(){
   case 4: return {h:`<label class="qt in" for="f-phone">מה מספר הנייד שלך?</label><input class="field in2" id="f-phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="050-000-0000" value="${esc(S.phone)}"><p class="hint in3">תושב אחד, קול אחד, וכך הכוח שלנו נשאר נקי ואמין. נשלח קוד חד-פעמי ב-SMS. המספר נשמר מוצפן, לא מוצג לאף אחד ומונע הצבעות כפולות.</p>`, btn:'שלח לי קוד', ok:S.phone.replace(/\D/g,'').length >= 9};
   case 5: return {h:`<label class="qt in" for="f-otp">הקלד את הקוד שקיבלת</label><input class="field otp in2" id="f-otp" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="one-time-code" placeholder="••••" value=""><p class="hint in3">נשלח ל-<span dir="ltr">${esc(S.phone)}</span>${S.cfg && S.cfg.sms==='simulated' ? ' · מצב בדיקה: הקוד הוא 1234' : ''}. <button type="button" class="ghost" data-a="resend" style="padding:0;min-height:0">לא הגיע? שלח שוב</button></p>`, btn:'אמת', ok:true};
   case 6: return {h:locH(), ok: !!(S.loc && S.loc.done), btn: S.loc && S.loc.done ? 'המשך' : '', nobtn: !(S.loc && S.loc.done)};
-  case 7: return {h:`<p class="qt in">רוצה להיות "תושב מאומת"?</p><div class="card in2">${lvlBars(me.level||0)}</div><p class="lead in3">אנחנו הריבון, ולכל אחד מאיתנו קול אחד ושווה. תושב מאומת נכלל בדוחות הרשמיים לרשות, וכך הקול שלו נשמע שם.</p>${me.doc_status==='claimed' ? `<ul class="checks"><li>${ck}סימנת שיש לך מסמך. רמה 3 תאושר ידנית על ידי צוות B2ME.</li></ul>` : `<label class="opt file in3"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 14h6M9 17h4"/></svg></i><span><b>יש לי חשבון ארנונה, חשמל או מסמך עם הכתובת</b><small>בפיילוט הקובץ לא עולה לשרת. צוות B2ME יאמת איתך ידנית</small></span><input type="file" id="f-doc" accept="image/*,.pdf" aria-label="בחירת מסמך"></label>`}`, btn: me.doc_status==='claimed' ? 'המשך' : 'אולי אחר כך', ok:true};
+  case 7: return {h:`<p class="qt in">רוצה להיות "תושב מאומת"?</p><div class="card in2">${lvlBars(me.level||0)}</div><p class="lead in3">אנחנו הריבון, ולכל אחד מאיתנו קול אחד ושווה. תושב מאומת נכלל בדוחות הרשמיים לרשות, וכך הקול שלו נשמע שם.</p>${me.doc_status==='claimed' ? `<ul class="checks"><li>${ck}המסמך התקבל ונשמר מוצפן. צוות B2ME יבדוק אותו, ומיד אחרי ההחלטה הוא יימחק.</li></ul>` : `<label class="opt file in3"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 14h6M9 17h4"/></svg></i><span><b>יש לי חשבון ארנונה, חשמל או מסמך עם הכתובת</b><small>צילום או PDF. נשמר מוצפן, רק צוות B2ME רואה אותו, ונמחק מיד אחרי האימות</small></span><input type="file" id="f-doc" accept="image/*,.pdf" aria-label="בחירת מסמך"></label>`}`, btn: me.doc_status==='claimed' ? 'המשך' : 'אולי אחר כך', ok:true};
   case 8: return {h:`<p class="qt in">מה הכי חשוב לך ב${esc(me.hood || 'שכונה')}?</p><div class="chips in2">${TOPICS.map(x => `<button type="button" class="chip ${S.interests.includes(x)?'on':''}" data-a="topic" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="hint in3">אנחנו הולכים לעשות שינוי לטובה, והשינוי מתחיל במה שחשוב לך. אפשר לבחור כמה שרוצים. הסוכן שלך יציע פעולות לפי זה, ותמיד יבקש אישור.</p>`, btn:'המשך', ok:S.interests.length > 0};
   case 9: { const hd = S.hoods.find(h => h.hood === me.hood); const n = hd ? hd.verified : 0;
     return {h:`<p class="kick in">עכשיו אתה חלק מהכוח</p><h1 class="in2">ברוך הבא${me.hood ? ' ל' + esc(me.hood) : ''}, ${esc(me.name)}</h1><p class="lead in3">${me.hood ? `ב${esc(me.hood)} יש כרגע <b>${fmt(n)}</b> תושבים מאומתים.` : 'עוד לא זיהינו את השכונה שלך.'}</p><div class="card in3">${lvlBars(me.level)}<p class="hint" style="margin-top:8px">רמת האימות שלך: <b>${LVL[me.level]}</b>. ${me.level>=2 ? 'הקולות שלך נספרים בתוצאה הרשמית.' : 'הקולות שלך מוצגים כ"אות". אימות מיקום ב-GPS מהשכונה יהפוך אותם לנספרים.'}</p></div><div class="motto in3"><b>אנחנו הכוח. אנחנו הריבון.</b><span>כוחנו באחדותנו, ויחד אנחנו הולכים לעשות שינוי לטובה.</span></div>`, btn: verifyId ? 'המשך לבקשת האימות' : 'כניסה לשכונה', ok:true}; }
@@ -220,8 +220,8 @@ function meV(){
   return `<div class="card in" style="display:flex;gap:14px;align-items:center"><div class="av" style="width:58px;height:58px;font-size:24px">${esc((me.name||'?').slice(0,1))}</div><div style="flex:1"><h2 style="font-size:22px">${esc(me.name)}</h2><span class="hint">${esc(me.hood||'שכונה לא ידועה')} · ${esc(me.household||'')} · טלפון ****${esc(me.phone_last4||'')}</span></div></div>
   <div class="card in2"><h3 style="font-size:17px">רמת אימות: ${LVL[me.level]}</h3><div style="margin-top:10px">${lvlBars(me.level)}</div>
    ${me.level < 2 ? '<div class="acts"><button type="button" class="btn" data-a="regps">אמת מיקום ב-GPS</button></div>' : ''}
-   ${me.level === 2 && me.doc_status !== 'claimed' ? '<label class="btn file" style="display:inline-flex;align-items:center;margin-top:12px">יש לי מסמך לאימות מלא<input type="file" id="f-doc2" accept="image/*,.pdf" aria-label="בחירת מסמך"></label>' : ''}
-   ${me.doc_status === 'claimed' ? '<p class="hint" style="margin-top:8px">ממתין לאימות ידני של צוות B2ME.</p>' : ''}</div>
+   ${me.level >= 1 && me.level < 3 && me.doc_status !== 'claimed' ? '<label class="btn file" style="display:inline-flex;align-items:center;margin-top:12px">יש לי מסמך לאימות מלא<input type="file" id="f-doc2" accept="image/*,.pdf" aria-label="בחירת מסמך"></label>' : ''}
+   ${me.doc_status === 'claimed' ? '<p class="hint" style="margin-top:8px">המסמך התקבל ונשמר מוצפן. ממתין לבדיקה של צוות B2ME.</p><label class="btn alt file" style="display:inline-flex;align-items:center;margin-top:8px">החלפת מסמך<input type="file" id="f-doc3" accept="image/*,.pdf" aria-label="החלפת מסמך"></label>' : ''}</div>
   <div class="card in2"><h3 style="font-size:17px;margin-bottom:4px">סוכן AI</h3><div class="tog"><div><b>אישור לפני כל פעולה</b><small>תמיד פעיל. הסוכן מציע, ושום דבר לא נשלח בלי לחיצה שלך</small></div><span class="sw on lock" aria-label="תמיד פעיל"></span></div></div>
   <div class="card in3"><h3 style="font-size:17px">התחומים שלך</h3><div class="chips" style="margin-top:10px">${TOPICS.map(x => `<button type="button" class="chip ${S.interests.includes(x)?'on':''}" data-a="metopic" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
   ${+me.credits ? `<div class="card in3"><b>זיכוי מסקרים: ${money(me.credits)}</b><p class="hint">30% מכל סקר ממומן שענית עליו. בהמשך אפשר יהיה לממש אותו בעסקים באזור.</p></div>` : ''}
@@ -344,10 +344,31 @@ app.addEventListener('change', async e => {
   if(e.target.id === 'c-ok'){ S.c1 = e.target.checked; render(); }
   if(e.target.id === 'c-mk'){ S.c2 = e.target.checked; }
   if(e.target.type === 'file' && e.target.files.length){
-    // The document stays on the device: only the fact that one was presented is recorded.
-    try { await post('/api/doc'); await loadMe(); toast('נרשם. צוות B2ME יאמת איתך ידנית'); render(); } catch(err){ toast(err.message); }
+    const f = e.target.files[0];
+    if(f.size > 25 * 1024 * 1024) return toast('הקובץ גדול מדי');
+    toast('מעלה את המסמך…');
+    try {
+      const body = await prepDoc(f);
+      if(body.size > 8 * 1024 * 1024) throw new Error('הקובץ גדול מדי. עד 8MB');
+      const res = await fetch('/api/doc', {method:'POST', headers:{'X-B2ME':'1', 'Content-Type': body.type || 'application/octet-stream'}, body, credentials:'same-origin'});
+      const j = await res.json().catch(() => ({}));
+      if(!res.ok) throw new Error(j.error || 'ההעלאה נכשלה');
+      await loadMe(); toast('המסמך התקבל ונשמר מוצפן. צוות B2ME יבדוק אותו בקרוב'); render();
+    } catch(err){ toast(err.message); e.target.value = ''; }
   }
 });
+// Photos are shrunk on the device (max 2200px, JPEG) before upload; PDFs and images the browser can't read go as they are.
+async function prepDoc(f){
+  if(!f.type.startsWith('image/') || f.size < 600 * 1024) return f;
+  try {
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    return b && b.size < f.size ? b : f;
+  } catch(e){ return f; }
+}
 app.addEventListener('submit', e => e.preventDefault());
 app.addEventListener('keydown', e => { if(e.key === 'Enter' && S.step < 99 && e.target.matches('input')){ e.preventDefault(); const b = document.getElementById('next'); if(b && !b.disabled) next(); } if(e.key === 'Escape' && S.issue){ S.issue = null; render(); } });
 dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
