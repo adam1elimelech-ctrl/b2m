@@ -45,7 +45,7 @@ td .btn{min-height:36px;padding:5px 12px;font-size:13px}
 .formg .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
 select.field.sm,input.field.sm{font-size:15px;min-height:44px}
 .login{max-width:420px;margin:10vh auto;padding:0 16px}
-@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto;padding:8px}.side b{display:none}.side button{white-space:nowrap}.side .sp{display:none}}
+@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.side{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:10px 10px;gap:8px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:sticky;top:0;z-index:5}.side::-webkit-scrollbar{display:none}.side b{display:none}.side button{flex:0 0 auto;white-space:nowrap;min-height:38px;padding:8px 14px;font-size:15px;border-radius:999px;background:rgba(255,255,255,.07);justify-content:center;scroll-snap-align:start}.side button.on{background:#fff;color:var(--deep)}.side .sp{display:none}}
 #toast{position:fixed;bottom:24px}
 </style>
 </head>
@@ -188,6 +188,7 @@ async function show(){
   const side = `<nav class="side"><b>B2ME</b>${SECTIONS.map(([k,l]) => `<button type="button" class="${S.sec===k?'on':''}" data-a="sec" data-v="${k}"><span>${l}</span>${k==='leads' && S.ov && S.ov.leads_new ? `<span class="cnt">${S.ov.leads_new}</span>` : ''}${k==='residents' && S.ov && S.ov.docs_waiting ? `<span class="cnt">${S.ov.docs_waiting}</span>` : ''}</button>`).join('')}<span class="sp"></span><button type="button" data-a="out"><span>יציאה (${esc(S.state.email)})</span></button></nav>`;
   if(!root.querySelector('.shell')) root.innerHTML = `<div class="shell">${side}<main class="main" id="main"><div class="spin"></div></main></div>`;
   else root.querySelector('.side').outerHTML = side;
+  const onBtn = root.querySelector('.side button.on'); if(onBtn && innerWidth <= 760){ const nav = onBtn.parentElement; nav.scrollLeft = onBtn.offsetLeft - (nav.clientWidth - onBtn.offsetWidth) / 2; }
   const main = document.getElementById('main');
   try { main.innerHTML = await V[S.sec](); }
   catch(e){ if(e.status === 401) return boot(); main.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
