@@ -62,3 +62,19 @@ func TestTOTP(t *testing.T) {
 		t.Fatal("totp check / replay")
 	}
 }
+
+func TestBackupSeal(t *testing.T) {
+	key := make([]byte, 32)
+	enc, err := sealBackup(key, []byte("hello"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := OpenBackup(key, enc)
+	if err != nil || string(out) != "hello" {
+		t.Fatalf("%v %q", err, out)
+	}
+	enc[len(enc)-1] ^= 1
+	if _, err := OpenBackup(key, enc); err == nil {
+		t.Fatal("tampered file opened")
+	}
+}

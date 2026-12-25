@@ -57,6 +57,10 @@ func key32(name, purpose string, prod bool) ([]byte, error) {
 
 func run(log *slog.Logger) error {
 	prod := os.Getenv("INSECURE_COOKIES") != "1"
+	backupKey, err := key32("BACKUP_KEY", "backup", prod)
+	if err != nil {
+		return err
+	}
 	phoneKey, err := key32("PHONE_KEY", "phone", prod)
 	if err != nil {
 		return err
@@ -74,6 +78,7 @@ func run(log *slog.Logger) error {
 		BaseURL:         strings.TrimRight(os.Getenv("BASE_URL"), "/"),
 		PhoneKey:        phoneKey,
 		HMACKey:         hmacKey,
+		BackupKey:       backupKey,
 		DocKey:          docKey,
 		AdminSetupToken: strings.TrimSpace(os.Getenv("ADMIN_SETUP_TOKEN")),
 		SMSProvider:     os.Getenv("SMS_PROVIDER"),

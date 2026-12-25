@@ -98,6 +98,7 @@ func (a *App) civicRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/comments", a.h(a.apiNewComment))
 	m.HandleFunc("POST /api/comments/{id}/report", a.h(a.apiReportComment))
 	m.HandleFunc("POST /internal/cron/nightly", a.cronNightly)
+	m.HandleFunc("POST /internal/cron/backup", a.cronBackup)
 	m.HandleFunc("POST /internal/cron/weekly", a.cronWeekly)
 	m.HandleFunc("GET /api/weekly", a.h(a.apiWeekly))
 
@@ -888,7 +889,7 @@ func (a *App) admSyncInfo(w http.ResponseWriter, r *http.Request) (any, error) {
 	var ns newsSettings
 	_ = a.setting(r.Context(), "news", &ns)
 	ns.defaults()
-	return map[string]any{"coverage": cov, "city_target": ns.CityTarget, "runs": runs, "cron_url": base + "/internal/cron/nightly", "weekly_url": base + "/internal/cron/weekly", "cron_token": a.CronToken(), "ai_key": a.Cfg.AnthropicKey != "", "spend": spend}, nil
+	return map[string]any{"coverage": cov, "city_target": ns.CityTarget, "runs": runs, "cron_url": base + "/internal/cron/nightly", "weekly_url": base + "/internal/cron/weekly", "backup_url": base + "/internal/cron/backup", "cron_token": a.CronToken(), "ai_key": a.Cfg.AnthropicKey != "", "spend": spend}, nil
 }
 
 func (a *App) admSyncKnesset(w http.ResponseWriter, r *http.Request) (any, error) {

@@ -22,6 +22,7 @@ type Config struct {
 	BaseURL         string // e.g. https://b2me-xxxx.me-west1.run.app
 	PhoneKey        []byte // 32 bytes, AES-256 for phone numbers
 	HMACKey         []byte // 32 bytes, for phone lookup hashes and tokens
+	BackupKey       []byte // 32 bytes, AES-256 for database backups
 	DocKey          []byte // 32 bytes, AES-256 for uploaded address documents
 	AdminSetupToken string // one-time secret to create the first admin
 	SMSProvider     string // twilio | simulated
