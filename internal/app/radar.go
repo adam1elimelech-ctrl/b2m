@@ -124,7 +124,7 @@ func (a *App) askJSON(ctx context.Context, kind, prompt string) ([]radarItem, er
 	}
 	body, _ := json.Marshal(map[string]any{
 		"model":      a.bitiModel(ctx),
-		"max_tokens": 4000,
+		"max_tokens": 9000,
 		"tools":      []map[string]any{{"type": "web_search_20250305", "name": "web_search", "max_uses": 5}}, // no user_location: Anthropic web search does not support country IL
 		"messages":   []map[string]string{{"role": "user", "content": prompt}},
 	})
@@ -163,15 +163,27 @@ func (a *App) askJSON(ctx context.Context, kind, prompt string) ([]radarItem, er
 			text.WriteString(c.Text)
 		}
 	}
-	m := jsonArrayRe.FindString(text.String())
-	if m == "" {
+	return parseRadarJSON(text.String())
+}
+
+// parseRadarJSON takes the JSON array out of the answer. When the answer was cut off (a long Hebrew
+// list can reach max_tokens), it keeps every item that arrived whole.
+func parseRadarJSON(t string) ([]radarItem, error) {
+	var items []radarItem
+	if m := jsonArrayRe.FindString(t); m != "" && json.Unmarshal([]byte(m), &items) == nil {
+		return items, nil
+	}
+	start := strings.Index(t, "[")
+	if start < 0 {
 		return nil, fmt.Errorf("radar: no JSON in answer")
 	}
-	var items []radarItem
-	if err := json.Unmarshal([]byte(m), &items); err != nil {
-		return nil, fmt.Errorf("radar json: %w", err)
+	body := t[start:]
+	for end := strings.LastIndex(body, "}"); end > 0; end = strings.LastIndex(body[:end], "}") {
+		if json.Unmarshal([]byte(body[:end+1]+"]"), &items) == nil {
+			return items, nil
+		}
 	}
-	return items, nil
+	return nil, fmt.Errorf("radar: JSON in answer is broken")
 }
 
 func (a *App) saveRadarItem(ctx context.Context, it radarItem, defaultCity string, publish ...bool) (bool, error) {

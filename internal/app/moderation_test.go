@@ -1,6 +1,9 @@
 package app
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestModerateBlocks(t *testing.T) {
 	for _, s := range []string{
@@ -31,5 +34,17 @@ func TestModerateFlags(t *testing.T) {
 		if r := moderate(s); r.Block || !r.Flag {
 			t.Errorf("should flag (not block) %q: %+v", s, r)
 		}
+	}
+}
+
+func TestParseRadarJSONTruncated(t *testing.T) {
+	full := `שלום [{"kind":"news","title":"נושא אחד ארוך","sources":[{"title":"a","url":"https://a"}]},{"kind":"news","title":"נושא שני ארוך","sources":[{"title":"b","url":"https://b"}]}]`
+	if it, err := parseRadarJSON(full); err != nil || len(it) != 2 {
+		t.Fatalf("full: %v %d", err, len(it))
+	}
+	cut := full[:strings.Index(full, `{"kind":"news","title":"נושא שני`)+30]
+	it, err := parseRadarJSON(cut)
+	if err != nil || len(it) != 1 || it[0].Title != "נושא אחד ארוך" {
+		t.Fatalf("cut: %v %+v", err, it)
 	}
 }
