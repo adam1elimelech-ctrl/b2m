@@ -149,7 +149,7 @@ async function next(){
   case 1: return busy(async () => { await post('/api/consent', {accept:true, marketing:!!S.c2}); await loadMe(); S.step = 2; });
   case 2: if(!S.lnStep) return busy(async () => { const r = await patch('/api/me', {name:(S.name ?? me.name ?? '').trim()}); S.me = r.resident; S.lnStep = true; });
     return busy(async () => { const r = await patch('/api/me', {last_name:(S.last ?? me.last_name ?? '').trim()}); S.me = r.resident; S.lnStep = false; S.step = 3; });
-  case 4: return busy(async () => { await post('/api/otp/start', {phone:S.phone}); S.step = 5; toast('הקוד נשלח'); });
+  case 4: return busy(async () => { const r = await post('/api/otp/start', {phone:S.phone}); if(r.already){ await loadMe(); toast('המספר כבר מאומת במכשיר הזה'); S.step = S.me.loc_method ? (S.me.interests.length ? 9 : 8) : 6; return; } S.step = 5; toast('הקוד נשלח'); });
   case 5: { const code = (document.getElementById('f-otp')||{}).value || ''; return busy(async () => { const r = await post('/api/otp/check', {phone:S.phone, code}); await loadMe(); if(r.returning && S.me.onboarded){ toast('ברוך שובך!'); return enterApp(); } S.step = S.me.loc_method ? (S.me.interests.length ? 9 : 8) : 6; }); }
   case 6: if(S.backToApp){ S.backToApp = false; S.step = 99; S.loc = null; return refresh(); } S.step = 7; return render();
   case 7: S.step = 8; return render();

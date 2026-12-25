@@ -274,7 +274,8 @@ func (a *App) apiUpdateMe(w http.ResponseWriter, r *http.Request) (any, error) {
 // ---------- phone verification ----------
 
 func (a *App) apiOTPStart(w http.ResponseWriter, r *http.Request) (any, error) {
-	if _, err := a.mustResident(r); err != nil {
+	res, err := a.mustResident(r)
+	if err != nil {
 		return nil, err
 	}
 	var in struct {
@@ -289,16 +290,20 @@ func (a *App) apiOTPStart(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	ph := a.hash("phone:" + phone)
 	ip := clientIP(r)
-	if err := a.otpAllowed(r.Context(), ph, ip); err != nil {
-		return nil, err
+	// this device already verified this number: no new SMS
+	var already bool
+	_ = a.DB.QueryRowContext(r.Context(), "select exists(select 1 from residents where id=$1 and phone_hash=$2 and phone_verified_at is not null)", res.ID, ph).Scan(&already)
+	if already {
+		return map[string]any{"sent": false, "already": true, "verified": true, "last4": phone[len(phone)-4:]}, nil
 	}
-	if _, err := a.DB.ExecContext(r.Context(), "insert into otp_requests (phone_hash, ip) values ($1,$2)", ph, ip); err != nil {
+	if err := a.otpAllowed(r.Context(), ph, ip); err != nil {
 		return nil, err
 	}
 	if err := a.SMS.Start(r.Context(), phone); err != nil {
 		a.Log.Error("sms start", "err", err)
 		return nil, errf(502, "שליחת ה-SMS נכשלה. נסה שוב בעוד רגע")
 	}
+	a.smsSent(r.Context(), ph, ip)
 	return map[string]any{"sent": true, "provider": a.SMS.Name(), "last4": phone[len(phone)-4:]}, nil
 }
 

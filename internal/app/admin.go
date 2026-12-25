@@ -114,6 +114,10 @@ func (a *App) admState(w http.ResponseWriter, r *http.Request) (any, error) {
 		var on bool
 		_ = a.DB.QueryRowContext(r.Context(), "select totp_on from admin_users where id=$1", u.ID).Scan(&on)
 		out["totp_on"] = on
+		if n, err := a.smsThisMonth(r.Context()); err == nil {
+			out["sms_month"] = n
+		}
+		out["sms_cap"] = a.smsQuota(r.Context()).MonthlyCap
 	}
 	return out, nil
 }
