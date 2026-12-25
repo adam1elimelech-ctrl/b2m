@@ -882,7 +882,8 @@ func (a *App) admSyncKnesset(w http.ResponseWriter, r *http.Request) (any, error
 func (a *App) admSyncRadar(w http.ResponseWriter, r *http.Request) (any, error) {
 	st, err := a.RunRadar(r.Context())
 	if err != nil {
-		return st, err
+		a.Log.Warn("radar", "err", err)
+		st = map[string]any{"skipped": "שגיאה: " + err.Error()}
 	}
 	if ns, err := a.RunNews(r.Context()); err != nil {
 		st["news_error"] = err.Error()

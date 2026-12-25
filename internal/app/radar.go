@@ -54,11 +54,14 @@ var jsonArrayRe = regexp.MustCompile(`(?s)\[\s*\{.*\}\s*\]`)
 
 func (a *App) RunRadar(ctx context.Context) (map[string]any, error) {
 	var s radarSettings
-	if err := a.setting(ctx, "radar", &s); err != nil || !s.Enabled {
-		return map[string]any{"skipped": "radar disabled"}, nil
+	if err := a.freshSetting(ctx, "radar", &s); err != nil {
+		return nil, fmt.Errorf("radar settings: %w", err)
+	}
+	if !s.Enabled {
+		return map[string]any{"skipped": "הרדאר כבוי בהגדרות"}, nil
 	}
 	if a.Cfg.AnthropicKey == "" {
-		return map[string]any{"skipped": "no ANTHROPIC_API_KEY"}, nil
+		return map[string]any{"skipped": "אין מפתח ANTHROPIC_API_KEY בשרת"}, nil
 	}
 	if len(s.Cities) == 0 { // the cities where residents actually live, biggest first
 		rows, err := a.DB.QueryContext(ctx, "select city from residents where deleted_at is null and city is not null group by city order by count(*) desc limit 5")
@@ -277,11 +280,14 @@ type newsSettings struct {
 // Items go live straight away unless the "news" setting has auto_publish: false, in which case they wait as drafts.
 func (a *App) RunNews(ctx context.Context) (map[string]any, error) {
 	var s newsSettings
-	if err := a.setting(ctx, "news", &s); err != nil || !s.Enabled {
-		return map[string]any{"skipped": "news disabled"}, nil
+	if err := a.freshSetting(ctx, "news", &s); err != nil {
+		return nil, fmt.Errorf("news settings: %w", err)
+	}
+	if !s.Enabled {
+		return map[string]any{"skipped": "החדשות כבויות בהגדרות"}, nil
 	}
 	if a.Cfg.AnthropicKey == "" {
-		return map[string]any{"skipped": "no ANTHROPIC_API_KEY"}, nil
+		return map[string]any{"skipped": "אין מפתח ANTHROPIC_API_KEY בשרת"}, nil
 	}
 	if s.MaxItems <= 0 || s.MaxItems > 15 {
 		s.MaxItems = 10
@@ -363,4 +369,15 @@ func (a *App) RunNews(ctx context.Context) (map[string]any, error) {
 	stats["published"] = publish
 	a.endRun(runID, stats, nil)
 	return stats, nil
+}
+
+// freshSetting reads a setting, and if that fails (a dropped database connection, a stale cache)
+// tries once more straight from the database, so a passing glitch is not reported as "disabled".
+func (a *App) freshSetting(ctx context.Context, key string, v any) error {
+	if err := a.setting(ctx, key, v); err == nil {
+		return nil
+	}
+	a.dropSettingsCache()
+	time.Sleep(300 * time.Millisecond)
+	return a.setting(ctx, key, v)
 }

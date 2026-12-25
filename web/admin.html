@@ -271,7 +271,7 @@ async function act(a, t){
       }; return; }
     case 'chide': await post(A(`/comments/${v}/hide`), {hidden: t.dataset.h === '1'}); toast(t.dataset.h === '1' ? 'התגובה הוסתרה' : 'התגובה הוחזרה'); return show();
     case 'synck': { t.disabled = true; t.innerHTML = '<span class="spin"></span> מסנכרן…'; const r = await post(A('/sync/knesset')); toast(`הסנכרון הסתיים: ${fmt(r.total||0)} פריטים`); return show(); }
-    case 'syncr': { t.disabled = true; t.innerHTML = '<span class="spin"></span> הרדאר מחפש…'; const r = await post(A('/sync/radar')); toast(r.skipped ? 'הרדאר לא רץ: ' + r.skipped : `נמצאו ${fmt(r.new_drafts||0)} טיוטות חדשות`); return show(); }
+    case 'syncr': { t.disabled = true; t.innerHTML = '<span class="spin"></span> הרדאר מחפש…'; const r = await post(A('/sync/radar')); const n = r.news || {}; toast((r.skipped ? 'הרדאר לא רץ: ' + r.skipped : `רדאר: ${fmt(r.new_drafts||0)} טיוטות חדשות`) + ' · ' + (r.news_error ? 'חדשות: שגיאה' : n.skipped ? 'חדשות: ' + n.skipped : `חדשות: ${fmt(n.new_items||0)} נושאים חדשים`)); return show(); }
     case 'voicemake': case 'voiceone': { const sel = document.getElementById('bvoice'); t.disabled = true; t.innerHTML = '<span class="spin"></span> ' + (a === 'voicemake' ? 'מקליט את ביטי…' : 'מקליט…'); const r = await post(A('/biti/voice'), {voice: sel ? sel.value : '', id: a === 'voiceone' ? v : ''}); toast(`נוצרו ${fmt(r.made)} הקלטות בקול ${r.voice.replace('he-IL-','')}`); return show(); }
     case 'ctokshow': { const f = document.getElementById('ctok'); f.type = f.type === 'password' ? 'text' : 'password'; return; }
     case 'phone': { const r = await post(A(`/residents/${v}/phone`)); document.getElementById('ph-' + v).textContent = r.phone || '—'; t.remove(); return; }
