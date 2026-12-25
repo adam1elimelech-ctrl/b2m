@@ -111,6 +111,7 @@ func (a *App) civicRoutes(m *http.ServeMux) {
 	g("POST /admin/api/comments/{id}/hide", a.admHideComment)
 	m.HandleFunc("POST /admin/api/sync/knesset", a.h(a.adminOnly(a.long(a.admSyncKnesset))))
 	m.HandleFunc("POST /admin/api/sync/radar", a.h(a.adminOnly(a.long(a.admSyncRadar))))
+	m.HandleFunc("POST /admin/api/sync/fill", a.h(a.adminOnly(a.long(a.admFillCities))))
 }
 
 // long lets a handler run for up to four minutes (sync jobs) instead of the usual 15 s / 30 s limits.
@@ -189,13 +190,13 @@ func (a *App) apiCivicList(w http.ResponseWriter, r *http.Request) (any, error) 
 		add("c.category = ?", cat)
 	}
 	if city := q.Get("city"); city != "" {
-		add("c.city = ?", city)
+		add("c.city = ?", canonCity(city))
 	} else if kind == "city" {
 		city := "ירושלים"
 		if res, _ := a.currentResident(r); res != nil {
 			city = res.City
 		}
-		add("c.city = ?", city)
+		add("c.city = ?", canonCity(city))
 	}
 	args = append(args, limit+1, offset)
 	order := "case c.color when 'orange' then 0 when 'green' then 1 when 'red' then 2 else 3 end, coalesce(c.source_updated_at, c.created_at) desc, c.id desc"
@@ -883,7 +884,11 @@ func (a *App) admSyncInfo(w http.ResponseWriter, r *http.Request) (any, error) {
 		base = "https://" + r.Host
 	}
 	spend, _ := a.aiSpendReport(r.Context())
-	return map[string]any{"runs": runs, "cron_url": base + "/internal/cron/nightly", "weekly_url": base + "/internal/cron/weekly", "cron_token": a.CronToken(), "ai_key": a.Cfg.AnthropicKey != "", "spend": spend}, nil
+	cov, _ := a.cityCoverage(r.Context())
+	var ns newsSettings
+	_ = a.setting(r.Context(), "news", &ns)
+	ns.defaults()
+	return map[string]any{"coverage": cov, "city_target": ns.CityTarget, "runs": runs, "cron_url": base + "/internal/cron/nightly", "weekly_url": base + "/internal/cron/weekly", "cron_token": a.CronToken(), "ai_key": a.Cfg.AnthropicKey != "", "spend": spend}, nil
 }
 
 func (a *App) admSyncKnesset(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -897,6 +902,15 @@ func (a *App) admSyncKnesset(w http.ResponseWriter, r *http.Request) (any, error
 		st["votes"] = vs
 	}
 	return st, nil
+}
+
+// admFillCities tops up two of the emptiest cities per call; the admin page calls it again and again.
+func (a *App) admFillCities(w http.ResponseWriter, r *http.Request) (any, error) {
+	var in struct {
+		Small bool `json:"small"`
+	}
+	_ = readJSON(r, &in)
+	return a.FillCities(r.Context(), 2, in.Small)
 }
 
 func (a *App) admSyncRadar(w http.ResponseWriter, r *http.Request) (any, error) {

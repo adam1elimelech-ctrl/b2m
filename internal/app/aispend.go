@@ -102,11 +102,26 @@ func (a *App) aiAllowed(ctx context.Context, kind string) bool {
 }
 
 // aiRecord prices one answer and adds it to the meter.
-func (a *App) aiRecord(ctx context.Context, kind string, u aiUsage) {
+func (a *App) aiRecord(ctx context.Context, kind string, u aiUsage) { a.aiRecordModel(ctx, kind, "", u) }
+
+// modelPrices gives the price per million input and output tokens. Haiku 5.5 is priced by prompt
+// length ($0.10/$0.50 up to 100K tokens, $0.50/$2.50 above); other models use the ai_budget setting.
+func modelPrices(model string, b aiBudgetSettings, promptTokens int) (float64, float64) {
+	if strings.Contains(model, "haiku-5-5") {
+		if promptTokens > 100_000 {
+			return 0.5, 2.5
+		}
+		return 0.1, 0.5
+	}
+	return b.InPerM, b.OutPerM
+}
+
+func (a *App) aiRecordModel(ctx context.Context, kind, model string, u aiUsage) {
 	b := a.aiBudget(ctx)
 	in := u.InputTokens + u.CacheCreationInputTokens
-	usd := float64(in)/1e6*b.InPerM + float64(u.CacheCreationInputTokens)/1e6*b.InPerM*0.25 +
-		float64(u.CacheReadInputTokens)/1e6*b.InPerM*0.1 + float64(u.OutputTokens)/1e6*b.OutPerM +
+	inP, outP := modelPrices(model, b, in+u.CacheReadInputTokens)
+	usd := float64(in)/1e6*inP + float64(u.CacheCreationInputTokens)/1e6*inP*0.25 +
+		float64(u.CacheReadInputTokens)/1e6*inP*0.1 + float64(u.OutputTokens)/1e6*outP +
 		float64(u.ServerToolUse.WebSearchRequests)*b.SearchEach
 	_, err := a.DB.ExecContext(context.WithoutCancel(ctx), `insert into ai_spend (day, kind, calls, in_tokens, out_tokens, searches, usd)
 		values ($1,$2,1,$3,$4,$5,$6)
