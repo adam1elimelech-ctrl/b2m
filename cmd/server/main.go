@@ -82,6 +82,7 @@ func run(log *slog.Logger) error {
 		TwilioVerifySID: os.Getenv("TWILIO_VERIFY_SID"),
 		AnthropicKey:    os.Getenv("ANTHROPIC_API_KEY"),
 		AnthropicModel:  os.Getenv("ANTHROPIC_MODEL"),
+		GoogleMapsKey:   strings.TrimSpace(os.Getenv("GOOGLE_MAPS_API_KEY")),
 		IPInfoToken:     os.Getenv("IPINFO_TOKEN"),
 		Secure:          prod,
 	}

@@ -373,3 +373,18 @@ dialog::backdrop{background:rgba(5,20,18,.5)}
 .bmeet{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
 .bmeet img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 20%;background:#f4ede3;box-shadow:0 0 0 3px color-mix(in srgb,var(--sun) 60%,transparent);flex:none}
 .bmeet b{display:block}.bmeet span{display:block;font-size:14.5px;color:var(--mut)}
+/* address autocomplete */
+.ac label small{font-weight:400;color:var(--mut)}
+.acw{position:relative}
+.acw .aci{position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:16px;color:var(--mut);pointer-events:none}
+.acw .field{padding-inline-start:44px;width:100%}
+.acl{list-style:none;margin:8px 0 0;padding:6px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -22px rgba(0,0,0,.45);display:grid;gap:2px;max-height:280px;overflow-y:auto}
+.acl button{width:100%;display:flex;gap:10px;align-items:center;text-align:start;padding:10px 10px;border-radius:12px;min-height:52px}
+.acl button:hover,.acl button:focus-visible{background:var(--mint)}
+.acl svg{flex:none;color:var(--coral)}
+.acl b{display:block;font-size:16px}.acl small{display:block;font-size:13.5px;color:var(--mut)}
+.acp{margin:4px 4px 0;font-size:11.5px;color:var(--mut);text-align:end}
+.acm{display:flex;align-items:center;gap:8px;margin-top:8px}
+.spin.sm{width:16px;height:16px;border-width:2px}
+.okh{color:var(--deep2)}
+@media(prefers-color-scheme:dark){.okh{color:#8fe0cc}}

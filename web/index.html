@@ -42,7 +42,7 @@ const NOTES = ['פתוח להצבעה','המכתב נשלח לגורם המטפ�
 const LVL = ['לא מאומת','אות','נספר','תושב מאומת'];
 const verifyId = (location.pathname.match(/^\/v\/([0-9a-f-]{36})$/) || [])[1] || '';
 
-const S = {cseg:'topics', nat:{kind:'bill', color:'open', q:'', cat:'', items:[], more:false, loading:false, loaded:false}, cityItems:[], hot:[], summary:null, item:null, itemData:null, disc:null, cdraft:'', biti:{open:false, msgs:[], busy:false, draft:''}, lnStep:false, cfg:null, me:null, step:0, phone:'', otpSent:false, loc:null, busy:false, err:'', tab:'home', issues:[], hoods:[], biz:[], commit:[], aid:[], surveys:[], seg:'com', issue:null, letter:null, interests:[], draft:{t:'',d:'',cat:'',scope:'שכונה'}, aidKind:'offer', vreq:null, vres:null, skip:[]};
+const S = {acSeq:0, acSess:'', cseg:'topics', nat:{kind:'bill', color:'open', q:'', cat:'', items:[], more:false, loading:false, loaded:false}, cityItems:[], hot:[], summary:null, item:null, itemData:null, disc:null, cdraft:'', biti:{open:false, msgs:[], busy:false, draft:''}, lnStep:false, cfg:null, me:null, step:0, phone:'', otpSent:false, loc:null, busy:false, err:'', tab:'home', issues:[], hoods:[], biz:[], commit:[], aid:[], surveys:[], seg:'com', issue:null, letter:null, interests:[], draft:{t:'',d:'',cat:'',scope:'שכונה'}, aidKind:'offer', vreq:null, vres:null, skip:[]};
 
 /* ---------- skyline (lights up as onboarding progresses) ---------- */
 const HS = [{x:0,w:56,h:70,r:'f'},{x:58,w:48,h:96,r:'d'},{x:108,w:62,h:62,r:'f'},{x:172,w:44,h:110,r:'t'},{x:218,w:64,h:78,r:'d'},{x:284,w:76,h:58,r:'f'}];
@@ -101,9 +101,29 @@ function locH(){
   }
   if(L && L.mode === 'manual'){
     if(L.done) return `<p class="qt in">שכונה: ${esc(L.hood)}</p><p class="hint">בחירה ידנית נספרת כ"אות". אפשר לאמת ב-GPS מאוחר יותר מהמסך "אני".</p>`;
-    return `<p class="qt in">איפה אתה גר?</p><div class="in2"><label class="lb" for="f-hood">שכונה</label><select class="field" id="f-hood"><option value="">בחר שכונה</option>${S.cfg.hoods.map(h => `<option ${L.hood===h?'selected':''}>${esc(h)}</option>`).join('')}</select></div><div class="in3"><label class="lb" for="f-street">רחוב (לא חובה)</label><input class="field" id="f-street" placeholder="שם הרחוב" value="${esc(L.street||'')}"></div><button type="button" class="cta" data-a="manualsave" style="flex:none">שמור</button><p class="hint">בחירה ידנית נספרת כ"אות", ולא בתוצאה הרשמית.</p>`;
+    return `<p class="qt in">איפה אתה גר?</p><div class="in2 ac"><label class="lb" for="f-street">כתובת <small>(רחוב ועיר מספיקים, מספר בית לא חובה)</small></label><div class="acw"><svg class="aci" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="field" id="f-street" role="combobox" aria-autocomplete="list" aria-controls="ac-list" autocomplete="off" enterkeyhint="search" placeholder="למשל: הגפן, ירושלים" value="${esc(L.street||'')}"></div><div id="ac-box">${acBox()}</div></div><div class="in3"><label class="lb" for="f-hood">שכונה</label><select class="field" id="f-hood"><option value="">בחר שכונה</option>${S.cfg.hoods.map(h => `<option ${L.hood===h?'selected':''}>${esc(h)}</option>`).join('')}</select>${L.autoHood ? `<p class="hint okh">✓ זיהינו לפי הכתובת: <b>${esc(L.autoHood)}</b>. אפשר לשנות</p>` : ''}</div><button type="button" class="cta" data-a="manualsave" style="flex:none">שמור</button><p class="hint">בחירה ידנית נספרת כ"אות", ולא בתוצאה הרשמית. נשמרים רק הרחוב והשכונה.</p>`;
   }
   return `<p class="qt in">איך נוודא שאתה גר באזור?</p><p class="hint in2" style="margin:0">הריבון גר בשכונה. הכוח שלנו אמין רק כשכל קול שייך לתושב אמיתי שגר בה.</p><button type="button" class="opt in2" data-a="gps"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg></i><span><b>מיקום אוטומטי (מומלץ)</b><small>בדיקה חד-פעמית מהבית. נשמרת רק השכונה</small></span></button><button type="button" class="opt in3" data-a="manual"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i><span><b>בחירת שכונה ידנית</b><small>נספר כ"אות" עד שתאמת מיקום</small></span></button>`;
+}
+function acBox(){
+  const L = S.loc || {};
+  if(L.acBusy && !(L.sug && L.sug.length)) return '<p class="hint acm"><span class="spin sm"></span> מחפשים כתובות…</p>';
+  if(L.sug && L.sug.length) return `<ul class="acl" id="ac-list" role="listbox" aria-label="הצעות כתובת">${L.sug.map((x,k) => `<li role="option"><button type="button" data-a="acpick" data-v="${k}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg><span><b>${esc(x.main)}</b><small>${esc(x.secondary||'')}</small></span></button></li>`).join('')}</ul><p class="acp">${L.prov === 'google' ? 'הצעות מ-Google Maps' : 'הצעות מ-© OpenStreetMap'}</p>`;
+  if(L.acMsg) return `<p class="hint acm">${esc(L.acMsg)}</p>`;
+  return '';
+}
+function acUpdate(){ const b = document.getElementById('ac-box'); if(b) b.innerHTML = acBox(); const f = document.getElementById('f-street'); if(f) f.setAttribute('aria-expanded', String(!!(S.loc && S.loc.sug && S.loc.sug.length))); }
+async function acSearch(q){
+  const L = S.loc; if(!L) return;
+  if(q.trim().length < 2){ L.sug = []; L.acMsg = ''; L.acBusy = false; return acUpdate(); }
+  if(!S.acSess) S.acSess = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+  const my = ++S.acSeq; L.acBusy = true; acUpdate();
+  try {
+    const r = await get('/api/address/suggest?q=' + encodeURIComponent(q.trim()) + '&s=' + S.acSess);
+    if(my !== S.acSeq) return;
+    L.sug = r.items || []; L.prov = r.provider; L.acMsg = L.sug.length ? '' : 'לא מצאנו כתובת כזו. אפשר להמשיך ולבחור שכונה ידנית';
+  } catch(e){ if(my !== S.acSeq) return; L.sug = []; L.acMsg = e.message; }
+  L.acBusy = false; acUpdate();
 }
 function onb(){
   track(STEP_NAMES[S.step]);
@@ -442,7 +462,10 @@ async function act(a, v, t){
     case 'gps': S.err = ''; return startGps();
     case 'regps': S.step = 6; S.loc = null; S.backToApp = true; return render();
     case 'manual': S.err = ''; S.loc = {mode:'manual'}; return render();
-    case 'manualsave': { const hood = document.getElementById('f-hood').value, street = document.getElementById('f-street').value; if(!hood){ S.err = 'בחר שכונה'; return render(); } return busy(async () => { const r = await post('/api/location', {method:'manual', hood, street, tz:Intl.DateTimeFormat().resolvedOptions().timeZone}); S.loc = {mode:'manual', done:true, hood:r.hood, level:r.level}; await loadMe(); }); }
+    case 'acpick': { const L = S.loc, x = L.sug[+v]; if(!x) return; L.sug = []; L.street = x.main + (x.secondary ? ', ' + x.secondary : ''); L.acBusy = true; acUpdate(); const f = document.getElementById('f-street'); if(f) f.value = L.street;
+      try { const r = await get('/api/address/resolve?id=' + encodeURIComponent(x.id) + '&s=' + (S.acSess||'')); L.streetSave = r.street || x.main; L.street = r.formatted || L.street; L.picked = L.street; if(r.in_area && r.hood){ L.hood = r.hood; L.autoHood = r.hood; L.acMsg = ''; } else { L.autoHood = ''; L.acMsg = 'הכתובת מחוץ לאזור הפיילוט (ירושלים). אפשר עדיין לבחור שכונה ידנית'; } } catch(e){ L.acMsg = e.message; }
+      S.acSess = ''; L.acBusy = false; return render(); }
+    case 'manualsave': { const hood = document.getElementById('f-hood').value, raw = document.getElementById('f-street').value, street = S.loc && S.loc.picked === raw && S.loc.streetSave ? S.loc.streetSave : raw.split(',')[0]; if(!hood){ S.err = 'בחר שכונה'; return render(); } return busy(async () => { const r = await post('/api/location', {method:'manual', hood, street, tz:Intl.DateTimeFormat().resolvedOptions().timeZone}); S.loc = {mode:'manual', done:true, hood:r.hood, level:r.level}; await loadMe(); }); }
     case 'topic': S.interests = S.interests.includes(v) ? S.interests.filter(x => x !== v) : [...S.interests, v]; return render();
     case 'metopic': S.interests = S.interests.includes(v) ? S.interests.filter(x => x !== v) : [...S.interests, v]; render(); { const r = await patch('/api/me', {interests:S.interests}); S.me = r.resident; } return;
     case 'tab': S.tab = v; S.issue = null; S.item = null; S.itemData = null; S.letter = null; if(v !== 'verify'){ history.replaceState(null, '', '/app'); } return render();
@@ -505,6 +528,7 @@ app.addEventListener('input', e => {
   if(id === 'f-name'){ S.name = e.target.value; const b = document.getElementById('next'); if(b) b.disabled = S.name.trim().length < 2; }
   if(id === 'f-phone'){ S.phone = e.target.value; const b = document.getElementById('next'); if(b) b.disabled = S.phone.replace(/\D/g,'').length < 9; }
   if(e.target.dataset.d) S.draft[e.target.dataset.d] = e.target.value;
+  if(id === 'f-street' && S.loc){ S.loc.street = e.target.value; S.loc.picked = ''; S.loc.autoHood = ''; clearTimeout(S.acT); S.acT = setTimeout(() => acSearch(e.target.value), 320); }
   if(id === 'f-last'){ S.last = e.target.value; const b = document.getElementById('next'); if(b) b.disabled = S.last.trim().length < 2; }
   if(id === 'c-body') S.cdraft = e.target.value;
   if(id === 'b-in'){ S.biti.draft = e.target.value; e.target.style.height = 'auto'; e.target.style.height = Math.min(120, e.target.scrollHeight) + 'px'; }
@@ -513,6 +537,7 @@ app.addEventListener('input', e => {
 app.addEventListener('change', async e => {
   if(e.target.id === 'c-ok'){ S.c1 = e.target.checked; render(); }
   if(e.target.id === 'c-mk'){ S.c2 = e.target.checked; }
+  if(e.target.id === 'f-hood' && S.loc){ S.loc.hood = e.target.value; S.loc.autoHood = ''; }
   if(e.target.type === 'file' && e.target.files.length){
     const f = e.target.files[0];
     if(f.size > 25 * 1024 * 1024) return toast('הקובץ גדול מדי');
@@ -540,7 +565,7 @@ async function prepDoc(f){
   } catch(e){ return f; }
 }
 app.addEventListener('submit', e => e.preventDefault());
-app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'b-in' && !e.shiftKey){ e.preventDefault(); return bitiAsk(e.target.value); } if(e.key === 'Escape' && S.biti.open){ S.biti.open = false; return render(); } if(e.key === 'Escape' && S.item){ S.item = null; S.itemData = null; return render(); } if(e.key === 'Enter' && S.step < 99 && e.target.matches('input')){ e.preventDefault(); const b = document.getElementById('next'); if(b && !b.disabled) next(); } if(e.key === 'Escape' && S.issue){ S.issue = null; render(); } });
+app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'f-street'){ e.preventDefault(); if(S.loc && S.loc.sug && S.loc.sug.length) act('acpick', '0'); return; } if(e.key === 'Enter' && e.target.id === 'b-in' && !e.shiftKey){ e.preventDefault(); return bitiAsk(e.target.value); } if(e.key === 'Escape' && S.biti.open){ S.biti.open = false; return render(); } if(e.key === 'Escape' && S.item){ S.item = null; S.itemData = null; return render(); } if(e.key === 'Enter' && S.step < 99 && e.target.matches('input')){ e.preventDefault(); const b = document.getElementById('next'); if(b && !b.disabled) next(); } if(e.key === 'Escape' && S.issue){ S.issue = null; render(); } });
 dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
 
 

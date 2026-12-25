@@ -30,6 +30,7 @@ type Config struct {
 	TwilioVerifySID string
 	AnthropicKey    string // optional; letters stay on templates without it
 	AnthropicModel  string
+	GoogleMapsKey   string // optional; address autocomplete falls back to OpenStreetMap without it
 	IPInfoToken     string // optional; enables VPN / hosting IP check
 	Secure          bool   // Secure cookies (true in production)
 }
@@ -66,6 +67,7 @@ func (a *App) Handler() http.Handler {
 	a.adminRoutes(mux)
 	a.civicRoutes(mux)
 	a.bitiRoutes(mux)
+	a.addressRoutes(mux)
 	a.pageRoutes(mux)
 	return a.middleware(mux)
 }
