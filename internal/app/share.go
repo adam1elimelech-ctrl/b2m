@@ -64,10 +64,7 @@ func (a *App) sharePage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/app", http.StatusFound)
 		return
 	}
-	base := a.Cfg.BaseURL
-	if base == "" {
-		base = "https://" + r.Host
-	}
+	base := a.publicBase(r)
 	desc := "מה דעתך? בעד או נגד. הצבעה של תושבים מאומתים ב-B2ME. אנחנו הכוח."
 	if summary.Valid && strings.TrimSpace(summary.String) != "" {
 		desc = clipRunes(summary.String, 150) + " · מה דעתך? בעד או נגד."

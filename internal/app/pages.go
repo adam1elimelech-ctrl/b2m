@@ -20,10 +20,7 @@ func (a *App) pageRoutes(m *http.ServeMux) {
 			}
 			// link previews (WhatsApp, Facebook) need absolute addresses
 			if bytes.Contains(b, []byte("{{BASE}}")) {
-				base := a.Cfg.BaseURL
-				if base == "" {
-					base = "https://" + r.Host
-				}
+				base := a.publicBase(r)
 				b = bytes.ReplaceAll(b, []byte("{{BASE}}"), []byte(html.EscapeString(base)))
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")

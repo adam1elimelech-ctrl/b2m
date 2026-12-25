@@ -416,7 +416,7 @@ type knessetBill struct {
 func (a *App) odata(ctx context.Context, path string, out any) error {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, knessetOData+path, nil)
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "B2ME civic sync (+https://b2me-361718735786.me-west1.run.app)")
+	req.Header.Set("User-Agent", "B2ME civic sync (+https://b2me.info)")
 	client := &http.Client{Timeout: 45 * time.Second}
 	var lastErr error
 	for attempt := 0; attempt < 3; attempt++ {
@@ -880,10 +880,7 @@ func (a *App) admSyncInfo(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	base := a.Cfg.BaseURL
-	if base == "" {
-		base = "https://" + r.Host
-	}
+	base := a.publicBase(r)
 	spend, _ := a.aiSpendReport(r.Context())
 	cov, _ := a.cityCoverage(r.Context())
 	var ns newsSettings

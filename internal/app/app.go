@@ -3,6 +3,7 @@ package app
 
 import (
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -80,7 +82,7 @@ func (a *App) Handler() http.Handler {
 	a.shareRoutes(mux)
 	a.notifyRoutes(mux)
 	a.pageRoutes(mux)
-	return a.middleware(mux)
+	return canonical(a.middleware(mux))
 }
 
 // ---------- middleware ----------
@@ -125,9 +127,20 @@ func (a *App) middleware(next http.Handler) http.Handler {
 	})
 }
 
-// clientIP takes the last address in X-Forwarded-For: Cloud Run adds it itself, while anything before it
-// is whatever the caller chose to send. If a load balancer is ever put in front, this must change.
+// edgeOK says the request came through our Cloudflare Worker (b2me.info): it carries the shared EDGE_KEY.
+func edgeOK(r *http.Request) bool {
+	k := os.Getenv("EDGE_KEY")
+	return k != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("X-B2ME-Edge")), []byte(k)) == 1
+}
+
+// clientIP: through the Worker, Cloudflare's CF-Connecting-IP is the visitor. Otherwise the last address
+// in X-Forwarded-For: Cloud Run adds it itself, while anything before it is whatever the caller chose to send.
 func clientIP(r *http.Request) string {
+	if edgeOK(r) {
+		if ip := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); ip != "" {
+			return ip
+		}
+	}
 	if xff := strings.Join(r.Header.Values("X-Forwarded-For"), ","); xff != "" {
 		return strings.TrimSpace(xff[strings.LastIndex(xff, ",")+1:])
 	}
@@ -136,6 +149,35 @@ func clientIP(r *http.Request) string {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+// publicBase is the site address people see: BASE_URL, else the host the Worker was asked for, else this host.
+func (a *App) publicBase(r *http.Request) string {
+	if a.Cfg.BaseURL != "" {
+		return a.Cfg.BaseURL
+	}
+	if edgeOK(r) {
+		if h := r.Header.Get("X-Forwarded-Host"); h != "" && !strings.ContainsAny(h, "/ ") {
+			return "https://" + h
+		}
+	}
+	return "https://" + r.Host
+}
+
+// canonical sends people who open the raw run.app address of a page to the real domain (CANONICAL_HOST).
+// API, cron, health and service-worker paths stay reachable at both, so schedulers and checks keep working.
+func canonical(next http.Handler) http.Handler {
+	host := os.Getenv("CANONICAL_HOST")
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Path
+		if host != "" && !edgeOK(r) && r.Host != host && (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+			!strings.HasPrefix(p, "/api/") && !strings.HasPrefix(p, "/admin/api/") && !strings.HasPrefix(p, "/internal/") &&
+			p != "/health" && p != "/sw.js" {
+			http.Redirect(w, r, "https://"+host+r.URL.RequestURI(), http.StatusMovedPermanently)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // ---------- rate limiting (per instance, per IP) ----------

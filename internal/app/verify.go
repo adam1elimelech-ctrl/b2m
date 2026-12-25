@@ -48,10 +48,7 @@ func (a *App) v1Create(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := a.DB.QueryRowContext(r.Context(), "insert into verify_requests (client_id) values ($1) returning id", c.ID).Scan(&id); err != nil {
 		return nil, err
 	}
-	base := a.Cfg.BaseURL
-	if base == "" {
-		base = "https://" + r.Host
-	}
+	base := a.publicBase(r)
 	return map[string]any{"id": id, "status": "pending", "url": base + "/v/" + id}, nil
 }
 
