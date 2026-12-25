@@ -521,3 +521,6 @@ html.lang-ar body,html.lang-ar button,html.lang-ar input{font-family:"Noto Sans 
 .bm.blim .btn{align-self:flex-start;margin-top:4px}
 
 .tmedia{display:grid;gap:10px;margin:14px 0}.tmedia img,.tmedia video{display:block;width:100%;border-radius:16px;background:#0a2b28}.tmedia video{max-height:62vh;object-fit:contain}
+.tmedia small{color:var(--mut);font-size:13px;margin-top:-4px}
+.civ .cth{position:absolute;top:14px;inset-inline-end:14px;width:92px;height:92px;border-radius:14px;object-fit:cover}
+.civ:has(.cth){min-height:122px;align-content:start}.civ:has(.cth)>.meta,.civ:has(.cth)>h3,.civ:has(.cth)>.sum{margin-inline-end:104px}
