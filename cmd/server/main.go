@@ -83,6 +83,11 @@ func run(log *slog.Logger) error {
 		AnthropicKey:    os.Getenv("ANTHROPIC_API_KEY"),
 		AnthropicModel:  os.Getenv("ANTHROPIC_MODEL"),
 		GoogleMapsKey:   strings.TrimSpace(os.Getenv("GOOGLE_MAPS_API_KEY")),
+		ResendKey:       strings.TrimSpace(os.Getenv("RESEND_API_KEY")),
+		EmailFrom:       strings.TrimSpace(os.Getenv("EMAIL_FROM")),
+		WAToken:         strings.TrimSpace(os.Getenv("WHATSAPP_TOKEN")),
+		WAPhoneID:       strings.TrimSpace(os.Getenv("WHATSAPP_PHONE_ID")),
+		WATemplate:      strings.TrimSpace(os.Getenv("WHATSAPP_TEMPLATE")),
 		IPInfoToken:     os.Getenv("IPINFO_TOKEN"),
 		Secure:          prod,
 	}

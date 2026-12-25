@@ -422,3 +422,17 @@ dialog::backdrop{background:rgba(5,20,18,.5)}
 .shb{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:16px;font-weight:700;font-size:16px;text-decoration:none;color:#fff}
 .shb.wa{background:#1fa855}.shb.tg{background:#2aa3e0}.shb.fb{background:#1877f2}.shb.cp{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .shbtn{display:inline-flex;align-items:center;gap:6px}
+
+/* notifications */
+.bell{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--ink);flex:none}
+.bell i{position:absolute;top:-4px;inset-inline-end:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--coral);color:#fff;font:700 12px/20px inherit;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.nhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px;clear:both}.nhd h2{font-size:22px}
+.nlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.nitem{display:grid;gap:3px;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;position:relative;color:var(--ink)}
+.nitem b{font-size:15px;line-height:1.35;padding-inline-end:14px}.nitem span{font-size:14px;color:var(--mut);white-space:pre-line;line-height:1.45}.nitem small{font-size:12px;color:var(--mut)}
+.nitem.new{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 7%,var(--card))}
+.ndot{position:absolute;top:16px;inset-inline-end:14px;width:9px;height:9px;border-radius:50%;background:var(--coral)}
+.nempty{text-align:center;padding:26px 10px;color:var(--mut)}.nempty span{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--card);border:1px solid var(--line);margin-bottom:10px}.nempty p{max-width:300px;margin:0 auto;line-height:1.55}
+.nsub{font-size:13px;font-weight:700;color:var(--mut);margin:14px 0 0;letter-spacing:.2px}
+.nem{margin:2px 0 6px}
+button.sw{border:0;padding:0;cursor:pointer}button.sw:focus-visible{outline:3px solid var(--coral);outline-offset:2px}

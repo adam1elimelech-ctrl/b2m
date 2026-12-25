@@ -31,6 +31,11 @@ type Config struct {
 	AnthropicKey    string // optional; letters stay on templates without it
 	AnthropicModel  string
 	GoogleMapsKey   string // optional; address autocomplete falls back to OpenStreetMap without it
+	ResendKey       string // optional; email notifications (resend.com)
+	EmailFrom       string // e.g. "B2ME <updates@b2me.co.il>", a domain verified at the email provider
+	WAToken         string // optional; WhatsApp Cloud API notifications
+	WAPhoneID       string
+	WATemplate      string // approved template name with two body parameters (title, text)
 	IPInfoToken     string // optional; enables VPN / hosting IP check
 	Secure          bool   // Secure cookies (true in production)
 }
@@ -69,6 +74,7 @@ func (a *App) Handler() http.Handler {
 	a.bitiRoutes(mux)
 	a.addressRoutes(mux)
 	a.shareRoutes(mux)
+	a.notifyRoutes(mux)
 	a.pageRoutes(mux)
 	return a.middleware(mux)
 }

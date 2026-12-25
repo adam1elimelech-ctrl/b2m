@@ -759,7 +759,21 @@ func (a *App) apiAidReply(w http.ResponseWriter, r *http.Request) (any, error) {
 	if len([]rune(msg)) > 300 {
 		return nil, errf(400, "הודעה ארוכה מדי")
 	}
-	_, err = a.DB.ExecContext(r.Context(), "insert into aid_replies (post_id, resident_id, message) select id, $2, $3 from aid_posts where id=$1 and not hidden", id, res.ID, msg)
+	if mr := moderate(msg); mr.Block {
+		return nil, errf(422, "%s", strings.Replace(mr.Msg, "התגובה", "ההודעה", 1))
+	}
+	ins, err := a.DB.ExecContext(r.Context(), "insert into aid_replies (post_id, resident_id, message) select id, $2, $3 from aid_posts where id=$1 and not hidden and resident_id <> $2", id, res.ID, msg)
+	if err != nil {
+		return nil, err
+	}
+	if n, _ := ins.RowsAffected(); n > 0 {
+		first := strings.Fields(res.Name + " ")
+		who := "מישהו מהשכונה"
+		if len(first) > 0 {
+			who = first[0]
+		}
+		a.notify(r.Context(), notice{Kind: "updates", Title: "🤝 " + who + " רוצה לעזור", Body: msg, URL: "/app?open=aid"}, "select resident_id from aid_posts where id = $5", id)
+	}
 	return nil, err
 }
 
@@ -868,13 +882,17 @@ func (a *App) apiExport(w http.ResponseWriter, r *http.Request) (any, error) {
 	ctx := r.Context()
 	out := map[string]json.RawMessage{}
 	parts := map[string]string{
-		"profile":   "select id, created_at, name, last_name, city, household, phone_last4, hood, street, loc_method, loc_checks, doc_status, level, interests, consent_version, consent_at, marketing_consent, credits from residents where id=$1",
-		"votes":     "select v.created_at, i.title, v.value, v.counted from votes v join issues i on i.id=v.issue_id where v.resident_id=$1",
-		"letters":   "select created_at, body, status from letters where resident_id=$1",
-		"pledges":   "select created_at, issue_id, amount from donations where resident_id=$1",
-		"aid_posts": "select created_at, kind, body from aid_posts where resident_id=$1",
-		"surveys":   "select a.created_at, s.question, a.answer from survey_answers a join surveys s on s.id=a.survey_id where a.resident_id=$1",
-		"shares":    "select created_at, action, meta from privacy_log where resident_id=$1",
+		"profile":       "select id, created_at, name, last_name, city, household, phone_last4, hood, street, loc_method, loc_checks, doc_status, level, interests, consent_version, consent_at, marketing_consent, credits from residents where id=$1",
+		"votes":         "select v.created_at, i.title, v.value, v.counted from votes v join issues i on i.id=v.issue_id where v.resident_id=$1",
+		"letters":       "select created_at, body, status from letters where resident_id=$1",
+		"pledges":       "select created_at, issue_id, amount from donations where resident_id=$1",
+		"aid_posts":     "select created_at, kind, body from aid_posts where resident_id=$1",
+		"surveys":       "select a.created_at, s.question, a.answer from survey_answers a join surveys s on s.id=a.survey_id where a.resident_id=$1",
+		"shares":        "select created_at, action, meta from privacy_log where resident_id=$1",
+		"civic_votes":   "select v.created_at, c.title, v.value from civic_votes v join civic_items c on c.id=v.item_id where v.resident_id=$1",
+		"comments":      "select created_at, target, body from comments where resident_id=$1",
+		"notify":        "select notify, email_hint from residents where id=$1",
+		"notifications": "select created_at, title, body, read_at from notifications where resident_id=$1 order by created_at desc limit 200",
 	}
 	for k, q := range parts {
 		v, err := a.queryJSON(ctx, q, res.ID)
@@ -898,7 +916,9 @@ func (a *App) eraseResident(ctx context.Context, id, actor string) error {
 		"delete from aid_replies where resident_id=$1", "delete from aid_posts where resident_id=$1", "delete from survey_answers where resident_id=$1",
 		"delete from subscriptions where resident_id=$1", "delete from sessions where resident_id=$1", "delete from resident_docs where resident_id=$1",
 		"update events set resident_id=null where resident_id=$1", "update verify_requests set resident_id=null where resident_id=$1",
-		`update residents set name=null, household=null, phone_enc=null, phone_hash=null, phone_last4=null, street=null, hood=null,
+		"delete from civic_votes where resident_id=$1", "delete from comments where resident_id=$1", "delete from comment_reports where resident_id=$1",
+		"delete from notifications where resident_id=$1", "delete from push_subs where resident_id=$1", "delete from biti_usage where resident_id=$1",
+		`update residents set name=null, last_name=null, email_enc=null, email_hint=null, household=null, phone_enc=null, phone_hash=null, phone_last4=null, street=null, hood=null,
 		 interests='{}', loc_checks='{}', level=0, credits=0, doc_status='none', deleted_at=now() where id=$1`,
 	} {
 		if _, err := tx.ExecContext(ctx, q, id); err != nil {

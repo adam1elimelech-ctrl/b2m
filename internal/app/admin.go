@@ -264,6 +264,13 @@ func (a *App) admDoc(w http.ResponseWriter, r *http.Request) (any, error) {
 	u, _ := a.currentAdmin(r)
 	a.privacy(r.Context(), id, "admin", "doc-"+st, map[string]any{"admin": u.Email, "file_deleted": n > 0})
 	lvl, err := a.recomputeLevel(r.Context(), id)
+	if err == nil {
+		if in.Approve {
+			a.notifyOne(r.Context(), id, notice{Kind: "updates", Title: "✅ הכתובת שלך אומתה", Body: "המסמך אושר והקול שלך נספר עכשיו ברמה הגבוהה ביותר. המסמך עצמו נמחק מהשרתים שלנו.", URL: "/app"})
+		} else {
+			a.notifyOne(r.Context(), id, notice{Kind: "updates", Title: "לא הצלחנו לאמת את המסמך", Body: "אפשר להעלות מסמך אחר שמופיעים בו השם והכתובת שלך (חשבון ארנונה, חשמל או מים). המסמך הקודם נמחק.", URL: "/app"})
+		}
+	}
 	return map[string]any{"doc_status": st, "level": lvl}, err
 }
 
@@ -340,13 +347,23 @@ func (a *App) admPatchIssue(w http.ResponseWriter, r *http.Request) (any, error)
 		if *in.Stage < 0 || *in.Stage > 4 {
 			return nil, errf(400, "שלב לא תקין")
 		}
-		if _, err := a.DB.ExecContext(ctx, "update issues set stage=$2 where id=$1", id, *in.Stage); err != nil {
+		res, err := a.DB.ExecContext(ctx, "update issues set stage=$2 where id=$1 and stage<>$2", id, *in.Stage)
+		if err != nil {
 			return nil, err
+		}
+		if n, _ := res.RowsAffected(); n > 0 && *in.Stage > 0 {
+			a.onIssueUpdate(ctx, id, "📈 התקדמות בהצעה שתמכת בה", "השלב עכשיו: "+issueStages[*in.Stage])
 		}
 	}
 	if in.OfficialResponse != nil {
-		if _, err := a.DB.ExecContext(ctx, "update issues set official_response=nullif($2,''), official_at=case when $2='' then null else now() end, stage=greatest(stage, case when $2='' then stage else 2 end) where id=$1", id, strings.TrimSpace(*in.OfficialResponse)); err != nil {
+		resp := strings.TrimSpace(*in.OfficialResponse)
+		var prev sql.NullString
+		_ = a.DB.QueryRowContext(ctx, "select official_response from issues where id=$1", id).Scan(&prev)
+		if _, err := a.DB.ExecContext(ctx, "update issues set official_response=nullif($2,''), official_at=case when $2='' then null else now() end, stage=greatest(stage, case when $2='' then stage else 2 end) where id=$1", id, resp); err != nil {
 			return nil, err
+		}
+		if resp != "" && resp != prev.String {
+			a.onIssueUpdate(ctx, id, "📬 התקבלה תגובה רשמית מהרשות", resp)
 		}
 	}
 	if in.FundGoal != nil || in.ClearFund {

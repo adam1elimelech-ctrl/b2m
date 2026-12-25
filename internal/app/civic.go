@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/lib/pq"
 	"net/http"
 	"net/url"
 	"os"
@@ -345,6 +346,7 @@ func (a *App) apiNewComment(w http.ResponseWriter, r *http.Request) (any, error)
 		in.Target, res.ID, first, city, body, mr.Reason).Scan(&id); err != nil {
 		return nil, err
 	}
+	a.onComment(r.Context(), in.Target, res.ID, first, city, body)
 	return map[string]any{"id": id}, nil
 }
 
@@ -510,7 +512,8 @@ func (a *App) upsertBills(ctx context.Context, bills []knessetBill, labels map[i
 	}
 	const cols = 14
 	vals := make([]string, 0, len(bills))
-	args := make([]any, 0, len(bills)*cols)
+	args := make([]any, 0, len(bills)*cols+1)
+	ext := make([]string, 0, len(bills))
 	for k, b := range bills {
 		status := 0
 		if b.StatusID != nil {
@@ -544,18 +547,43 @@ func (a *App) upsertBills(ctx context.Context, bills []knessetBill, labels map[i
 			ph[c] = "$" + strconv.Itoa(k*cols+c+1)
 		}
 		vals = append(vals, "('bill','knesset',"+strings.Join(ph, ",")+")")
+		ext = append(ext, strconv.FormatInt(b.ID, 10))
 		args = append(args, strconv.FormatInt(b.ID, 10), b.KnessetNum, cleanBillTitle(b.Name), status, label, stage, color, categorize(b.Name), subtype,
 			link, cont, outcome, decided, knessetTime(b.LastUpdatedDate))
 	}
-	_, err := a.DB.ExecContext(ctx, `insert into civic_items (kind, source, external_id, knesset, title, status_code, status_label, stage, color, category, subtype,
+	args = append(args, pq.Array(ext))
+	// "old" sees the rows as they were before this statement, so we can tell whose colour changed.
+	rows, err := a.DB.QueryContext(ctx, `with old as (select external_id, color from civic_items where source='knesset' and external_id = any($`+strconv.Itoa(len(args))+`)),
+		up as (insert into civic_items (kind, source, external_id, knesset, title, status_code, status_label, stage, color, category, subtype,
 			source_url, is_continuation, outcome, decided_at, source_updated_at)
 		values `+strings.Join(vals, ",")+`
 		on conflict (source, external_id) do update set knesset=excluded.knesset, title=excluded.title, status_code=excluded.status_code,
 			status_label=excluded.status_label, stage=excluded.stage, color=excluded.color, subtype=excluded.subtype, source_url=excluded.source_url,
 			is_continuation=excluded.is_continuation, outcome=coalesce(civic_items.outcome, excluded.outcome), decided_at=coalesce(excluded.decided_at, civic_items.decided_at),
 			source_updated_at=excluded.source_updated_at, updated_at=now()
-		where civic_items.status_code is distinct from excluded.status_code or civic_items.source_updated_at is distinct from excluded.source_updated_at`, args...)
-	return err
+		where civic_items.status_code is distinct from excluded.status_code or civic_items.source_updated_at is distinct from excluded.source_updated_at
+		returning id, external_id, title, color, status_label, published)
+		select up.id, up.title, up.color, coalesce(up.status_label,'') from up join old using (external_id)
+		where old.color is distinct from up.color and up.published`, args...)
+	if err != nil {
+		return err
+	}
+	type change struct {
+		id                  int64
+		title, color, label string
+	}
+	var changed []change
+	for rows.Next() {
+		var c change
+		if rows.Scan(&c.id, &c.title, &c.color, &c.label) == nil {
+			changed = append(changed, c)
+		}
+	}
+	rows.Close()
+	for _, c := range changed {
+		a.onItemColor(ctx, c.id, c.title, c.color, c.label)
+	}
+	return rows.Err()
 }
 
 // ensureFirstSync fills the database once, so the first visitor after a fresh install sees real data.
@@ -682,6 +710,9 @@ func (a *App) admCivicNew(w http.ResponseWriter, r *http.Request) (any, error) {
 	err := a.DB.QueryRowContext(r.Context(), `insert into civic_items (kind, source, external_id, title, summary, outcome, color, status_label, category, city, amount_ils, source_url, published, source_updated_at)
 		values ($1,'admin',gen_random_uuid()::text,$2,$3,$4,$5,$6,$7,$8,$9,$10,true,now()) returning id`,
 		*in.Kind, strings.TrimSpace(*in.Title), nz(in.Summary), nz(in.Outcome), color, nz(in.StatusLabel), nz(in.Category), nz(in.City), in.AmountILS, nz(in.SourceURL)).Scan(&id)
+	if err == nil && *in.Kind == "city" {
+		a.onCityTopic(r.Context(), id)
+	}
 	return map[string]any{"id": id}, err
 }
 
@@ -745,8 +776,23 @@ func (a *App) admCivicPatch(w http.ResponseWriter, r *http.Request) (any, error)
 	if len(sets) == 0 {
 		return nil, nil
 	}
-	_, err := a.DB.ExecContext(r.Context(), "update civic_items set "+strings.Join(sets, ", ")+", updated_at=now() where id::text=$1", args...)
-	return nil, err
+	ctx := r.Context()
+	var oldColor, kind string
+	var oldPub bool
+	_ = a.DB.QueryRowContext(ctx, "select color, published, kind from civic_items where id::text=$1", r.PathValue("id")).Scan(&oldColor, &oldPub, &kind)
+	var id int64
+	var title, color, label string
+	var pub bool
+	if err := a.DB.QueryRowContext(ctx, "update civic_items set "+strings.Join(sets, ", ")+", updated_at=now() where id::text=$1 returning id, title, color, coalesce(status_label,''), published", args...).Scan(&id, &title, &color, &label, &pub); err != nil {
+		return nil, err
+	}
+	if pub && oldPub && color != oldColor {
+		a.onItemColor(ctx, id, title, color, label)
+	}
+	if pub && !oldPub && kind == "city" {
+		a.onCityTopic(ctx, id)
+	}
+	return nil, nil
 }
 
 func (a *App) admCivicDelete(w http.ResponseWriter, r *http.Request) (any, error) {

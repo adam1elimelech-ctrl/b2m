@@ -42,7 +42,7 @@ const NOTES = ['פתוח להצבעה','המכתב נשלח לגורם המטפ�
 const LVL = ['לא מאומת','אות','נספר','תושב מאומת'];
 const verifyId = (location.pathname.match(/^\/v\/([0-9a-f-]{36})$/) || [])[1] || '';
 
-const S = {acSeq:0, acSess:'', cseg:'topics', nat:{kind:'bill', color:'open', q:'', cat:'', items:[], more:false, loading:false, loaded:false}, cityItems:[], hot:[], summary:null, item:null, itemData:null, disc:null, cdraft:'', biti:{open:false, msgs:[], busy:false, draft:''}, lnStep:false, cfg:null, me:null, step:0, phone:'', otpSent:false, loc:null, busy:false, err:'', tab:'home', issues:[], hoods:[], biz:[], commit:[], aid:[], surveys:[], seg:'com', issue:null, letter:null, interests:[], draft:{t:'',d:'',cat:'',scope:'שכונה'}, aidKind:'offer', vreq:null, vres:null, skip:[]};
+const S = {notifs:{items:[], unread:0}, nOpen:false, np:null, npLoading:false, pushSub:false, acSeq:0, acSess:'', cseg:'topics', nat:{kind:'bill', color:'open', q:'', cat:'', items:[], more:false, loading:false, loaded:false}, cityItems:[], hot:[], summary:null, item:null, itemData:null, disc:null, cdraft:'', biti:{open:false, msgs:[], busy:false, draft:''}, lnStep:false, cfg:null, me:null, step:0, phone:'', otpSent:false, loc:null, busy:false, err:'', tab:'home', issues:[], hoods:[], biz:[], commit:[], aid:[], surveys:[], seg:'com', issue:null, letter:null, interests:[], draft:{t:'',d:'',cat:'',scope:'שכונה'}, aidKind:'offer', vreq:null, vres:null, skip:[]};
 
 /* ---------- skyline (lights up as onboarding progresses) ---------- */
 const HS = [{x:0,w:56,h:70,r:'f'},{x:58,w:48,h:96,r:'d'},{x:108,w:62,h:62,r:'f'},{x:172,w:44,h:110,r:'t'},{x:218,w:64,h:78,r:'d'},{x:284,w:76,h:58,r:'f'}];
@@ -179,7 +179,8 @@ const ICONS = {
   act:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
   city:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 21h18M5 21V9l5-3v15M10 21V4l9 4v13M13 10h2M13 14h2M13 18h2M7 12h1M7 16h1"/></svg>',
   nat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10h18L12 4zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M3 18h18"/></svg>',
-  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
+  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  bell:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>'
 };
 const pct = i => { const t = (+i.yes)+(+i.no); return t ? Math.round(i.yes/t*100) : 0; };
 const mods = () => (S.cfg && S.cfg.modules) || {};
@@ -191,6 +192,80 @@ async function loadData(){
   jobs.push(get('/api/civic/summary').catch(() => null), get('/api/civic?kind=city&color=all&limit=20&city=' + encodeURIComponent(cityName())).catch(() => ({items:[]})), get('/api/civic?color=orange&limit=3').catch(() => ({items:[]})));
   const [iss, hoods, commit, biz, aid, surveys, summary, city, hot] = await Promise.all(jobs.map(j => Promise.resolve(j).catch(() => [])));
   Object.assign(S, {issues:iss, hoods, commit, biz, aid, surveys, summary, cityItems:(city && city.items) || [], hot:(hot && hot.items) || []});
+  await loadNotifs();
+}
+async function loadNotifs(){ if(S.guest || !S.me || !S.me.onboarded) return; try { S.notifs = await get('/api/notifications'); } catch(e){} }
+function bellBtn(){ const u = +S.notifs.unread || 0; return `<button type="button" class="bell" data-a="notifs" aria-label="התראות${u ? ', ' + u + ' חדשות' : ''}">${ICONS.bell}${u ? `<i>${u > 9 ? '9+' : u}</i>` : ''}</button>`; }
+function paintBell(){ const b = app.querySelector('.bell'); if(b) b.outerHTML = bellBtn(); }
+const ago = d => { const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000)); if(m < 1) return 'עכשיו'; if(m < 60) return `לפני ${m} דק׳`; const h = Math.round(m / 60); if(h < 24) return h === 1 ? 'לפני שעה' : `לפני ${h} שעות`; const dd = Math.round(h / 24); return dd === 1 ? 'אתמול' : dd < 7 ? `לפני ${dd} ימים` : date(d).split(',')[0]; };
+// Opens what a shared link or a notification points to: item:12, issue:7 or aid.
+async function openTarget(open){
+  S.nOpen = false;
+  if(open === 'aid'){ S.item = null; S.issue = null; S.tab = 'city'; S.cseg = 'aid'; return render(); }
+  if(!/^(item|issue):\d+$/.test(open || '')) return render();
+  const [k, id] = open.split(':');
+  if(k === 'item'){ S.issue = null; await act('item', id); } else { S.item = null; S.issue = +id; S.openAnim = true; render(); loadDisc('issue:' + id); }
+}
+const b64u = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined';
+async function swReg(){ if(!('serviceWorker' in navigator)) return null; try { return await navigator.serviceWorker.register('/sw.js'); } catch(e){ return null; } }
+async function loadNP(){
+  S.npLoading = true;
+  try { S.np = await get('/api/notify/prefs'); } catch(e){ S.np = null; }
+  try { const reg = pushSupported() ? await swReg() : null; S.pushSub = !!(reg && await reg.pushManager.getSubscription()) && Notification.permission === 'granted'; } catch(e){ S.pushSub = false; }
+  S.npLoading = false;
+}
+async function togglePush(){
+  try {
+    const reg = await swReg(); if(!reg) throw new Error('הדפדפן הזה לא תומך בהתראות');
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if(S.pushSub && sub){ await post('/api/push/unsubscribe', {endpoint:sub.endpoint}); await sub.unsubscribe(); S.pushSub = false; S.np = await get('/api/notify/prefs'); render(); return toast('ההתראות במכשיר הזה כבויות'); }
+    const perm = await Notification.requestPermission();
+    if(perm !== 'granted'){ render(); return toast(perm === 'denied' ? 'ההתראות חסומות. אפשר לאפשר אותן בהגדרות הדפדפן' : 'כדי לקבל התראות צריך לאשר אותן'); }
+    if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(S.np.push_key)});
+    S.np = await post('/api/push/subscribe', sub.toJSON());
+    if(!S.np.prefs.push) S.np = await patch('/api/notify/prefs', {push:true});
+    S.pushSub = true; render(); toast('מעולה! ההתראות במכשיר הזה פעילות');
+  } catch(e){ render(); toast(e.message || 'לא הצלחנו להפעיל התראות במכשיר הזה'); }
+}
+function notifV(){
+  const N = S.notifs.items || [];
+  return `<div class="ov" data-a="nclose"><div class="sheet nsh" role="dialog" aria-modal="true" aria-labelledby="n-title"><button type="button" class="x" data-a="nclose" aria-label="סגירה">×</button><div class="grab"></div>
+  <div class="nhd"><h2 id="n-title">התראות</h2>${+S.notifs.unread ? '<button type="button" class="lnk" data-a="nreadall">סימון הכול כנקרא</button>' : ''}</div>
+  ${N.length ? `<ul class="nlist">${N.map(n => `<li><button type="button" class="nitem${n.read ? '' : ' new'}" data-a="nopen" data-v="${n.id}">${n.read ? '' : '<span class="ndot" aria-label="חדש"></span>'}<b>${esc(n.title)}</b><span>${esc(n.body)}</span><small>${ago(n.created_at)}</small></button></li>`).join('')}</ul>`
+  : `<div class="nempty"><span>${ICONS.bell}</span><p>עוד אין התראות. כשנושא שהצבעת עליו יתקרב להכרעה, או כשמישהו יגיב בדיון שלך, תראה את זה כאן.</p></div>`}
+  <button type="button" class="btn alt more" data-a="nsettings">הגדרות התראות</button></div></div>`;
+}
+function notifCard(){
+  const v = S.np;
+  if(!v){ if(!S.npLoading) loadNP().then(() => { if(S.tab === 'me') render(); }); return `<div class="card in2" id="nset"><h3 style="font-size:17px">התראות</h3><p class="hint">טוען…</p></div>`; }
+  const p = v.prefs, sup = pushSupported(), ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const perm = typeof Notification !== 'undefined' ? Notification.permission : 'default';
+  const t = (k, on, title, sub, dis) => `<div class="tog"><div><b id="nt-${k}">${title}</b><small>${sub}</small></div><button type="button" class="sw${on ? ' on' : ''}${dis ? ' lock' : ''}" role="switch" aria-checked="${!!on}" aria-labelledby="nt-${k}" data-a="ntog" data-v="${k}"${dis ? ' disabled' : ''}></button></div>`;
+  let pushSub = 'התראה קופצת גם כשהאפליקציה סגורה';
+  if(!sup) pushSub = ios && !standalone ? 'באייפון: קודם מוסיפים את B2ME למסך הבית (שיתוף ← הוספה למסך הבית), ואז מפעילים כאן' : 'הדפדפן הזה לא תומך בהתראות';
+  else if(perm === 'denied') pushSub = 'ההתראות חסומות בהגדרות הדפדפן. אפשר לאפשר אותן שם ולחזור לכאן';
+  else if(S.pushSub && v.push_devices > 1) pushSub = `פעיל במכשיר הזה ובעוד ${v.push_devices - 1}`;
+  const em = v.channels.email ? (v.email_hint ? 'נשלח אל ' + esc(v.email_hint) : 'צריך לשמור כתובת למטה') : (v.email_hint ? 'נשמר: ' + esc(v.email_hint) + ' · השליחה תופעל בקרוב' : 'השליחה תופעל בקרוב. אפשר כבר לשמור כתובת');
+  const wa = !v.channels.whatsapp ? 'יופעל בקרוב' : !v.phone_ok ? 'צריך טלפון מאומת' : 'למספר המאומת שלך';
+  return `<div class="card in2" id="nset"><h3 style="font-size:17px">התראות</h3>
+  <p class="nsub">איך לעדכן אותך</p>
+  ${t('push', S.pushSub && p.push, 'התראות לטלפון ולמחשב', pushSub, !sup || perm === 'denied')}
+  ${t('email', p.email && v.email_hint, 'מייל', em, !v.email_hint)}
+  <div class="row2 nem"><input class="field sm" id="n-email" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="${v.email_hint ? 'כתובת חדשה' : 'name@example.com'}" aria-label="כתובת מייל להתראות"><button type="button" class="btn" data-a="nemail">שמור</button></div>${v.email_hint ? '<button type="button" class="lnk" data-a="nemailrm">הסרת כתובת המייל</button>' : ''}
+  ${t('whatsapp', p.whatsapp, 'וואטסאפ', wa, !v.channels.whatsapp || !v.phone_ok)}
+  <p class="nsub">על מה לעדכן</p>
+  ${t('votes', p.kinds.votes, 'נושאים שהצבעת עליהם', 'כשחוק או החלטה מתקרבים להכרעה, מוכרעים או נעצרים')}
+  ${t('discussion', p.kinds.discussion, 'תגובות בדיונים שלך', 'כשמישהו מגיב בדיון שהשתתפת בו')}
+  ${t('city', p.kinds.city, 'נושאים חדשים ב' + esc(cityName()), 'כשעולה נושא חדש להצבעה בעיר שלך')}
+  ${t('digest', p.kinds.digest, 'סיכום שבועי', 'השבוע בכנסת, השבוע בעירך והשבוע בשכונה')}
+  ${t('updates', true, 'עדכונים אישיים', 'תגובה רשמית להצעה שתמכת בה, אימות מסמך, מישהו שרוצה לעזור. תמיד פעיל', true)}
+  <p class="nsub">מתי</p>
+  ${t('quiet', p.quiet, 'שעות שקטות', 'בלי התראות בין 22:00 ל-07:00. הכול מחכה לך כאן בפעמון')}
+  ${t('shabbat', p.shabbat, 'בלי התראות בשבת', 'מיום שישי אחר הצהריים ועד מוצאי שבת')}
+  <div class="acts"><button type="button" class="btn alt" data-a="ntest">שליחת התראת בדיקה</button></div>
+  ${privNote('ההתראות נשלחות רק אליך. כתובת המייל נשמרת מוצפנת ולא מוצגת לאף אחד')}</div>`;
 }
 async function enterApp(){
   track('done');
@@ -200,12 +275,15 @@ async function enterApp(){
   let open = new URLSearchParams(location.search).get('open'), pend = null;
   try { pend = JSON.parse(localStorage.getItem('b2me_pending') || 'null'); } catch(e){}
   if(!S.guest && pend && pend.open){ open = pend.open; try { localStorage.removeItem('b2me_pending'); } catch(e){} }
+  const fromNotice = new URLSearchParams(location.search).get('n') === '1';
+  if(!S.guest && pushSupported() && Notification.permission === 'granted') swReg();
+  if(open === 'aid'){ history.replaceState(null, '', '/app'); return openTarget('aid'); }
   if(open && /^(item|issue):\d+$/.test(open)){
-    const [k, id] = open.split(':');
+    const [k] = open.split(':');
     history.replaceState(null, '', '/app');
-    if(k === 'item'){ await act('item', id); } else { S.issue = +id; S.openAnim = true; render(); loadDisc('issue:' + id); }
+    await openTarget(open);
     if(pend && !S.guest && pend.value !== undefined){ await act(k === 'item' ? 'ivote' : 'vote', String(pend.value)); }
-    else { S.votePop = open; render(); }
+    else if(!fromNotice){ S.votePop = open; render(); }
   }
 }
 function votePopV(){
@@ -281,6 +359,7 @@ function meV(){
    ${me.level < 2 ? '<div class="acts"><button type="button" class="btn" data-a="regps">אמת מיקום ב-GPS</button></div>' : ''}
    ${me.level >= 1 && me.level < 3 && me.doc_status !== 'claimed' ? '<label class="btn file" style="display:inline-flex;align-items:center;margin-top:12px">יש לי מסמך לאימות מלא<input type="file" id="f-doc2" accept="image/*,.pdf" aria-label="בחירת מסמך"></label>' : ''}
    ${me.doc_status === 'claimed' ? '<p class="hint" style="margin-top:8px">המסמך התקבל ונשמר מוצפן. ממתין לבדיקה של צוות B2ME.</p><label class="btn alt file" style="display:inline-flex;align-items:center;margin-top:8px">החלפת מסמך<input type="file" id="f-doc3" accept="image/*,.pdf" aria-label="החלפת מסמך"></label>' : ''}</div>
+  ${notifCard()}
   <div class="card in2"><h3 style="font-size:17px;margin-bottom:4px">סוכן AI</h3><div class="tog"><div><b>אישור לפני כל פעולה</b><small>תמיד פעיל. הסוכן מציע, ושום דבר לא נשלח בלי לחיצה שלך</small></div><span class="sw on lock" aria-label="תמיד פעיל"></span></div></div>
   <div class="card in3"><h3 style="font-size:17px">התחומים שלך</h3><div class="chips" style="margin-top:10px">${TOPICS.map(x => `<button type="button" class="chip ${S.interests.includes(x)?'on':''}" data-a="metopic" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
   ${+me.credits ? `<div class="card in3"><b>זיכוי מסקרים: ${money(me.credits)}</b><p class="hint">30% מכל סקר ממומן שענית עליו. בהמשך אפשר יהיה לממש אותו בעסקים באזור.</p></div>` : ''}
@@ -493,9 +572,9 @@ function appV(){
   const keep = prev && prev.dataset.tab === S.tab ? prev.scrollTop : 0, keepSh = prevSh && !S.openAnim ? prevSh.scrollTop : 0;
   const views = {home:homeV, city:cityV, new:newV, nat:natV, me:meV, verify:verifyV};
   const tabs = [['home','בית'],['city','עיר'],['new',''],['nat','מדינה'],['me','אני']];
-  app.innerHTML = `<header class="top"><div class="hood"><b>${esc(cityName())}${S.me.hood ? ' · ' + esc(S.me.hood) : ''}</b><small>${S.summary && +S.summary.verified >= MIN_VERIFIED ? fmt(S.summary.verified) + ' תושבים מאומתים ב-B2ME' : 'אנחנו הכוח · פיילוט בכל הארץ'}</small></div>${S.guest ? '<button type="button" class="btn co hjoin" data-a="join">הצטרפות</button>' : `<span class="badge">${LVL[S.me.level]}</span><div class="av" aria-hidden="true">${esc((S.me.name||'?').slice(0,1))}</div>`}</header>
+  app.innerHTML = `<header class="top"><div class="hood"><b>${esc(cityName())}${S.me.hood ? ' · ' + esc(S.me.hood) : ''}</b><small>${S.summary && +S.summary.verified >= MIN_VERIFIED ? fmt(S.summary.verified) + ' תושבים מאומתים ב-B2ME' : 'אנחנו הכוח · פיילוט בכל הארץ'}</small></div>${S.guest ? '<button type="button" class="btn co hjoin" data-a="join">הצטרפות</button>' : `<span class="badge">${LVL[S.me.level]}</span>${bellBtn()}<div class="av" aria-hidden="true">${esc((S.me.name||'?').slice(0,1))}</div>`}</header>
   <main class="scr" id="scr" data-tab="${S.tab}">${views[S.tab]()}</main>
-  <nav class="tabs" aria-label="ניווט">${tabs.map(([k,l]) => k === 'new' ? `<button type="button" class="plus ${S.tab===k?'on':''}" data-a="tab" data-v="new" aria-label="הצעה חדשה"><span>${ICONS.plus}</span></button>` : `<button type="button" class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${ICONS[k]}${l}</button>`).join('')}</nav>${S.issue ? sheetV() : ''}${S.item ? itemSheetV() : ''}${S.joinOpen ? joinV(S.joinWhat || 'להשתתף') : ''}${S.votePop ? votePopV() : ''}${S.shareOpen ? shareV() : ''}${!S.biti.open && S.tab !== 'verify' ? '<button type="button" class="bfab" data-a="biti" aria-label="ביטי, המדריכה של B2ME"><span><img src="/assets/biti-face.webp" alt="" width="54" height="54"></span><em>ביטי</em></button>' : ''}${bitiV()}`;
+  <nav class="tabs" aria-label="ניווט">${tabs.map(([k,l]) => k === 'new' ? `<button type="button" class="plus ${S.tab===k?'on':''}" data-a="tab" data-v="new" aria-label="הצעה חדשה"><span>${ICONS.plus}</span></button>` : `<button type="button" class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${ICONS[k]}${l}</button>`).join('')}</nav>${S.issue ? sheetV() : ''}${S.item ? itemSheetV() : ''}${S.joinOpen ? joinV(S.joinWhat || 'להשתתף') : ''}${S.votePop ? votePopV() : ''}${S.shareOpen ? shareV() : ''}${S.nOpen ? notifV() : ''}${!S.biti.open && S.tab !== 'verify' ? '<button type="button" class="bfab" data-a="biti" aria-label="ביטי, המדריכה של B2ME"><span><img src="/assets/biti-face.webp" alt="" width="54" height="54"></span><em>ביטי</em></button>' : ''}${bitiV()}`;
   const scr = app.querySelector('#scr'); scr.scrollTop = keep;
   const sh = app.querySelector('.sheet'); if(sh) sh.scrollTop = keepSh;
   if(S.biti.open){ const bm = document.getElementById('bmsgs'); if(bm && S.bkeep !== undefined) bm.scrollTop = S.bkeep; const vd = document.getElementById('b-vid'); if(vd){ vd.muted = !S.biti.sound; if(S.bvt) vd.currentTime = S.bvt; vd.play().catch(() => {}); } }
@@ -529,6 +608,22 @@ async function act(a, v, t){
     case 'share': { const [k, id] = v.split(':'); const it = k === 'item' ? S.itemData : S.issues.find(x => x.id === +id); if(!it) return;
       S.shareOpen = {url: location.origin + '/t/' + k + '/' + id, title: it.title, color: k === 'item' ? it.color : 'issue'}; return render(); }
     case 'shareclose': S.shareOpen = null; return render();
+    case 'notifs': S.nOpen = true; render(); await loadNotifs(); return render();
+    case 'nclose': S.nOpen = false; return render();
+    case 'nopen': { const n = (S.notifs.items || []).find(x => String(x.id) === String(v)); if(!n) return; if(!n.read){ n.read = true; S.notifs.unread = Math.max(0, S.notifs.unread - 1); post('/api/notifications/read', {id:n.id}).catch(() => {}); } const o = new URLSearchParams((n.url || '').split('?')[1] || '').get('open'); S.nOpen = false; return o ? openTarget(o) : render(); }
+    case 'nreadall': await post('/api/notifications/read', {}); (S.notifs.items || []).forEach(n => n.read = true); S.notifs.unread = 0; return render();
+    case 'nsettings': S.nOpen = false; S.item = null; S.issue = null; S.tab = 'me'; render(); { const el = document.getElementById('nset'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); } return;
+    case 'ntog': {
+      if(!S.np) return;
+      if(v === 'push') return togglePush();
+      const p = S.np.prefs;
+      const body = ['votes','discussion','city','digest'].includes(v) ? {kinds:{[v]: !p.kinds[v]}} : {[v]: !p[v]};
+      try { S.np = await patch('/api/notify/prefs', body); } catch(e){ return toast(e.message); }
+      return render();
+    }
+    case 'nemail': { const el = document.getElementById('n-email'), val = (el && el.value || '').trim(); if(!val) return toast('כתוב כתובת מייל'); try { S.np = await patch('/api/notify/prefs', {email_address:val}); } catch(e){ return toast(e.message); } render(); return toast(S.np.channels.email ? 'נשמר. נשלח אליך עדכונים במייל' : 'הכתובת נשמרה מוצפנת. נודיע כשהשליחה במייל תופעל'); }
+    case 'nemailrm': S.np = await patch('/api/notify/prefs', {email_address:''}); render(); return toast('כתובת המייל נמחקה');
+    case 'ntest': try { await post('/api/notify/test'); } catch(e){ return toast(e.message); } toast('שלחנו התראת בדיקה'); setTimeout(async () => { await loadNotifs(); paintBell(); }, 1500); return;
     case 'sharecopy': { try { await navigator.clipboard.writeText(S.shareOpen.url); toast('הקישור הועתק'); } catch(e){ prompt('העתק את הקישור:', S.shareOpen.url); } return; }
     case 'sharenative': { try { await navigator.share({title: S.shareOpen.title, text: S.shareOpen.title + ' · מה דעתך? בעד או נגד', url: S.shareOpen.url}); } catch(e){} return; }
     case 'peek': S.guest = true; S.me = guestMe(); S.step = 99; history.replaceState(null, '', '/app'); await loadData(); return render();
@@ -598,7 +693,7 @@ async function act(a, v, t){
 }
 app.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t || t.disabled) return;
-  if(t.dataset.a === 'close' && e.target !== t) return;
+  if((t.dataset.a === 'close' || t.classList.contains('ov') || t.classList.contains('vpop')) && e.target !== t) return;
   act(t.dataset.a, t.dataset.v, t);
 });
 app.addEventListener('input', e => {
@@ -645,6 +740,9 @@ async function prepDoc(f){
 app.addEventListener('submit', e => e.preventDefault());
 app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'f-street'){ e.preventDefault(); if(S.loc && S.loc.sug && S.loc.sug.length) act('acpick', '0'); return; } if(e.key === 'Enter' && e.target.id === 'b-in' && !e.shiftKey){ e.preventDefault(); return bitiAsk(e.target.value); } if(e.key === 'Escape' && (S.votePop || S.shareOpen || S.joinOpen)){ S.votePop = null; S.shareOpen = null; S.joinOpen = false; return render(); } if(e.key === 'Escape' && S.biti.open){ S.biti.open = false; return render(); } if(e.key === 'Escape' && S.item){ S.item = null; S.itemData = null; return render(); } if(e.key === 'Enter' && S.step < 99 && e.target.matches('input')){ e.preventDefault(); const b = document.getElementById('next'); if(b && !b.disabled) next(); } if(e.key === 'Escape' && S.issue){ S.issue = null; render(); } });
 dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
+setInterval(async () => { if(document.visibilityState !== 'visible' || S.guest || S.step !== 99) return; const old = +S.notifs.unread; await loadNotifs(); if(+S.notifs.unread !== old) paintBell(); }, 60000);
+document.addEventListener('visibilitychange', async () => { if(document.visibilityState === 'visible' && !S.guest && S.step === 99){ await loadNotifs(); paintBell(); } });
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const u = e.data && e.data.b2meOpen; if(!u || S.step !== 99) return; try { const o = new URL(u).searchParams.get('open'); if(o) openTarget(o); } catch(err){} });
 
 
 (async function start(){
