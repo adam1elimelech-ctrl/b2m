@@ -530,9 +530,13 @@ func (a *App) apiNewIssue(w http.ResponseWriter, r *http.Request) (any, error) {
 	if len([]rune(in.Description)) > 1500 {
 		return nil, errf(400, "התיאור ארוך מדי")
 	}
+	mr := moderate(in.Title + "\n" + in.Description)
+	if mr.Block {
+		return nil, errf(422, "%s", strings.Replace(mr.Msg, "התגובה", "ההצעה", 1))
+	}
 	var id int64
-	if err := a.DB.QueryRowContext(r.Context(), "insert into issues (title, description, category, scope, hood, city, author_id) values ($1,$2,$3,$4,$5,$6,$7) returning id",
-		in.Title, strings.TrimSpace(in.Description), in.Category, in.Scope, res.Hood, res.City, res.ID).Scan(&id); err != nil {
+	if err := a.DB.QueryRowContext(r.Context(), "insert into issues (title, description, category, scope, hood, city, author_id, flag_reason) values ($1,$2,$3,$4,$5,$6,$7,nullif($8,'')) returning id",
+		in.Title, strings.TrimSpace(in.Description), in.Category, in.Scope, res.Hood, res.City, res.ID, mr.Reason).Scan(&id); err != nil {
 		return nil, err
 	}
 	return map[string]int64{"id": id}, nil
@@ -718,13 +722,17 @@ func (a *App) apiNewAid(w http.ResponseWriter, r *http.Request) (any, error) {
 	if n := len([]rune(strings.TrimSpace(in.Body))); n < 3 || n > 400 {
 		return nil, errf(400, "טקסט בין 3 ל-400 תווים")
 	}
+	mr := moderate(in.Skill + " " + in.Body)
+	if mr.Block {
+		return nil, errf(422, "%s", strings.Replace(mr.Msg, "התגובה", "הפרסום", 1))
+	}
 	first := strings.Fields(res.Name + " ")
 	name := ""
 	if len(first) > 0 {
 		name = first[0]
 	}
-	_, err = a.DB.ExecContext(r.Context(), "insert into aid_posts (resident_id, author_name, kind, skill, body, hood) values ($1,$2,$3,$4,$5,$6)",
-		res.ID, name, in.Kind, strings.TrimSpace(in.Skill), strings.TrimSpace(in.Body), res.Hood)
+	_, err = a.DB.ExecContext(r.Context(), "insert into aid_posts (resident_id, author_name, kind, skill, body, hood, flag_reason) values ($1,$2,$3,$4,$5,$6,nullif($7,''))",
+		res.ID, name, in.Kind, strings.TrimSpace(in.Skill), strings.TrimSpace(in.Body), res.Hood, mr.Reason)
 	return nil, err
 }
 

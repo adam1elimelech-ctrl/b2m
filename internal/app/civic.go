@@ -322,6 +322,10 @@ func (a *App) apiNewComment(w http.ResponseWriter, r *http.Request) (any, error)
 	if n := utf8.RuneCountInString(body); n < 2 || n > 600 {
 		return nil, errf(400, "תגובה בין 2 ל-600 תווים")
 	}
+	mr := moderate(body)
+	if mr.Block {
+		return nil, errf(422, "%s", mr.Msg)
+	}
 	open, err := a.targetOpen(r.Context(), in.Target)
 	if err != nil {
 		return nil, err
@@ -337,8 +341,8 @@ func (a *App) apiNewComment(w http.ResponseWriter, r *http.Request) (any, error)
 	city := res.City
 	first := strings.Fields(res.Name + " ")[0]
 	var id int64
-	if err := a.DB.QueryRowContext(r.Context(), "insert into comments (target, resident_id, first_name, city, body) values ($1,$2,$3,$4,$5) returning id",
-		in.Target, res.ID, first, city, body).Scan(&id); err != nil {
+	if err := a.DB.QueryRowContext(r.Context(), "insert into comments (target, resident_id, first_name, city, body, flag_reason) values ($1,$2,$3,$4,$5,nullif($6,'')) returning id",
+		in.Target, res.ID, first, city, body, mr.Reason).Scan(&id); err != nil {
 		return nil, err
 	}
 	return map[string]any{"id": id}, nil
@@ -771,9 +775,9 @@ func (a *App) admSyncRadar(w http.ResponseWriter, r *http.Request) (any, error) 
 }
 
 func (a *App) admComments(w http.ResponseWriter, r *http.Request) (any, error) {
-	return a.queryJSON(r.Context(), `select c.id, c.target, c.first_name, c.city, c.body, c.reports, c.hidden, c.hidden_reason, c.created_at,
+	return a.queryJSON(r.Context(), `select c.id, c.target, c.first_name, c.city, c.body, c.reports, c.hidden, c.hidden_reason, c.flag_reason, c.created_at,
 		coalesce((select title from civic_items i where 'item:'||i.id = c.target), (select title from issues s where 'issue:'||s.id = c.target)) as topic
-		from comments c order by (c.reports > 0 and not c.hidden) desc, c.created_at desc limit 300`)
+		from comments c order by ((c.reports > 0 or c.flag_reason is not null) and not c.hidden) desc, c.created_at desc limit 300`)
 }
 
 func (a *App) admHideComment(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -781,6 +785,6 @@ func (a *App) admHideComment(w http.ResponseWriter, r *http.Request) (any, error
 	if err := readJSON(r, &in); err != nil {
 		return nil, err
 	}
-	_, err := a.DB.ExecContext(r.Context(), "update comments set hidden=$2, hidden_reason=case when $2 then 'הוסתר על ידי מנהל' else null end, reports=case when $2 then reports else 0 end where id::text=$1", r.PathValue("id"), in.Hidden)
+	_, err := a.DB.ExecContext(r.Context(), "update comments set hidden=$2, hidden_reason=case when $2 then 'הוסתר על ידי מנהל' else null end, reports=case when $2 then reports else 0 end, flag_reason=case when $2 then flag_reason else null end where id::text=$1", r.PathValue("id"), in.Hidden)
 	return nil, err
 }

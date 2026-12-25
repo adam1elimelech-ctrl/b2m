@@ -187,7 +187,7 @@ func (a *App) admOverview(w http.ResponseWriter, r *http.Request) (any, error) {
 	  (select count(*) from residents where deleted_at is null and created_at > now() - interval '1 day') as new_today,
 	  (select count(*) from residents where doc_status='claimed' and deleted_at is null) as docs_waiting,
 	  (select count(*) from civic_items where not published) as civic_drafts,
-	  (select count(*) from comments where reports > 0 and not hidden) as comments_reported,
+	  (select count(*) from comments where (reports > 0 or flag_reason is not null) and not hidden) as comments_reported,
 	  (select count(*) from votes where counted) as votes_counted,
 	  (select count(*) from votes where not counted) as votes_signals,
 	  (select count(*) from issues) as issues,

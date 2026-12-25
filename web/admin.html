@@ -199,8 +199,8 @@ function civicForm(r){
 }
 V.comments = async () => {
   const rows = await get(A('/comments'));
-  return `<h1>דיונים ודיווחים</h1><p class="sub">תגובות שדווחו מופיעות ראשונות. תגובה שדווחה 3 פעמים מוסתרת אוטומטית עד שתחליט. בתגובות נשמרים רק שם פרטי ועיר.</p>
-  <div class="box">${tbl([['זמן', r => date(r.created_at)],['נושא', r => esc((r.topic||'').slice(0,60))],['כותב', r => esc(r.first_name) + ' · ' + esc(r.city)],['תגובה', r => esc(r.body)],['דיווחים', r => r.reports ? `<b style="color:var(--coral)">${r.reports}</b>` : '0'],['מצב', r => r.hidden ? `מוסתרת${r.hidden_reason ? ' · ' + esc(r.hidden_reason) : ''}` : 'מוצגת'],['', r => `<button type="button" class="btn alt" data-a="chide" data-v="${r.id}" data-h="${r.hidden ? 0 : 1}">${r.hidden ? 'החזרה' : 'הסתרה'}</button>`]], rows, 'עוד אין תגובות')}</div>`;
+  return `<h1>דיונים ודיווחים</h1><p class="sub">תגובות שדווחו או שהבוט סימן מופיעות ראשונות. הבוט חוסם מראש קללות, גזענות, הסתה נגד קבוצות, איומים ופרטים אישיים, ומסמן לבדיקה ניסוח בוטה (🤖). תגובה שדווחה 3 פעמים מוסתרת עד שתחליט. בתגובות נשמרים רק שם פרטי ועיר.</p>
+  <div class="box">${tbl([['זמן', r => date(r.created_at)],['נושא', r => esc((r.topic||'').slice(0,60))],['כותב', r => esc(r.first_name) + ' · ' + esc(r.city)],['תגובה', r => esc(r.body)],['דיווחים', r => (r.reports ? `<b style="color:var(--coral)">${r.reports}</b>` : '0') + (r.flag_reason ? `<br><small style="color:var(--coral)">🤖 ${esc(r.flag_reason)}</small>` : '')],['מצב', r => r.hidden ? `מוסתרת${r.hidden_reason ? ' · ' + esc(r.hidden_reason) : ''}` : 'מוצגת'],['', r => `<button type="button" class="btn alt" data-a="chide" data-v="${r.id}" data-h="${r.hidden ? 0 : 1}">${r.hidden ? 'החזרה' : 'הסתרה'}</button>${!r.hidden && (r.reports || r.flag_reason) ? ` <button type="button" class="btn alt" data-a="chide" data-v="${r.id}" data-h="0">תקין</button>` : ''}`]], rows, 'עוד אין תגובות')}</div>`;
 };
 V.sync = async () => {
   const d = await get(A('/sync'));
