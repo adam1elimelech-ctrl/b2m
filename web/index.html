@@ -42,7 +42,7 @@ const NOTES = ['פתוח להצבעה','המכתב נשלח לגורם המטפ�
 const LVL = ['לא מאומת','אות','נספר','תושב מאומת'];
 const verifyId = (location.pathname.match(/^\/v\/([0-9a-f-]{36})$/) || [])[1] || '';
 
-const S = {notifs:{items:[], unread:0}, nOpen:false, np:null, npLoading:false, pushSub:false, acSeq:0, acSess:'', cseg:'topics', nat:{kind:'bill', color:'open', q:'', cat:'', items:[], more:false, loading:false, loaded:false}, cityItems:[], hot:[], summary:null, item:null, itemData:null, disc:null, cdraft:'', biti:{open:false, msgs:[], busy:false, draft:''}, lnStep:false, cfg:null, me:null, step:0, phone:'', otpSent:false, loc:null, busy:false, err:'', tab:'home', issues:[], hoods:[], biz:[], commit:[], aid:[], surveys:[], seg:'com', issue:null, letter:null, interests:[], draft:{t:'',d:'',cat:'',scope:'שכונה'}, aidKind:'offer', vreq:null, vres:null, skip:[]};
+const S = {week:null, wseg:'knesset', notifs:{items:[], unread:0}, nOpen:false, np:null, npLoading:false, pushSub:false, acSeq:0, acSess:'', cseg:'topics', nat:{kind:'bill', color:'open', q:'', cat:'', items:[], more:false, loading:false, loaded:false}, cityItems:[], hot:[], summary:null, item:null, itemData:null, disc:null, cdraft:'', biti:{open:false, msgs:[], busy:false, draft:''}, lnStep:false, cfg:null, me:null, step:0, phone:'', otpSent:false, loc:null, busy:false, err:'', tab:'home', issues:[], hoods:[], biz:[], commit:[], aid:[], surveys:[], seg:'com', issue:null, letter:null, interests:[], draft:{t:'',d:'',cat:'',scope:'שכונה'}, aidKind:'offer', vreq:null, vres:null, skip:[]};
 
 /* ---------- skyline (lights up as onboarding progresses) ---------- */
 const HS = [{x:0,w:56,h:70,r:'f'},{x:58,w:48,h:96,r:'d'},{x:108,w:62,h:62,r:'f'},{x:172,w:44,h:110,r:'t'},{x:218,w:64,h:78,r:'d'},{x:284,w:76,h:58,r:'f'}];
@@ -189,9 +189,10 @@ async function loadData(){
   const m = mods();
   const cq = S.guest ? '?city=' + encodeURIComponent(cityName()) : '';
   const jobs = [get('/api/issues' + cq), get('/api/hoods' + cq), get('/api/commitments'), m.business ? get('/api/businesses') : [], m.aid && !S.guest ? get('/api/aid') : [], m.surveys && !S.guest ? get('/api/surveys') : []];
+  jobs.push(get('/api/weekly' + cq).catch(() => null));
   jobs.push(get('/api/civic/summary').catch(() => null), get('/api/civic?kind=city&color=all&limit=20&city=' + encodeURIComponent(cityName())).catch(() => ({items:[]})), get('/api/civic?color=orange&limit=3').catch(() => ({items:[]})));
-  const [iss, hoods, commit, biz, aid, surveys, summary, city, hot] = await Promise.all(jobs.map(j => Promise.resolve(j).catch(() => [])));
-  Object.assign(S, {issues:iss, hoods, commit, biz, aid, surveys, summary, cityItems:(city && city.items) || [], hot:(hot && hot.items) || []});
+  const [iss, hoods, commit, biz, aid, surveys, week, summary, city, hot] = await Promise.all(jobs.map(j => Promise.resolve(j).catch(() => [])));
+  Object.assign(S, {issues:iss, hoods, commit, biz, aid, surveys, week, summary, cityItems:(city && city.items) || [], hot:(hot && hot.items) || []});
   await loadNotifs();
 }
 async function loadNotifs(){ if(S.guest || !S.me || !S.me.onboarded) return; try { S.notifs = await get('/api/notifications'); } catch(e){} }
@@ -202,6 +203,7 @@ const ago = d => { const m = Math.max(0, Math.round((Date.now() - new Date(d)) /
 async function openTarget(open){
   S.nOpen = false;
   if(open === 'aid'){ S.item = null; S.issue = null; S.tab = 'city'; S.cseg = 'aid'; return render(); }
+  if(open === 'week'){ S.item = null; S.issue = null; S.tab = 'home'; render(); const el = document.getElementById('week'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); return; }
   if(!/^(item|issue):\d+$/.test(open || '')) return render();
   const [k, id] = open.split(':');
   if(k === 'item'){ S.issue = null; await act('item', id); } else { S.item = null; S.issue = +id; S.openAnim = true; render(); loadDisc('issue:' + id); }
@@ -277,7 +279,7 @@ async function enterApp(){
   if(!S.guest && pend && pend.open){ open = pend.open; try { localStorage.removeItem('b2me_pending'); } catch(e){} }
   const fromNotice = new URLSearchParams(location.search).get('n') === '1';
   if(!S.guest && pushSupported() && Notification.permission === 'granted') swReg();
-  if(open === 'aid'){ history.replaceState(null, '', '/app'); return openTarget('aid'); }
+  if(open === 'aid' || open === 'week'){ history.replaceState(null, '', '/app'); return openTarget(open); }
   if(open && /^(item|issue):\d+$/.test(open)){
     const [k] = open.split(':');
     history.replaceState(null, '', '/app');
@@ -324,6 +326,7 @@ function homeV(){
   if(S.guest) return guestHomeV();
   const stats = [[me.votes,'הצבעות שלך'],[me.letters,'מכתבים שיצרת'],[me.impact_done,'בביצוע מתוך שהצבעת']].filter(x => +x[0] > 0);
   return `<div class="card hero in"><div class="ring"></div><p class="hslo">${esc(dailySlogan())}</p><h2>${greet()}, ${esc(me.name)}</h2>${stats.length ? `<div class="row">${stats.map(x => `<div><span class="num">${fmt(x[0])}</span><small>${x[1]}</small></div>`).join('')}</div>` : ''}<p>${done ? `${done} נושאים ב${esc(me.hood||'אזור')} כבר בביצוע או בוצעו. כוחנו באחדותנו.` : 'הכוח בידיים שלנו: כל קול מוסיף כוח, וכל הצבעה מקרבת החלטה לביצוע.'}</p></div>
+  ${weekV()}
   ${me.level < 2 ? `<div class="card in2"><b>הקול שלך עוד לא נספר בכוח של השכונה</b><p class="hint" style="margin-top:4px">רמת האימות שלך היא "${LVL[me.level]}". אימות מיקום ב-GPS מהשכונה יספור את הקולות שלך בתוצאה הרשמית.</p><div class="acts"><button type="button" class="btn" data-a="regps">אמת מיקום עכשיו</button></div></div>` : ''}
   ${props.length && me.level >= 1 ? `<div class="card agent in2"><h3><span class="dot"></span>הסוכן שלך הכין ${props.length} ${props.length===1?'פעולה':'פעולות'}</h3>${props.map(i => `<div class="prop"><p>להצביע בעד: ${esc(i.title)}</p><small>${me.interests.includes(i.category) ? 'תואם לתחום "' + esc(i.category) + '" שבחרת' : 'הצבעה פתוחה באזור שלך'}${(+i.yes)+(+i.no) ? ' · ' + pct(i) + '% בעד' : ''}</small><div class="acts"><button type="button" class="btn" data-a="agentok" data-v="${i.id}">אשר והצבע</button><button type="button" class="btn alt" data-a="open" data-v="${i.id}">פרטים</button><button type="button" class="btn alt" data-a="agentno" data-v="${i.id}">לא עכשיו</button></div></div>`).join('')}<p class="hint" style="margin-top:10px">שום דבר לא נשלח ולא נספר בלי האישור שלך.</p></div>` : ''}
   ${S.biz.length ? `<div class="card in3"><h3 style="font-size:17px">עסקים מאומתים באזור</h3>${S.biz.map(b => `<div class="com"><div class="who"><b>${esc(b.name)}</b><small>${esc(b.category||'')}${b.offer ? ' · ' + esc(b.offer) : ''}</small></div><span class="pill st">ממומן</span></div>`).join('')}</div>` : ''}
@@ -416,8 +419,21 @@ function joinV(what){ return `<div class="ov" data-a="joinclose"><div class="she
   <ul class="jl"><li>${lockI}<span>שם פרטי ושם משפחה. אחרים יראו רק שם פרטי ועיר</span></li><li>${lockI}<span>טלפון וקוד חד-פעמי. המספר מוצפן ולא מוצג לאף אחד</span></li><li>${lockI}<span>פחות משתי דקות, ואפשר למחוק הכל בכל רגע</span></li></ul>
   <div class="acts"><button type="button" class="cta" data-a="join" style="flex:1">אני חלק מהכוח</button></div><button type="button" class="ghost" data-a="joinclose" style="margin-top:6px">אולי אחר כך</button></div></div>`; }
 function joinCard(what){ return `<div class="card jcard in"><img src="/assets/biti-face.webp" alt="" width="52" height="52"><div><b>כדי ${esc(what)} צריך להצטרף</b><p class="hint">פחות משתי דקות: שם, טלפון וקוד חד-פעמי.</p><button type="button" class="btn co" data-a="join">הצטרפות</button></div></div>`; }
+function weekV(){
+  const w = S.week; if(!w || !w.knesset) return '';
+  const segs = [['knesset','בכנסת',w.knesset],['city','ב' + w.city,w.cityweek]];
+  if(!S.guest && w.hood) segs.push(['hood','ב' + w.hood,w.hoodweek]);
+  const has = segs.filter(x => x[2] && ((x[2].lines||[]).length || (x[2].items||[]).length));
+  if(!has.length) return '';
+  const cur = has.find(x => x[0] === S.wseg) || has[0], d = cur[2];
+  return `<section class="card wk in2" id="week" aria-labelledby="wk-h"><p class="kick">השבוע · ${esc(w.range)}</p><h3 id="wk-h">מה זז השבוע</h3>
+  ${has.length > 1 ? `<div class="seg wseg" role="tablist" aria-label="סיכום שבועי" style="grid-template-columns:repeat(${has.length},minmax(0,1fr))">${has.map(([k,l]) => `<button type="button" role="tab" aria-selected="${k === cur[0]}" class="${k === cur[0] ? 'on' : ''}" data-a="wseg" data-v="${k}">${esc(l)}</button>`).join('')}</div>` : ''}
+  ${(d.lines||[]).length ? `<ul class="wkl">${d.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
+  ${(d.items||[]).map(it => `<button type="button" class="wki" data-a="wopen" data-v="${it.kind}:${it.id}"><i class="wdot c-${esc(it.color || 'issue')}" aria-hidden="true"></i><span><b>${esc(it.title)}</b><small>${esc(it.note || '')}</small></span></button>`).join('')}</section>`;
+}
 function guestHomeV(){
   return `<div class="card hero in"><div class="ring"></div><p class="hslo">${esc(dailySlogan())}</p><h2>ברוך הבא ל-B2ME</h2><p>כאן כולנו מחליטים יחד מה קורה סביבנו: בשכונה, בעיר ובמדינה. אפשר לצפות בכל הנושאים עכשיו, ולהצטרף כשתרצה להצביע ולהשפיע.</p><div class="acts"><button type="button" class="btn co" data-a="join">אני חלק מהכוח</button></div></div>
+  ${weekV()}
   ${S.hot.length ? `<div class="sec in2"><h2>הרגעים האחרונים להשפיע</h2><button type="button" class="lnk" data-a="gonat">לכל הנושאים</button></div>${S.hot.map(itemCard).join('')}` : `<div class="sec in2"><h2>על הפרק בכנסת</h2><button type="button" class="lnk" data-a="tab" data-v="nat">למדינה</button></div><div class="card in2 empty-c"><b>אלפי הצעות חוק, במקום אחד</b><p class="hint">כל הצעות החוק בכנסת מתעדכנות כל לילה מהמאגר הרשמי, עם צבע לכל שלב.</p><div class="acts" style="justify-content:center"><button type="button" class="btn alt" data-a="tab" data-v="nat">לחוקים בכנסת</button></div></div>`}
   ${S.cityItems.length ? `<div class="sec in3"><h2>על הפרק ב${esc(cityName())}</h2><button type="button" class="lnk" data-a="tab" data-v="city">לעיר</button></div>${S.cityItems.filter(i => i.color !== 'red').slice(0,3).map(itemCard).join('')}` : ''}
   ${S.issues.length ? `<div class="sec in3"><h2>הצעות של תושבי ${esc(cityName())}</h2></div>${S.issues.slice(0,4).map(issueCard).join('')}` : ''}
@@ -608,6 +624,8 @@ async function act(a, v, t){
     case 'share': { const [k, id] = v.split(':'); const it = k === 'item' ? S.itemData : S.issues.find(x => x.id === +id); if(!it) return;
       S.shareOpen = {url: location.origin + '/t/' + k + '/' + id, title: it.title, color: k === 'item' ? it.color : 'issue'}; return render(); }
     case 'shareclose': S.shareOpen = null; return render();
+    case 'wseg': S.wseg = v; return render();
+    case 'wopen': return openTarget(v);
     case 'notifs': S.nOpen = true; render(); await loadNotifs(); return render();
     case 'nclose': S.nOpen = false; return render();
     case 'nopen': { const n = (S.notifs.items || []).find(x => String(x.id) === String(v)); if(!n) return; if(!n.read){ n.read = true; S.notifs.unread = Math.max(0, S.notifs.unread - 1); post('/api/notifications/read', {id:n.id}).catch(() => {}); } const o = new URLSearchParams((n.url || '').split('?')[1] || '').get('open'); S.nOpen = false; return o ? openTarget(o) : render(); }

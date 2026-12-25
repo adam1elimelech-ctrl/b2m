@@ -97,6 +97,8 @@ func (a *App) civicRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/comments", a.h(a.apiNewComment))
 	m.HandleFunc("POST /api/comments/{id}/report", a.h(a.apiReportComment))
 	m.HandleFunc("POST /internal/cron/nightly", a.cronNightly)
+	m.HandleFunc("POST /internal/cron/weekly", a.cronWeekly)
+	m.HandleFunc("GET /api/weekly", a.h(a.apiWeekly))
 
 	g := func(pattern string, fn handlerFunc) { m.HandleFunc(pattern, a.h(a.adminOnly(fn))) }
 	g("GET /admin/api/civic", a.admCivicList)
@@ -809,7 +811,7 @@ func (a *App) admSyncInfo(w http.ResponseWriter, r *http.Request) (any, error) {
 	if base == "" {
 		base = "https://" + r.Host
 	}
-	return map[string]any{"runs": runs, "cron_url": base + "/internal/cron/nightly", "cron_token": a.CronToken(), "ai_key": a.Cfg.AnthropicKey != ""}, nil
+	return map[string]any{"runs": runs, "cron_url": base + "/internal/cron/nightly", "weekly_url": base + "/internal/cron/weekly", "cron_token": a.CronToken(), "ai_key": a.Cfg.AnthropicKey != ""}, nil
 }
 
 func (a *App) admSyncKnesset(w http.ResponseWriter, r *http.Request) (any, error) {
