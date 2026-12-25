@@ -42,20 +42,21 @@ type Config struct {
 
 // App holds shared dependencies.
 type App struct {
-	DB   *sql.DB
-	Cfg  Config
-	SMS  SMSProvider
-	Web  fs.FS
-	Log  *slog.Logger
-	lim  *limiter
-	setM sync.Mutex
-	setC map[string]json.RawMessage
-	setT time.Time
+	DB    *sql.DB
+	Cfg   Config
+	SMS   SMSProvider
+	Web   fs.FS
+	Log   *slog.Logger
+	lim   *limiter
+	guard *guard
+	setM  sync.Mutex
+	setC  map[string]json.RawMessage
+	setT  time.Time
 }
 
 // New builds the app.
 func New(db *sql.DB, cfg Config, web fs.FS, log *slog.Logger) *App {
-	a := &App{DB: db, Cfg: cfg, Web: web, Log: log, lim: newLimiter()}
+	a := &App{DB: db, Cfg: cfg, Web: web, Log: log, lim: newLimiter(), guard: newGuard()}
 	if cfg.SMSProvider == "twilio" {
 		a.SMS = &twilioSMS{sid: cfg.TwilioSID, token: cfg.TwilioToken, service: cfg.TwilioVerifySID}
 	} else {
@@ -101,6 +102,10 @@ func (a *App) middleware(next http.Handler) http.Handler {
 				return
 			}
 		}
+		if a.guard.refuse(r, clientIP(r)) {
+			writeBlocked(w, r)
+			return
+		}
 		if !a.lim.allow(clientIP(r), r.URL.Path) {
 			fail(w, http.StatusTooManyRequests, "יותר מדי בקשות, נסה שוב בעוד דקה")
 			return
@@ -118,10 +123,11 @@ func (a *App) middleware(next http.Handler) http.Handler {
 	})
 }
 
-// clientIP takes the first address in X-Forwarded-For (set by Cloud Run), else the socket address.
+// clientIP takes the last address in X-Forwarded-For: Cloud Run adds it itself, while anything before it
+// is whatever the caller chose to send. If a load balancer is ever put in front, this must change.
 func clientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		return strings.TrimSpace(strings.Split(xff, ",")[0])
+	if xff := strings.Join(r.Header.Values("X-Forwarded-For"), ","); xff != "" {
+		return strings.TrimSpace(xff[strings.LastIndex(xff, ",")+1:])
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

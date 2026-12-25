@@ -851,7 +851,7 @@ if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('messa
     S.lnStep = S.step === 2 && !!(S.me && S.me.name) && !(S.me && S.me.last_name);
     if(S.step >= 2) S.hoods = await get('/api/hoods').catch(() => []);
     render();
-  } catch(e){ app.innerHTML = `<div class="onb"><div class="q"><h1>אין חיבור לשרת</h1><p class="lead">${esc(e.message)}</p></div></div>`; }
+  } catch(e){ app.innerHTML = `<div class="onb"><div class="q"><h1>${e.status === 429 ? 'הגישה נחסמה זמנית' : 'אין חיבור לשרת'}</h1><p class="lead">${esc(e.message)}</p></div></div>`; }
 })();
 }
 </script>
