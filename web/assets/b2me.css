@@ -490,3 +490,25 @@ html.a11y-focus :focus{outline:4px solid #ffd400!important;outline-offset:2px!im
 html.a11y-cursor,html.a11y-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24'%3E%3Cpath d='M5 2l14 10.5-6.4 1.7L16.5 21l-3 1.3-3.9-6.9L5 19.5z' fill='%23000' stroke='%23fff' stroke-width='1.3'/%3E%3C/svg%3E") 4 2,auto!important}
 .skip{position:absolute;inset-inline-start:8px;top:-60px;z-index:10000;background:#0b3fa8;color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;text-decoration:none}
 .skip:focus{top:8px}
+
+/* ---------- languages ---------- */
+html.i18n-wait body{visibility:hidden}
+.lang-ui{position:fixed;left:0;top:calc(38% + 52px);z-index:9998;font:15px/1.3 Assistant,"Segoe UI",Arial,sans-serif;zoom:1!important}
+.lang-fab{width:44px;height:46px;display:grid;place-items:center;gap:0;background:#fff;color:#0b3fa8;border:2px solid #0b3fa8;border-inline-start:0;border-radius:0 12px 12px 0;box-shadow:0 4px 14px rgba(0,0,0,.2);padding:2px 0}
+.lang-fab b{font-size:10px;line-height:1}
+.lang-fab:focus-visible,.lang-list button:focus-visible{outline:3px solid #ffd400;outline-offset:2px}
+.lang-list{position:absolute;left:50px;top:-20px;margin:0;padding:6px;list-style:none;background:#fff;border:2px solid #0b3fa8;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.25);min-width:150px}
+.lang-list[hidden]{display:none}
+.lang-list button{display:block;width:100%;text-align:start;padding:10px 12px;border-radius:10px;color:#111;font-size:16px}
+.lang-list [aria-selected=true] button{background:#0b3fa8;color:#fff;font-weight:700}
+.lang-list button:hover{background:#eef2fb}.lang-list [aria-selected=true] button:hover{background:#0b3fa8}
+/* left-to-right languages */
+[dir=ltr] .sw.on::after{transform:translateX(22px)}
+html.lang-am body,html.lang-am button,html.lang-am input{font-family:"Noto Sans Ethiopic","Nyala","Abyssinica SIL",Assistant,Arial,sans-serif}
+html.lang-ar body,html.lang-ar button,html.lang-ar input{font-family:"Noto Sans Arabic",Assistant,"Segoe UI",Tahoma,Arial,sans-serif}
+/* in left-to-right languages the floating buttons sit on the right, away from the start of the text */
+[dir=ltr] .a11y-ui,[dir=ltr] .lang-ui{left:auto;right:0}
+[dir=ltr] .a11y-fab{border-radius:12px 0 0 12px}
+[dir=ltr] .lang-fab{border-radius:12px 0 0 12px;border-inline-start:2px solid #0b3fa8;border-inline-end:0}
+[dir=ltr] .a11y-panel{left:auto;right:50px}
+[dir=ltr] .lang-list{left:auto;right:50px}

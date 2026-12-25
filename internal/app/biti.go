@@ -65,6 +65,7 @@ func (a *App) apiBiti(w http.ResponseWriter, r *http.Request) (any, error) {
 	var in struct {
 		Messages []bitiMsg `json:"messages"`
 		Context  string    `json:"context"`
+		Lang     string    `json:"lang"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		return nil, err
@@ -120,6 +121,9 @@ func (a *App) apiBiti(w http.ResponseWriter, r *http.Request) (any, error) {
 	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(60 * time.Second))
 	cctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 50*time.Second)
 	defer cancel()
+	if name, ok := map[string]string{"ar": "Arabic (العربية)", "en": "English", "ru": "Russian (русский)", "am": "Amharic (አማርኛ)"}[in.Lang]; ok {
+		system += "\nThe user reads the app in " + name + ". Always answer in " + name + ", in the same warm, simple and neutral style. If you write a <draft>, keep its JSON keys in English and write its values in " + name + "."
+	}
 	text, err := a.claude(cctx, a.bitiModel(cctx), system, msgs, 900)
 	if err != nil {
 		a.Log.Warn("biti", "err", err)

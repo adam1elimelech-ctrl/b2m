@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/b2me.css">
+<script src="/assets/i18n.js"></script>
 <script src="/assets/a11y.js" defer></script>
 </head>
 <body>
@@ -99,7 +100,7 @@ function locH(){
     if(!L.done) return `<p class="qt in">מאמתים את המיקום שלך</p><div class="radar"><span></span><span></span><span></span><em></em></div><p class="hint" style="text-align:center">${L.msg || 'מבקשים מהדפדפן מיקום…'}</p>`;
     const c = L.checks || {};
     const row = (ok, t) => `<li>${ok ? ck : xk}${t}</li>`;
-    return `<p class="qt in">${L.city ? 'נמצאת ב' + esc(L.hood ? L.hood + ', ' + L.city : L.city) : 'לא זיהינו עיר בישראל'}</p><ul class="checks">${row(c.gps_in_area,'מיקום GPS בתוך ישראל')}${row(c.tz_israel,'שעון המכשיר מכוון לישראל')}${c.ip_ran ? row(!c.vpn_or_proxy,'לא זוהו VPN או פרוקסי') : '<li class="muted">בדיקת VPN לפי כתובת רשת: תופעל בשלב הבא</li>'}</ul><p class="hint">שמרנו רק את שם השכונה ואת תוצאות הבדיקות. הקואורדינטות נמחקו מיד.</p><p class="hint">רמת אימות: <b>${LVL[L.level]}</b>${L.level >= 2 ? '. הקול שלך נספר. אנחנו הכוח.' : ''}</p>${!L.city ? '<button type="button" class="ghost" data-a="manual" style="align-self:flex-start">אזין כתובת ידנית</button>' : ''}`;
+    return `<p class="qt in">${L.city ? 'נמצאת ב' + esc(L.hood ? L.hood + ', ' + L.city : L.city) : 'לא זיהינו עיר בישראל'}</p><ul class="checks">${row(c.gps_in_area,'מיקום GPS בתוך ישראל')}${row(c.tz_israel,'שעון המכשיר מכוון לישראל')}${c.ip_ran ? row(!c.vpn_or_proxy,'לא זוהו VPN או פרוקסי') : '<li class="muted">בדיקת VPN לפי כתובת רשת: תופעל בשלב הבא</li>'}</ul><p class="hint">שמרנו רק את שם השכונה ואת תוצאות הבדיקות. הקואורדינטות נמחקו מיד.</p><p class="hint">רמת אימות: <b>${LVL[L.level]}</b>${L.level >= 2 ? '. הקול שלך נספר. אנחנו הכוח.' : ''}</p>${!L.city ? '<button type="button" class="ghost" data-a="manual" style="align-self:flex-start">הזן כתובת ידנית</button>' : ''}`;
   }
   if(L && L.mode === 'manual'){
     if(L.done) return `<p class="qt in">${esc(L.hood ? L.hood + ', ' + L.city : L.city)}</p><p class="hint">בחירה ידנית נספרת כ"אות". אפשר לאמת ב-GPS מאוחר יותר מהמסך "אני".</p>`;
@@ -364,6 +365,7 @@ function meV(){
    ${me.level < 2 ? '<div class="acts"><button type="button" class="btn" data-a="regps">אמת מיקום ב-GPS</button></div>' : ''}
    ${me.level >= 1 && me.level < 3 && me.doc_status !== 'claimed' ? '<label class="btn file" style="display:inline-flex;align-items:center;margin-top:12px">יש לי מסמך לאימות מלא<input type="file" id="f-doc2" accept="image/*,.pdf" aria-label="בחירת מסמך"></label>' : ''}
    ${me.doc_status === 'claimed' ? '<p class="hint" style="margin-top:8px">המסמך התקבל ונשמר מוצפן. ממתין לבדיקה של צוות B2ME.</p><label class="btn alt file" style="display:inline-flex;align-items:center;margin-top:8px">החלפת מסמך<input type="file" id="f-doc3" accept="image/*,.pdf" aria-label="החלפת מסמך"></label>' : ''}</div>
+  <div class="card in2"><h3 style="font-size:17px">שפה</h3><div class="chips notranslate" translate="no" style="margin-top:10px">${Object.entries(window.B2ME_LANGS || {}).map(([k,[n]]) => `<button type="button" class="chip ${k === window.B2ME_LANG ? 'on' : ''}" data-a="lang" data-v="${k}" lang="${k}" aria-pressed="${k === window.B2ME_LANG}">${n}</button>`).join('')}</div></div>
   ${notifCard()}
   <div class="card in2"><h3 style="font-size:17px;margin-bottom:4px">סוכן AI</h3><div class="tog"><div><b>אישור לפני כל פעולה</b><small>תמיד פעיל. הסוכן מציע, ושום דבר לא נשלח בלי לחיצה שלך</small></div><span class="sw on lock" role="switch" aria-checked="true" aria-disabled="true" aria-label="אישור לפני כל פעולה, תמיד פעיל"></span></div></div>
   <div class="card in3"><h3 style="font-size:17px">התחומים שלך</h3><div class="chips" style="margin-top:10px">${TOPICS.map(x => `<button type="button" class="chip ${S.interests.includes(x)?'on':''}" data-a="metopic" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
@@ -595,7 +597,7 @@ async function bitiAsk(q){
   else if(S.issue){ const i = S.issues.find(x => x.id === S.issue); if(i) ctx = `הצעת תושבים: ${i.title}. ${i.description||''}`; }
   else ctx = 'לשונית: ' + ({home:'בית',city:'עיר',new:'הצעה חדשה',nat:'מדינה',me:'אני'}[S.tab]||'');
   try {
-    const r = await post('/api/biti', {messages:B.msgs.map(m => ({role:m.role, content:m.content})), context:ctx});
+    const r = await post('/api/biti', {messages:B.msgs.map(m => ({role:m.role, content:m.content})), context:ctx, lang:window.B2ME_LANG || 'he'});
     if(r.fallback) B.msgs.push({role:'assistant', content: BITI_LOCAL[q] || 'ביטי עוד לא מחוברת למוח ה-AI שלה, אז כרגע אני יודעת לענות רק על השאלות המוכנות. בקרוב אוכל לעזור בכל שאלה. בינתיים אפשר לבחור אחת מהשאלות למטה.'});
     else B.msgs.push({role:'assistant', content:r.text});
   } catch(e){ B.msgs.push({role:'assistant', content:e.message}); }
@@ -666,6 +668,7 @@ async function act(a, v, t){
       S.shareOpen = {url: location.origin + '/t/' + k + '/' + id, title: it.title, color: k === 'item' ? it.color : 'issue'}; return render(); }
     case 'shareclose': S.shareOpen = null; return render();
     case 'wseg': S.wseg = v; return render();
+    case 'lang': return window.B2ME_SET_LANG && window.B2ME_SET_LANG(v);
     case 'wopen': return openTarget(v);
     case 'notifs': S.nOpen = true; render(); await loadNotifs(); return render();
     case 'nclose': S.nOpen = false; return render();
