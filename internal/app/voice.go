@@ -56,7 +56,7 @@ func gcpToken(ctx context.Context) (string, error) {
 	req.Header.Set("Metadata-Flavor", "Google")
 	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
 	if err != nil {
-		return "", errf(503, "הקול נוצר רק בשרת של Google Cloud")
+		return "", errf(503, "הפעולה הזו עובדת רק בשרת של Google Cloud")
 	}
 	defer resp.Body.Close()
 	var t struct {
