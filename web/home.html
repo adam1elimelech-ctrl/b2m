@@ -124,13 +124,20 @@ section{padding:92px 0}
 .tc svg{color:var(--sun)}
 @media(max-width:860px){.tg{grid-template-columns:1fr}}
 .biti{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:34px}
+.bvid{position:relative;width:220px;aspect-ratio:2/3;border-radius:26px;overflow:hidden;background:#fff;box-shadow:0 0 0 6px rgba(255,200,87,.45),0 30px 50px -28px rgba(10,59,55,.7)}
+.bvid video{width:100%;height:100%;object-fit:cover;display:block}
+.bsnd{position:absolute;bottom:10px;inset-inline-start:10px;min-height:36px;padding:0 12px;border-radius:999px;border:0;background:rgba(255,255,255,.92);font:600 14px Assistant,Arial,sans-serif;color:#142321;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.ph .fab{overflow:hidden;background:#f4ede3}.ph .fab img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.final{position:relative;overflow:hidden}
+.final .bfull{position:absolute;bottom:-20px;inset-inline-start:max(2vw,calc(50% - 600px));height:min(460px,88%);width:auto;pointer-events:none;filter:drop-shadow(0 24px 30px rgba(0,0,0,.35))}
+@media(max-width:980px){.final .bfull{display:none}}
 .bav{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#13665f,#0a3b37);color:#fff;font-family:Rubik,sans-serif;font-weight:800;font-size:54px;box-shadow:0 0 0 6px rgba(255,200,87,.55),0 24px 40px -20px #0a3b37;position:relative}
 .bav::after{content:"";position:absolute;top:18px;inset-inline-end:20px;width:18px;height:18px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px #0e4f4a}
 .biti h2{font-size:clamp(28px,3.6vw,40px)}
 .biti p{color:var(--mut);margin:10px 0 0}
 .bq{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .bq span{padding:8px 14px;border-radius:999px;background:var(--mint);font-weight:600;font-size:15px}
-@media(max-width:700px){.biti{grid-template-columns:1fr;text-align:center;justify-items:center}.bq{justify-content:center}}
+@media(max-width:700px){.biti{grid-template-columns:1fr;text-align:center;justify-items:center}.bq{justify-content:center}.bvid{width:190px}}
 .faq details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 22px;margin-bottom:12px}
 .faq summary{cursor:pointer;font-family:Rubik,sans-serif;font-weight:600;font-size:19px;list-style:none;display:flex;justify-content:space-between;gap:16px}
 .faq summary::after{content:"+";font-size:24px;color:var(--coral);line-height:1}
@@ -165,7 +172,7 @@ footer nav{display:flex;gap:18px}
     <div class="mc"><span class="cb g"><i></i>פתוח</span><b>קווי לילה לשכונות הדרום</b><div class="bar"><i style="width:81%"></i><i style="width:19%"></i></div><small style="color:var(--mut)">81% בעד · 532 קולות</small></div>
     <div class="mc r"><span class="cb r"><i></i>נעול</span><b>42 מיליון ₪ לשיפוץ בתי ספר</b><small style="color:var(--mut)">הכסף הועבר · שקיפות מלאה</small></div>
     <div class="mc"><span class="cb g"><i></i>פתוח</span><b>ספסלים ותאורה בגן השכונתי</b><small style="color:var(--mut)">דיון פתוח · 38 תגובות</small></div>
-    <div class="fab">ב</div>
+    <div class="fab"><img src="/assets/biti-face.webp" alt=""></div>
   </div></div>
 </div></section>
 
@@ -233,7 +240,7 @@ footer nav{display:flex;gap:18px}
 </div></section>
 
 <section><div class="wrap">
-  <div class="biti rv"><div class="bav" aria-hidden="true">ב</div><div><span class="kick">הכירו את ביטי</span><h2>המדריכה האישית שלך ב-B2ME</h2><p>שואלים את ביטי כל דבר: מה אומר חוק מסוים בשפה פשוטה, איך פותחים נושא חדש, או מה קורה עם הקול שלך. היא עוזרת לנסח הצעות, ותמיד נשארת ניטרלית.</p><div class="bq"><span>מה המשמעות של החוק הזה?</span><span>עזרי לי לפתוח נושא</span><span>מה אומרים הצבעים?</span></div></div></div>
+  <div class="biti rv"><div class="bvid"><video id="bvid" src="/assets/biti.mp4" poster="/assets/biti-poster.webp" autoplay muted loop playsinline preload="metadata" aria-label="ביטי, המדריכה של B2ME"></video><button type="button" class="bsnd" id="bsnd" aria-label="השמעת קול">🔇 להשמיע</button></div><div><span class="kick">הכירו את ביטי</span><h2>המדריכה האישית שלך ב-B2ME</h2><p>שואלים את ביטי כל דבר: מה אומר חוק מסוים בשפה פשוטה, איך פותחים נושא חדש, או מה קורה עם הקול שלך. היא עוזרת לנסח הצעות, ותמיד נשארת ניטרלית.</p><div class="bq"><span>מה המשמעות של החוק הזה?</span><span>עזרי לי לפתוח נושא</span><span>מה אומרים הצבעים?</span></div></div></div>
 </div></section>
 
 <section class="faq" style="padding-top:0"><div class="wrap">
@@ -245,7 +252,7 @@ footer nav{display:flex;gap:18px}
   <details class="rv"><summary>אפשר להשתמש כבר עכשיו?</summary><p>B2ME נמצאת בפיילוט סגור בירושלים. אפשר להצטרף ולהתנסות, ונשמח לשמוע מה אתה חושב.</p></details>
 </div></section>
 
-<section class="final"><div class="wrap rv">
+<section class="final"><img class="bfull" src="/assets/biti-full.webp" alt="" aria-hidden="true" loading="lazy"><div class="wrap rv">
   <h2>אנחנו לא מחכים לשינוי.<br><em>אנחנו עושים אותו.</em></h2>
   <p>הצטרפות לוקחת פחות משתי דקות. מהרגע הזה, הקול שלך נספר.</p>
   <a class="btn pri" href="/app" id="final-cta">אני חלק מהכוח</a>
@@ -268,6 +275,8 @@ footer nav{display:flex;gap:18px}
     for(const k in c){ const [kind, color] = k.split(':'); if(kind === 'bill') bills += +c[k]; if(color === 'green' || color === 'orange') open += +c[k]; if(color === 'red') locked += +c[k]; }
     count(document.getElementById('s-bills'), bills); count(document.getElementById('s-open'), open); count(document.getElementById('s-locked'), locked); count(document.getElementById('s-votes'), +s.votes || 0);
   }).catch(() => {});
+  const bv = document.getElementById('bvid'), bs = document.getElementById('bsnd');
+  bs.addEventListener('click', () => { bv.muted = !bv.muted; if(!bv.muted){ bv.currentTime = 0; bv.play().catch(() => {}); } bs.textContent = bv.muted ? '🔇 להשמיע' : '🔊 להשתיק'; });
   fetch('/api/me', {credentials:'same-origin'}).then(r => r.ok ? r.json() : null).then(d => {
     if(d && d.resident && d.resident.onboarded){ ['nav-cta','hero-cta','final-cta'].forEach(id => { const a = document.getElementById(id); if(a) a.textContent = id === 'nav-cta' ? 'לאפליקציה' : 'כניסה לאפליקציה'; }); }
   }).catch(() => {});
