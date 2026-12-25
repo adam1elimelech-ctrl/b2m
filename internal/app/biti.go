@@ -221,7 +221,7 @@ func (a *App) apiBiti(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		a.Log.Warn("biti", "err", err)
 		_, _, _ = a.bitiCount(w, r, res, -1)
-		return nil, errf(502, "ביטי לא זמינה כרגע. נסה שוב בעוד רגע")
+		return nil, errf(503, "ביטי לא זמינה כרגע. נסה שוב בעוד רגע")
 	}
 	return map[string]any{"text": text, "left": max - used, "plan": plan, "max": max, "price": a.proPrice(r.Context())}, nil
 }

@@ -302,7 +302,7 @@ func (a *App) apiOTPStart(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := a.SMS.Start(r.Context(), phone); err != nil {
 		a.Log.Error("sms start", "err", err)
 		lastSMSError.Store(time.Now().In(israel()).Format("02.01 15:04") + " · " + err.Error())
-		return nil, errf(502, "שליחת ה-SMS נכשלה. נסה שוב בעוד רגע")
+		return nil, errf(503, "שליחת ה-SMS נכשלה. נסה שוב בעוד רגע")
 	}
 	a.smsSent(r.Context(), ph, ip)
 	return map[string]any{"sent": true, "provider": a.SMS.Name(), "last4": phone[len(phone)-4:]}, nil
@@ -323,7 +323,7 @@ func (a *App) apiOTPCheck(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	ok, err := a.SMS.Check(r.Context(), phone, strings.TrimSpace(in.Code))
 	if err != nil {
-		return nil, errf(502, "בדיקת הקוד נכשלה. נסה שוב")
+		return nil, errf(503, "בדיקת הקוד נכשלה. נסה שוב")
 	}
 	if !ok {
 		return nil, errf(400, "הקוד שגוי או שפג תוקפו")
@@ -395,7 +395,7 @@ func (a *App) apiLocation(w http.ResponseWriter, r *http.Request) (any, error) {
 		c, h, inIsrael, err := a.locate(ctx, in.Lat, in.Lng)
 		if err != nil {
 			a.Log.Warn("locate", "err", err)
-			return nil, errf(502, "לא הצלחנו לזהות את העיר כרגע. נסה שוב, או הזן כתובת ידנית")
+			return nil, errf(503, "לא הצלחנו לזהות את העיר כרגע. נסה שוב, או הזן כתובת ידנית")
 		}
 		checks["gps_in_area"] = inIsrael
 		checks["gps_accuracy_m"] = int(in.Accuracy)

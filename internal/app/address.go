@@ -116,7 +116,7 @@ func (a *App) apiAddrSuggest(w http.ResponseWriter, r *http.Request) (any, error
 	}
 	if err != nil {
 		a.Log.Warn("address suggest", "provider", prov, "err", err)
-		return nil, errf(502, "השלמת הכתובת לא זמינה כרגע. אפשר להקליד ידנית")
+		return nil, errf(503, "השלמת הכתובת לא זמינה כרגע. אפשר להקליד ידנית")
 	}
 	if items == nil {
 		items = []addrSuggestion{}
@@ -145,7 +145,7 @@ func (a *App) apiAddrResolve(w http.ResponseWriter, r *http.Request) (any, error
 	}
 	if err != nil {
 		a.Log.Warn("address resolve", "err", err)
-		return nil, errf(502, "לא הצלחנו לזהות את הכתובת. אפשר לבחור שכונה ידנית")
+		return nil, errf(503, "לא הצלחנו לזהות את הכתובת. אפשר לבחור שכונה ידנית")
 	}
 	acache.put("r|"+id, out)
 	return out, nil
