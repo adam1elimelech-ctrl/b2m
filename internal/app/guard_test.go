@@ -1,6 +1,12 @@
 package app
 
 import (
+	"fmt"
+	"io"
+	"log/slog"
+	"strings"
+
+	"github.com/adam1elimelech-ctrl/b2m/web"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -52,5 +58,34 @@ func TestClientIPIgnoresForgedAddress(t *testing.T) {
 	r.Header.Set("X-Forwarded-For", "9.9.9.9, 8.8.8.8, 5.6.7.8")
 	if ip := clientIP(r); ip != "5.6.7.8" {
 		t.Fatal(ip)
+	}
+}
+
+// the whole server: forged addresses do not help, and other visitors still get in.
+func TestGuardOnServer(t *testing.T) {
+	a := New(nil, Config{}, web.FS, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h := a.Handler()
+	get := func(path, xff, ua string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", path, nil)
+		r.Header.Set("X-Forwarded-For", xff)
+		r.Header.Set("User-Agent", ua)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	for i := 1; i <= 21; i++ {
+		w := get("/privacy", fmt.Sprintf("9.9.9.%d, 5.5.5.5", i), "bot")
+		if want := map[bool]int{true: 200, false: 429}[i <= 20]; w.Code != want {
+			t.Fatalf("action %d: %d", i, w.Code)
+		}
+	}
+	if w := get("/api/config", "5.5.5.5", "bot"); w.Code != 429 || !strings.Contains(w.Body.String(), "נחסמה") {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	if w := get("/privacy", "6.6.6.6", "bot"); w.Code != 200 {
+		t.Fatal("another visitor was blocked")
+	}
+	if w := get("/admin", "5.5.5.5", "bot"); w.Code != 200 {
+		t.Fatal("admin page was blocked")
 	}
 }
