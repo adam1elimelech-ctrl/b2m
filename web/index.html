@@ -465,6 +465,7 @@ async function loadNat(append){
   const N = S.nat; N.loading = true; if(!append) render();
   const qs = new URLSearchParams({kind:N.kind, color:N.color, limit:'25', offset: append ? String(N.items.length) : '0'});
   if(N.q) qs.set('q', N.q); if(N.cat) qs.set('cat', N.cat);
+  if(!S.gaps) get('/api/civic/gaps').then(r => { S.gaps = r.items || []; if(S.gaps.length && S.tab === 'nat') render(); }).catch(() => { S.gaps = []; });
   try { const r = await get('/api/civic?' + qs); N.items = append ? N.items.concat(r.items) : r.items; N.more = r.more; } catch(e){ toast(e.message); }
   N.loading = false; N.loaded = true; render();
 }
@@ -474,6 +475,7 @@ function natV(){
   const cnt = (k, c) => (S.summary && S.summary.counts && +S.summary.counts[k + ':' + c]) || 0;
   const colors = [['open','כל הפתוחים',cnt(N.kind,'green') + cnt(N.kind,'orange')],['orange','לפני הכרעה',cnt(N.kind,'orange')],['green','בתהליך',cnt(N.kind,'green')],['red','נעולים',cnt(N.kind,'red')],['gray','נעצרו',cnt(N.kind,'gray')]];
   return `<div class="nat-hd in"><p class="kick">מדינה</p><h2>מה עומד על הפרק</h2><p class="hint">כל מה שהכנסת והממשלה מחליטות, במקום אחד. בירוק ובכתום עוד אפשר להשפיע.</p></div>
+  ${S.gaps && S.gaps.length && N.kind === 'bill' ? `<section class="card gapl in2" aria-labelledby="gl-h"><h3 id="gl-h">פער הייצוג</h3><p class="hint">החוקים שבהם הכנסת ומשתמשי B2ME הצביעו הכי שונה.</p>${S.gaps.slice(0,3).map(g => `<button type="button" class="wki" data-a="item" data-v="${g.id}"><i class="wdot c-${esc(g.color)}" aria-hidden="true"></i><span><b>${esc(g.title)}</b><small>בכנסת ${g.gap.knesset_for_pct}% בעד · כאן ${g.gap.b2me_for_pct}% בעד · פער של ${g.gap.gap} נקודות</small></span></button>`).join('')}</section>` : ''}
   <div class="seg in" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['bill','gov','budget'].map(k => `<button type="button" class="${N.kind===k?'on':''}" data-a="natkind" data-v="${k}">${KIND[k]}</button>`).join('')}</div>
   <div class="pills in2" role="tablist">${colors.map(([c,l,n]) => `<button type="button" class="pl ${N.color===c?'on':''}" data-a="natcolor" data-v="${c}">${c!=='open' ? `<i class="dot c-${c}"></i>` : ''}${l}${n ? ` <small>${fmt(n)}</small>` : ''}</button>`).join('')}</div>
   <div class="srch in2"><input class="field sm" id="nat-q" type="search" placeholder="חיפוש לפי מילה, למשל: דיור" value="${esc(N.q)}" enterkeyhint="search"></div>
@@ -519,6 +521,21 @@ function discV(target, locked){
   <p class="priv sm">${lockI}<span>בדיון מוצגים רק שם פרטי ועיר. תגובה פוגענית אפשר לדווח, וצוות B2ME בודק.</span></p></section>`;
 }
 async function loadDisc(target){ S.disc = {target, list:null}; try { S.disc.list = await get('/api/comments?target=' + encodeURIComponent(target)); } catch(e){ S.disc.list = []; } if(S.disc.target === target) render(); }
+// How the Knesset voted, next to how B2ME residents voted (only once there are enough B2ME votes).
+function gapV(i){
+  const g = i.gap; if(!g || i.kind !== 'bill') return '';
+  const tot = g.for + g.against + g.abstain || 1, w = x => Math.round(x / tot * 100);
+  const when = g.vote_at ? dday(g.vote_at) : '';
+  const b2 = g.b2me_for_pct !== undefined && g.b2me_for_pct !== null;
+  return `<section class="gap" aria-labelledby="gap-h"><h3 id="gap-h">פער הייצוג</h3>
+  <p class="hint">איך הצביעה מליאת הכנסת${g.reading ? ' ב' + esc(g.reading) : ''}${when ? ' · ' + when : ''}, לעומת משתמשי B2ME.</p>
+  <div class="gp"><b>הכנסת</b><div class="track tri" style="height:12px"><i style="width:0" data-w="${w(g.for)}"></i><i class="ab" style="width:0" data-w="${w(g.abstain)}"></i><i class="no" style="width:0" data-w="${w(g.against)}"></i></div>
+   <span>${fmt(g.for)} בעד · ${fmt(g.against)} נגד${g.abstain ? ' · ' + fmt(g.abstain) + ' נמנעו' : ''}</span></div>
+  ${b2 ? `<div class="gp"><b>B2ME</b><div class="track" style="height:12px"><i style="width:0" data-w="${g.b2me_for_pct}"></i><i class="no" style="width:0" data-w="${100 - g.b2me_for_pct}"></i></div><span>${g.b2me_for_pct}% בעד · ${fmt(g.b2me_votes)} קולות</span></div>
+   <p class="gapn ${g.gap >= 20 ? 'big' : ''}">${g.gap < 5 ? 'הכנסת ומשתמשי B2ME הצביעו כמעט אותו דבר.' : `פער של ${g.gap} נקודות<small>בכנסת ${g.knesset_for_pct}% בעד, ובקרב המצביעים כאן ${g.b2me_for_pct}% בעד.</small>`}</p>`
+  : `<p class="hint">כשיצביעו כאן לפחות ${MIN_VOTES} אנשים, נראה את ההשוואה לכנסת.</p>`}
+  <p class="hint" style="font-size:12px">מקור: המאגר הפתוח של הכנסת. B2ME לא מציגה איך הצביע כל חבר כנסת, רק את הסיכום.</p></section>`;
+}
 function itemSheetV(){
   const i = S.itemData; if(!i) return `<div class="ov still" data-a="iclose"><div class="sheet"><p class="hint">טוען…</p></div></div>`;
   const L = isLocked(i), y = +i.yes, n = +i.no, a = +i.abstain, t = y + n + a;
@@ -536,6 +553,7 @@ function itemSheetV(){
   ${i.is_continuation ? '<p class="hint">ההצעה עברה מהכנסת הקודמת בדין רציפות, ולכן היא עדיין על הפרק.</p>' : ''}
   ${!L ? `<p class="vq">מה דעתך?</p><div class="vote v3"><button type="button" class="y ${i.my_vote===1?'on':''}" data-a="ivote" data-v="1">בעד</button><button type="button" class="ab ${i.my_vote===0?'on':''}" data-a="ivote" data-v="0">נמנע</button><button type="button" class="n ${i.my_vote===-1?'on':''}" data-a="ivote" data-v="-1">נגד</button></div>` : '<div style="height:10px"></div>'}
   ${t >= MIN_VOTES ? `<div class="track tri" style="height:14px"><i style="width:0" data-w="${Math.round(y/t*100)}"></i><i class="ab" style="width:0" data-w="${Math.round(a/t*100)}"></i><i class="no" style="width:0" data-w="${Math.round(n/t*100)}"></i></div><div class="pct"><span><b>${Math.round(y/t*100)}%</b> בעד · ${Math.round(a/t*100)}% נמנעים · ${Math.round(n/t*100)}% נגד</span><span>${fmt(t)} קולות</span></div>` : L ? '' : `<p class="hint">התוצאות יוצגו אחרי ${MIN_VOTES} קולות, כדי שיהיו משמעותיות.</p>`}
+  ${gapV(i)}
   ${i.by_city && Object.keys(i.by_city).length ? `<p class="hint">לפי עיר: ${Object.entries(i.by_city).map(([c,k]) => esc(c) + ' ' + fmt(k)).join(' · ')}</p>` : ''}
   ${i.my_vote !== null && i.my_vote !== undefined && !L ? '<p class="hint">✓ הקול שלך נשמר. אף אחד לא רואה איך הצבעת, רק את הסיכום.</p>' : ''}
   <div class="srcs"><button type="button" class="btn co shbtn" data-a="share" data-v="item:${i.id}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>שיתוף להצבעה</button>${i.source_url ? `<a class="btn alt" href="${esc(i.source_url)}" target="_blank" rel="noopener">${i.kind === 'bill' ? 'לנוסח הרשמי באתר הכנסת' : 'למקור הרשמי'} ${extI}</a>` : ''}${(i.sources||[]).filter(s => s.url !== i.source_url).map(s => `<a class="btn alt" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || 'מקור')} ${extI}</a>`).join('')}<button type="button" class="btn alt" data-a="bitiabout">ביטי, תסבירי לי</button></div>
@@ -664,7 +682,7 @@ async function act(a, v, t){
     case 'close': S.issue = null; S.letter = null; S.disc = null; return render();
     case 'item': S.item = +v; S.issue = null; S.itemData = null; S.openAnim = true; S.cdraft = ''; render(); { const d = await get('/api/civic/' + v); if(S.item === +v){ S.itemData = d; render(); } } return loadDisc('item:' + v);
     case 'iclose': S.item = null; S.itemData = null; S.disc = null; return render();
-    case 'ivote': { const d = await post(`/api/civic/${S.item}/vote`, {value:+v}); S.itemData = d; const upd = L => L.forEach(x => { if(x.id === d.id) Object.assign(x, d); }); upd(S.nat.items); upd(S.cityItems); upd(S.hot); render(); return toast(+v === 1 ? 'הצבעת בעד. כוחנו באחדותנו!' : +v === -1 ? 'הצבעת נגד. הקול שלך נשמע' : 'נרשם שאתה נמנע'); }
+    case 'ivote': { const d = await post(`/api/civic/${S.item}/vote`, {value:+v}); if(S.itemData && S.itemData.gap && !d.gap) d.gap = S.itemData.gap; S.itemData = d; const upd = L => L.forEach(x => { if(x.id === d.id) Object.assign(x, d); }); upd(S.nat.items); upd(S.cityItems); upd(S.hot); render(); return toast(+v === 1 ? 'הצבעת בעד. כוחנו באחדותנו!' : +v === -1 ? 'הצבעת נגד. הקול שלך נשמע' : 'נרשם שאתה נמנע'); }
     case 'comment': { const body = (document.getElementById('c-body')||{}).value || ''; if(body.trim().length < 2) return toast('כתוב לפחות כמה מילים'); t.disabled = true; await post('/api/comments', {target:v, body}); S.cdraft = ''; await loadDisc(v); if(S.itemData && v === 'item:' + S.itemData.id) S.itemData.comments = (+S.itemData.comments || 0) + 1; return toast('התגובה פורסמה'); }
     case 'report': await post(`/api/comments/${v}/report`); if(S.disc){ const c = S.disc.list.find(x => x.id === +v); if(c) c.reported = true; } render(); return toast('תודה. צוות B2ME יבדוק את התגובה');
     case 'cseg': S.cseg = v; return render();

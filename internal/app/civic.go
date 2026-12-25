@@ -91,6 +91,7 @@ func cleanBillTitle(s string) string {
 func (a *App) civicRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/civic", a.h(a.apiCivicList))
 	m.HandleFunc("GET /api/civic/summary", a.h(a.apiCivicSummary))
+	m.HandleFunc("GET /api/civic/gaps", a.h(a.apiGaps))
 	m.HandleFunc("GET /api/civic/{id}", a.h(a.apiCivicItem))
 	m.HandleFunc("POST /api/civic/{id}/vote", a.h(a.apiCivicVote))
 	m.HandleFunc("GET /api/comments", a.h(a.apiComments))
@@ -226,7 +227,18 @@ func (a *App) apiCivicItem(w http.ResponseWriter, r *http.Request) (any, error) 
 	if err != nil {
 		return nil, errf(404, "לא נמצא")
 	}
-	return a.civicItem(r.Context(), id, a.residentID(r))
+	raw, err := a.civicItem(r.Context(), id, a.residentID(r))
+	if err != nil {
+		return nil, err
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return raw, nil
+	}
+	if g := a.itemGap(r.Context(), id); g != nil {
+		m["gap"] = g
+	}
+	return m, nil
 }
 
 func (a *App) civicItem(ctx context.Context, id int64, residentID string) (json.RawMessage, error) {
@@ -625,6 +637,11 @@ func (a *App) cronNightly(w http.ResponseWriter, r *http.Request) {
 	} else {
 		out["knesset"] = st
 	}
+	if st, err := a.SyncKnessetVotes(ctx); err != nil {
+		out["votes_error"] = err.Error()
+	} else {
+		out["votes"] = st
+	}
 	if st, err := a.RunRadar(ctx); err != nil {
 		out["radar_error"] = err.Error()
 	} else {
@@ -815,7 +832,16 @@ func (a *App) admSyncInfo(w http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (a *App) admSyncKnesset(w http.ResponseWriter, r *http.Request) (any, error) {
-	return a.SyncKnesset(r.Context())
+	st, err := a.SyncKnesset(r.Context())
+	if err != nil {
+		return st, err
+	}
+	if vs, err := a.SyncKnessetVotes(r.Context()); err != nil {
+		st["votes_error"] = err.Error()
+	} else {
+		st["votes"] = vs
+	}
+	return st, nil
 }
 
 func (a *App) admSyncRadar(w http.ResponseWriter, r *http.Request) (any, error) {
