@@ -1,6 +1,8 @@
 package app
 
 import (
+	"bytes"
+	"html"
 	"io/fs"
 	"net/http"
 )
@@ -12,6 +14,14 @@ func (a *App) pageRoutes(m *http.ServeMux) {
 			if err != nil {
 				http.NotFound(w, r)
 				return
+			}
+			// link previews (WhatsApp, Facebook) need absolute addresses
+			if bytes.Contains(b, []byte("{{BASE}}")) {
+				base := a.Cfg.BaseURL
+				if base == "" {
+					base = "https://" + r.Host
+				}
+				b = bytes.ReplaceAll(b, []byte("{{BASE}}"), []byte(html.EscapeString(base)))
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-cache")

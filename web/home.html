@@ -6,8 +6,16 @@
 <title>B2ME · הכוח בידיים שלנו</title>
 <meta name="description" content="B2ME מחזירה את ההחלטות לאנשים שחיים אותן. תושבים מאומתים מצביעים, מדברים ועוקבים אחרי מה שקורה באמת: בשכונה, בעיר ובמדינה. אנחנו הכוח.">
 <meta property="og:title" content="B2ME · הכוח בידיים שלנו">
-<meta property="og:description" content="קול אחד אמיתי לכל אדם. מצביעים על מה שקורה באמת סביבנו: בשכונה, בעיר ובמדינה.">
-<meta property="og:image" content="/assets/icon-512.png">
+<meta property="og:description" content="כולם בשביל אחד, ואחד בשביל כולם. מצביעים יחד על מה שקורה בשכונה, בעיר ובמדינה. בואו להיות חלק.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="B2ME · אנחנו הכוח">
+<meta property="og:locale" content="he_IL">
+<meta property="og:url" content="{{BASE}}/">
+<meta property="og:image" content="{{BASE}}/assets/share-home-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ביטי, המדריכה של B2ME, מזמינה להצטרף: כולם בשביל אחד, ואחד בשביל כולם">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -152,9 +160,65 @@ section{padding:92px 0}
 .final p{font-size:20px;opacity:.9;max-width:40ch;margin:18px auto 30px}
 footer{padding:34px 0;color:var(--mut);font-size:15px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
-footer nav{display:flex;gap:18px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 18px}
 .rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.rv.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+/* ביטי recommends */
+.brec{display:flex;align-items:center;gap:14px;margin-top:30px;max-width:520px}
+.brec .av{flex:none;width:76px;height:76px;border-radius:50%;overflow:hidden;background:#f4ede3;box-shadow:0 0 0 4px rgba(255,200,87,.75)}
+.brec .av img{width:100%;height:100%;object-fit:cover}
+.biti-talking .brec .av{animation:btk 1s ease-in-out infinite}
+@keyframes btk{50%{box-shadow:0 0 0 10px rgba(255,200,87,.45)}}
+.brec .say{position:relative;background:#fff;color:#142321;border-radius:20px;padding:12px 18px;font-weight:600;font-size:17px;line-height:1.4}
+.brec .say::before{content:"";position:absolute;inset-inline-start:-6px;top:50%;width:16px;height:16px;margin-top:-8px;background:#fff;border-radius:3px;transform:rotate(45deg)}
+.brec button{display:inline-flex;align-items:center;gap:7px;min-height:40px;margin-top:8px;padding:0 16px;border:0;border-radius:99px;background:var(--deep);color:#fff;font:700 15px Assistant,Arial,sans-serif;cursor:pointer}
+.brec button[hidden]{display:none}
+/* from apart to together */
+.story .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.story h2{font-size:clamp(34px,5vw,56px)}
+.story h2 em{font-style:normal;color:var(--coral)}
+.story p{font-size:19px;color:var(--mut);margin:18px 0 0}.story p b{color:var(--ink)}
+.netbox{position:relative;border-radius:32px;overflow:hidden;background:linear-gradient(160deg,#11625b,#0a3532);aspect-ratio:1}
+.netbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.netbox span{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#fff;font-family:Rubik,sans-serif;font-weight:700;font-size:22px;transition:opacity .6s}
+.netbox .b{opacity:0;color:var(--sun)}.netbox.on .a{opacity:0}.netbox.on .b{opacity:1}
+@media(max-width:860px){.story .wrap{grid-template-columns:minmax(0,1fr);gap:32px}}
+/* slogans */
+.slog{background:radial-gradient(900px 500px at 90% 0,rgba(255,200,87,.2),transparent 60%),linear-gradient(165deg,#0e4f4a,#082f2c);color:#fff}
+.slog ul{list-style:none;margin:0;padding:0}
+.slog li{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px 40px;align-items:center;padding:26px 0;border-top:1px solid rgba(255,255,255,.14)}
+.slog li:first-child{border-top:0}
+.slog strong{font-family:Rubik,Assistant,sans-serif;font-weight:800;font-size:clamp(32px,5vw,60px);line-height:1.08;letter-spacing:-.02em;transition:color .5s}
+.slog li.lit strong{color:var(--sun)}
+.slog span{font-size:19px;color:#cfe3df}
+@media(max-width:860px){.slog li{grid-template-columns:minmax(0,1fr);padding:22px 0}}
+/* reasons */
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px}
+.why>div{display:flex;gap:18px;padding:22px 0;border-bottom:1px solid var(--line)}
+.why svg{flex:none;width:52px;height:52px;padding:12px;border-radius:50%;background:var(--mint);color:light-dark(#0e4f4a,#8fe0cc)}
+.why h3{font-size:22px;margin:2px 0 6px}.why p{margin:0;color:var(--mut)}
+@media(max-width:760px){.why{grid-template-columns:minmax(0,1fr)}}
+/* growing */
+.grow{background:var(--card);border-block:1px solid var(--line)}
+.grow .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.grow h2{font-size:clamp(34px,5vw,56px)}
+.grow p{font-size:19px;color:var(--mut);margin:18px 0 0}.grow p b{color:var(--ink)}
+.rings{position:relative;aspect-ratio:1;width:min(460px,100%);justify-self:center}
+.rings div{position:absolute;left:50%;bottom:0;border-radius:50%;transform:translateX(-50%) scale(.2);transform-origin:50% 100%;opacity:0;transition:transform 1s cubic-bezier(.2,.9,.3,1),opacity .6s;display:flex;justify-content:center;font-family:Rubik,sans-serif;font-weight:700;font-size:19px}
+.rings.in div{transform:translateX(-50%);opacity:1}
+.rings div:nth-child(1){width:100%;height:100%;background:#0e4f4a;color:#fff;padding-top:5.5%;transition-delay:1.2s}
+.rings div:nth-child(2){width:77%;height:77%;background:#1c7f75;color:#fff;padding-top:5.5%;transition-delay:.8s}
+.rings div:nth-child(3){width:54%;height:54%;background:#ffc857;color:#142321;padding-top:5.5%;transition-delay:.4s}
+.rings div:nth-child(4){width:31%;height:31%;background:#c93f1f;color:#fff;align-items:center}
+@media(max-width:860px){.grow .wrap{grid-template-columns:minmax(0,1fr);gap:36px}}
+/* install */
+.inst{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start;padding:34px;border-radius:30px;background:var(--mint)}
+.inst>img{width:92px;height:92px;border-radius:24px}
+.inst h2{font-size:clamp(28px,3.6vw,40px)}.inst p{margin:10px 0 18px;max-width:60ch}
+.inst ul{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:8px}
+@media(max-width:600px){.inst{grid-template-columns:minmax(0,1fr);padding:26px 22px}}
+@media(prefers-reduced-motion:reduce){.rings div{transition:none}.biti-talking .brec .av{animation:none}}
+.a11y-still .rings div{transition:none}.a11y-still .brec .av{animation:none!important}
 </style>
 <script src="/assets/i18n.js"></script>
 <script src="/assets/a11y.js" defer></script>
@@ -171,7 +235,8 @@ footer nav{display:flex;gap:18px}
     <h1>הכוח <em>בידיים שלנו.</em></h1>
     <p class="lead">B2ME מחזירה את ההחלטות לאנשים שחיים אותן. כל אחד מאיתנו מצביע על מה שקורה באמת סביבו: ברחוב, בעיר ובמדינה. קול אחד אמיתי לכל אדם, בלי מתווכים ובלי רעש.</p>
     <div class="cta"><a class="btn pri" href="/app?join=1" id="hero-cta">אני חלק מהכוח</a><a class="btn sec" href="/app">לצפות בנושאים</a></div>
-    <div class="tick" aria-label="אנחנו הכוח · אנחנו הריבון · כוחנו באחדותנו · הכוח בידיים שלנו · אנחנו הולכים לעשות שינוי לטובה"><div class="tk" id="tk"></div></div>
+    <div class="brec"><div class="av"><img src="/assets/biti-face.webp" alt="ביטי"></div><div class="say"><div>היי, אני ביטי. בואו להיות חלק, אני אלווה אתכם בכל צעד.</div><button type="button" id="brec" hidden>🔊 לשמוע אותי</button></div></div>
+    <div class="tick" aria-label="כולם בשביל אחד, ואחד בשביל כולם · אנחנו הכוח · אנחנו הריבון · כוחנו באחדותנו · הכוח בידיים שלנו · אנחנו הולכים לעשות שינוי לטובה"><div class="tk" id="tk"></div></div>
   </div>
   <div class="ph" aria-hidden="true"><div class="scr">
     <div class="t"><b>מה עומד על הפרק</b><span>מדינה</span></div>
@@ -197,6 +262,43 @@ footer nav{display:flex;gap:18px}
     <p><b>B2ME משנה את זה.</b> כאן בוחרים לא רק בבני אדם, אלא במה שקורה באמת סביבנו. כל הצעת חוק, כל החלטה וכל תקציב, במקום אחד ובשפה ברורה, עם קול אחד אמיתי לכל אדם.</p>
     <p><b>כוחנו באחדותנו.</b> כשאלפי תושבים מאומתים אומרים יחד מה הם רוצים, אי אפשר להתעלם מזה.</p>
   </div>
+</div></section>
+
+<section class="story" id="why-b2me"><div class="wrap">
+  <div class="rv"><h2>הרשת הבטיחה לחבר בינינו. <em>בפועל התרחקנו.</em></h2>
+    <p>האינטרנט נולד כדי לקרב בין אנשים. אבל בתוך כל הרשתות החברתיות מצאנו את עצמנו לבד, כל אחד מול המסך שלו.</p>
+    <p><b>B2ME נולדה כדי לחבר מחדש.</b> להחזיר את הקהילה, את השבט ואת השכנים שאכפת להם. מקום שבו רצון העם גלוי לכולם, וגדל יחד עם החברה.</p></div>
+  <div class="netbox" id="net" role="img" aria-label="נקודות מפוזרות שמתחברות לקהילה אחת"><canvas aria-hidden="true"></canvas><span class="a" aria-hidden="true">כל אחד לבד</span><span class="b" aria-hidden="true">כולנו ביחד</span></div>
+</div></section>
+
+<section class="slog"><div class="wrap"><ul id="slog">
+  <li><strong>כולם בשביל אחד, ואחד בשביל כולם</strong><span>בעיה של שכן אחד היא עניין של כל הרחוב.</span></li>
+  <li><strong>אנחנו הכוח</strong><span>כל אחד מאיתנו הוא הכוח של כולנו.</span></li>
+  <li><strong>אנחנו הריבון</strong><span>המדינה שייכת לאנשים שחיים בה, ורצון העם צריך להיות גלוי לכולם.</span></li>
+  <li><strong>כוחנו באחדותנו</strong><span>קול אחד קל לפספס. אלפי קולות יחד שומעים היטב.</span></li>
+  <li><strong>הכוח בידיים שלנו</strong><span>הוא נמצא בטלפון שכבר אצלכם ביד.</span></li>
+  <li><strong>אנחנו הולכים לעשות שינוי לטובה</strong><span>נושא אחרי נושא, עד שכל אחד מהם מטופל.</span></li>
+</ul></div></section>
+
+<section><div class="wrap">
+  <div class="sh rv"><h2>למה כדאי שכולנו נהיה שם</h2></div>
+  <div class="why">
+    <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><div><h3>רואים מה הציבור באמת רוצה</h3><p>תוצאות ההצבעות גלויות לכולם. מה שהצבעתם נשאר רק שלכם.</p></div></div>
+    <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><div><h3>משפיעים בכל יום, לא רק בבחירות</h3><p>חוק, תקציב או ספסל בגן. אומרים מה חושבים כשעוד אפשר לשנות.</p></div></div>
+    <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><div><h3>מחזירים את הקהילה</h3><p>לוח עזרה בין שכנים: מי צריך יד, ומי יכול לתת אותה.</p></div></div>
+    <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><div><h3>מבינים חוקים בלי להיות עורכי דין</h3><p>ביטי מסבירה כל נושא בשפה פשוטה, בלי לקחת צד.</p></div></div>
+    <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><h3>מגיעים בזמן</h3><p>צבע כתום אומר שההכרעה קרובה, וזה הרגע להשמיע קול.</p></div></div>
+    <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg><div><h3>מדברים בכבוד</h3><p>מתווכחים על הנושא, לא על האדם. תגובה פוגעת מדווחים, והיא נבדקת.</p></div></div>
+    <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h11l5 5v11H4zM8 13h8M8 17h5"/></svg><div><h3>לא עוצרים בהצבעה</h3><p>מהקולות נולד מכתב רשמי, ואחריו מעקב גלוי עד שהנושא מטופל.</p></div></div>
+    <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><div><h3>לא משלמים, וגם לא במידע</h3><p>לתושבים B2ME חינמית, והמידע שלכם לא למכירה.</p></div></div>
+  </div>
+</div></section>
+
+<section class="grow"><div class="wrap">
+  <div class="rv"><h2>כשאנחנו גדלים, הכול שלנו גדל</h2>
+    <p>כל אדם שמצטרף מחזק את הקול של כל האחרים. מתחילים ברחוב, ממשיכים לעיר ולכל ישראל, ומשם יוצאים לחבר את העולם כולו.</p>
+    <p><b>החלום שלנו: גן עדן עלי אדמות, והוא מתחיל כאן.</b> יש לנו את האנשים, את המשאבים ואת היכולת לדאוג לעצמנו. ככל שנתאחד מהר יותר, נוכל לטפל ביותר בעיות, אחת אחת ועד תום.</p></div>
+  <div class="rings rv" role="img" aria-label="הרחוב, העיר, ישראל, העולם"><div aria-hidden="true">העולם</div><div aria-hidden="true">ישראל</div><div aria-hidden="true">העיר</div><div aria-hidden="true">הרחוב</div></div>
 </div></section>
 
 <section id="levels"><div class="wrap">
@@ -250,6 +352,13 @@ footer nav{display:flex;gap:18px}
   <div class="biti rv"><div class="bvid"><video id="bvid" src="/assets/biti.mp4" poster="/assets/biti-poster.webp" autoplay muted loop playsinline preload="metadata" aria-label="ביטי, המדריכה של B2ME"></video><button type="button" class="bsnd" id="bsnd" aria-label="השמעת קול">🔇 להשמיע</button></div><div><span class="kick">הכירו את ביטי</span><h2>המדריכה האישית שלך ב-B2ME</h2><p>שואלים את ביטי כל דבר: מה אומר חוק מסוים בשפה פשוטה, איך פותחים נושא חדש, או מה קורה עם הקול שלך. היא עוזרת לנסח הצעות, ותמיד נשארת ניטרלית.</p><div class="bq"><span>מה המשמעות של החוק הזה?</span><span>עזרי לי לפתוח נושא</span><span>מה אומרים הצבעים?</span></div></div></div>
 </div></section>
 
+<section style="padding-top:0"><div class="wrap"><div class="inst rv"><img src="/assets/icon-192.png" alt=""><div>
+  <h2>B2ME על מסך הבית שלכם</h2>
+  <p>מתקינים ישר מהדפדפן, בלי חנות אפליקציות, ונכנסים בלחיצה אחת.</p>
+  <ul id="inst-how"><li><b>באייפון:</b> <span>פותחים את האפליקציה בספארי, לוחצים על שיתוף ואז על ״הוספה למסך הבית״.</span></li><li><b>באנדרואיד:</b> <span>פותחים את האפליקציה בכרום, לוחצים על שלוש הנקודות ואז על ״התקנה״.</span></li></ul>
+  <a class="btn dark" href="/app" id="inst-btn">לפתוח את האפליקציה</a>
+</div></div></div></section>
+
 <section class="faq" style="padding-top:0"><div class="wrap">
   <div class="sh rv"><span class="kick">שאלות נפוצות</span><h2>כל מה שרצית לדעת</h2></div>
   <details class="rv"><summary>האם ההצבעה ב-B2ME מחייבת את הכנסת או העירייה?</summary><p>לא באופן חוקי. אבל כשאלפי תושבים מאומתים אומרים יחד מה הם רוצים, זה נתון שקשה מאוד להתעלם ממנו. B2ME הופכת את הקול שלנו למכתבים רשמיים, לדוחות ולמעקב פומבי אחרי התשובות.</p></details>
@@ -270,7 +379,7 @@ footer nav{display:flex;gap:18px}
 
 <script>
 (function(){
-  const S = ['אנחנו הכוח','אנחנו הריבון','כוחנו באחדותנו','הכוח בידיים שלנו','אנחנו הולכים לעשות שינוי לטובה','קול אחד. עיר אחת. כוח אחד.','השינוי מתחיל בנו','כשאנחנו יחד, שומעים אותנו','לא מחכים לשינוי. עושים אותו'];
+  const S = ['כולם בשביל אחד, ואחד בשביל כולם','אנחנו הכוח','אנחנו הריבון','כוחנו באחדותנו','הכוח בידיים שלנו','אנחנו הולכים לעשות שינוי לטובה','קול אחד. עיר אחת. כוח אחד.','השינוי מתחיל בנו','כשאנחנו יחד, שומעים אותנו','לא מחכים לשינוי. עושים אותו'];
   const tk = document.getElementById('tk');
   tk.innerHTML = [...S, ...S].map(s => '<span>' + s + '</span>').join('');
   const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.12});
@@ -282,9 +391,48 @@ footer nav{display:flex;gap:18px}
     for(const k in c){ const [kind, color] = k.split(':'); if(kind === 'bill') bills += +c[k]; if(color === 'green' || color === 'orange') open += +c[k]; if(color === 'red') locked += +c[k]; }
     count(document.getElementById('s-bills'), bills); count(document.getElementById('s-open'), open); count(document.getElementById('s-locked'), locked); if(+s.votes >= 100) count(document.getElementById('s-votes'), +s.votes); else { const v = document.getElementById('s-votes'); v.textContent = '3'; v.nextElementSibling.textContent = 'רמות השפעה: שכונה, עיר ומדינה'; }
   }).catch(() => {});
+  // slogans: the one nearest the middle of the screen lights up
+  const lis = [...document.querySelectorAll('#slog li')];
+  const lit = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('lit', e.isIntersecting)), {rootMargin:'-42% 0px -42% 0px'});
+  lis.forEach(l => lit.observe(l));
+  // people drift alone, then join into one circle
+  (function(){
+    const box = document.getElementById('net'), cv = box.querySelector('canvas'), c = cv.getContext('2d');
+    const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-still');
+    let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    const COL = ['#ffc857','#7fd6c2','#ff8f6b','#7fd6c2'], N = [];
+    [[1,0],[7,.13],[13,.25],[19,.36]].forEach(([k, r]) => { for(let i = 0; i < k; i++){ const a = i / k * 6.2832 + r * 3; N.push({x:.5 + Math.cos(a) * r, y:.46 + Math.sin(a) * r, X:.07 + rnd() * .86, Y:.06 + rnd() * .76, p:rnd() * 6.3, c:COL[N.length % 4]}); } });
+    const E = []; N.forEach((n, i) => N.map((m, j) => [Math.hypot(m.x - n.x, m.y - n.y), j]).sort((a, b) => a[0] - b[0]).slice(1, 5).forEach(([, j]) => { if(i < j || !E.some(e => e[0] === j && e[1] === i)) E.push([i, j]); }));
+    let k = 0, goal = 0, last = 0, since = 0, run = false, W = 0;
+    function draw(t){
+      const w = box.clientWidth, d = Math.min(2, devicePixelRatio || 1);
+      if(w !== W){ W = w; cv.width = cv.height = w * d; }
+      c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, w);
+      const e = k * k * (3 - 2 * k), P = N.map(n => [(n.X + (n.x - n.X) * e + Math.sin(t / 1500 + n.p) * .012 * (1 - e * .7)) * w, (n.Y + (n.y - n.Y) * e + Math.cos(t / 1700 + n.p) * .012 * (1 - e * .7)) * w]);
+      c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,200,87,' + Math.max(0, (e - .55) / .45 * .55) + ')'; c.beginPath(); E.forEach(([a, b]) => { c.moveTo(P[a][0], P[a][1]); c.lineTo(P[b][0], P[b][1]); }); c.stroke();
+      const r = w * .024;
+      N.forEach((n, i) => { const [x, y] = P[i]; c.globalAlpha = .5 + e * .5; c.fillStyle = '#0c423e'; c.strokeStyle = c.fillStyle; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = n.c; c.stroke(); c.fillStyle = n.c; c.beginPath(); c.arc(x, y - r * .28, r * .28, 0, 7); c.fill(); c.beginPath(); c.arc(x, y + r * .55, r * .5, Math.PI, 0); c.fill(); });
+      c.globalAlpha = 1;
+    }
+    function frame(t){
+      if(!run) return;
+      if(calm()){ k = 1; box.classList.add('on'); draw(0); run = false; return; }
+      const dt = Math.min(50, t - last); last = t; since += dt;
+      if(!goal && since > 1600){ goal = 1; since = 0; } else if(goal && since > 8000){ goal = 0; since = 0; }
+      k = Math.max(0, Math.min(1, k + (goal ? 1 : -1) * dt / 1900)); box.classList.toggle('on', k > .6);
+      draw(t); requestAnimationFrame(frame);
+    }
+    new IntersectionObserver(es => { const v = es[0].isIntersecting; if(v && !run){ run = true; last = performance.now(); requestAnimationFrame(frame); } else if(!v) run = false; }, {threshold:.25}).observe(box);
+    addEventListener('resize', () => { if(!run) draw(0); });
+  })();
+  // Android and desktop Chrome can install with one tap
+  let ask = null; const ib = document.getElementById('inst-btn');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; ib.textContent = 'להתקין עכשיו'; document.getElementById('inst-how').hidden = true; });
+  ib.addEventListener('click', e => { if(!ask) return; e.preventDefault(); const a = ask; ask = null; ib.textContent = 'לפתוח את האפליקציה'; a.prompt(); });
   const bv = document.getElementById('bvid'), bs = document.getElementById('bsnd');
-  let bvOk = false; BitiVoice.ready().then(ok => { bvOk = ok; });
-  BitiVoice.onChange(on => { bs.textContent = on ? '🔊 להשתיק' : '🔇 להשמיע'; });
+  let bvOk = false; const br = document.getElementById('brec'); BitiVoice.ready().then(ok => { bvOk = ok; br.hidden = !ok; });
+  br.addEventListener('click', async () => { if(BitiVoice.playing()) return BitiVoice.stop(); if(!await BitiVoice.play('promo')) BitiVoice.play('intro'); });
+  BitiVoice.onChange(on => { bs.textContent = on ? '🔊 להשתיק' : '🔇 להשמיע'; br.textContent = on ? '⏸ לעצור' : '🔊 לשמוע אותי'; });
   bs.addEventListener('click', () => {
     if(bvOk){ bv.muted = true; if(BitiVoice.playing()) BitiVoice.stop(); else { bv.currentTime = 0; bv.play().catch(() => {}); BitiVoice.play('intro'); } return; }
     bv.muted = !bv.muted; if(!bv.muted){ bv.currentTime = 0; bv.play().catch(() => {}); } bs.textContent = bv.muted ? '🔇 להשמיע' : '🔊 להשתיק';
