@@ -71,7 +71,7 @@ const STAGES = ['הצבעה','מכתב נשלח','תשובת הרשות','בבי
 const PROD = {b2g:'רשות',business:'עסק',survey:'סקר',campaign:'Campaign',data:'דוחות מגמות',verify_api:'Verify API',verify_wl:'Verify white-label',pro:'Pro'};
 const LEAD_ST = {new:'חדש',contacted:'נוצר קשר',pilot:'בפיילוט',won:'נסגר',lost:'לא רלוונטי'};
 const FUNNEL = [['welcome','פתיחה'],['consent','הסכמה'],['name','שם'],['household','משק בית'],['phone','טלפון'],['otp','קוד SMS'],['location','מיקום'],['doc','מסמך'],['interests','תחומים'],['done','נכנס לשכונה']];
-const SECTIONS = [['overview','סקירה'],['funnel','משפך הרשמה'],['residents','תושבים'],['issues','נושאים ותצוגת רשות'],['activity','פעילות'],['leads','לידים ומכירות'],['subs','מנויים והכנסות'],['business','עסקים'],['surveys','סקרים מאומתים'],['verify','B2ME Verify'],['reports','דוחות מגמות'],['settings','הגדרות והגנות'],['privacy','יומן פרטיות']];
+const SECTIONS = [['overview','סקירה'],['funnel','משפך הרשמה'],['residents','תושבים'],['issues','נושאים ותצוגת רשות'],['civic','מדינה ועיר'],['comments','דיונים ודיווחים'],['sync','סנכרון ורדאר'],['activity','פעילות'],['leads','לידים ומכירות'],['subs','מנויים והכנסות'],['business','עסקים'],['surveys','סקרים מאומתים'],['verify','B2ME Verify'],['reports','דוחות מגמות'],['settings','הגדרות והגנות'],['privacy','יומן פרטיות']];
 let S = {sec: (location.hash || '#overview').slice(1), state:null, ov:null};
 const tbl = (cols, rows, empty = 'אין עדיין נתונים') => rows.length ? `<div class="tw"><table class="stack"><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td data-l="${c[0]}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="empty">${empty}</p>`;
 const kpi = (n, l) => `<div class="card"><span class="num">${n}</span><small>${l}</small></div>`;
@@ -172,6 +172,43 @@ V.reports = async () => {
   const d = await get(A('/reports/hoods'));
   return `<h1>דוחות מגמות</h1><p class="sub">זה מה שמנוי דוחות מקבל: הצבעות נספרות לפי שכונה ותחום. תא עם פחות מ-${d.k} משתתפים מוסתר.</p><div class="box">${tbl([['שכונה', r => esc(r.hood)],['תחום', r => esc(r.category||'')],['משתתפים', r => r.hidden ? `<span class="muted">מוסתר (פחות מ-${d.k})</span>` : fmt(r.voters)],['% בעד', r => r.hidden ? '–' : r.yes_pct + '%']], d.rows)}</div>`;
 };
+const CLR = {green:'🟢 פתוח',orange:'🟠 לפני הכרעה',red:'🔴 נעול',gray:'⚪ נעצר'};
+const KIND = {bill:'חוק',gov:'החלטת ממשלה',budget:'תקציב',city:'נושא עירוני'};
+V.civic = async () => {
+  const view = S.cview || 'drafts', kind = S.ckind || '';
+  const rows = await get(A(`/civic?view=${view}&kind=${kind}&q=${encodeURIComponent(S.cq||'')}`));
+  return `<h1>מדינה ועיר</h1><p class="sub">חוקים מתעדכנים אוטומטית מהכנסת. החלטות ממשלה, תקציבים ונושאי עיר מגיעים מהרדאר כטיוטות, ועולים לאפליקציה רק אחרי שאתה מאשר.</p>
+  <div class="tools"><select class="field sm" id="cv">${opt({drafts:'טיוטות לאישור',open:'פתוחים באפליקציה',all:'הכל'}, view)}</select><select class="field sm" id="ck">${opt({'':'כל הסוגים',bill:'חוקים',gov:'החלטות ממשלה',budget:'תקציבים',city:'נושאי עיר'}, kind)}</select><input class="field sm" id="cq" placeholder="חיפוש בכותרת" value="${esc(S.cq||'')}"><button type="button" class="btn alt" data-a="cfilter">סינון</button><button type="button" class="btn" data-a="cnew">נושא חדש</button></div>
+  ${rows.length ? rows.map(r => `<div class="box civ-a"><div class="meta"><span class="pill">${KIND[r.kind]}</span><span>${CLR[r.color]}</span>${r.published ? '<span class="pill">באוויר</span>' : '<span class="pill st">טיוטה</span>'}<span>· ${esc(r.source === 'knesset' ? 'הכנסת' : r.source === 'radar' ? 'רדאר' : 'הוזן ידנית')}${r.city ? ' · ' + esc(r.city) : ''} · ${date(r.source_updated_at || r.created_at)} · ${fmt(r.votes)} קולות · ${fmt(r.comments)} תגובות</span></div>
+    <h2 style="margin:8px 0 4px;font-size:18px">${esc(r.title)}</h2>${r.summary ? `<p class="hint">${esc(r.summary)}</p>` : ''}${r.outcome ? `<p class="hint"><b>מה עבר:</b> ${esc(r.outcome)}</p>` : ''}${r.amount_ils ? `<p class="hint"><b>סכום:</b> ${money(r.amount_ils)}</p>` : ''}
+    ${(r.sources||[]).length ? `<p class="hint">מקורות: ${r.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join(' · ')}</p>` : r.source_url ? `<p class="hint"><a href="${esc(r.source_url)}" target="_blank" rel="noopener">מקור</a></p>` : ''}
+    ${r.reopened_note ? `<p class="hint"><b>נפתח מחדש:</b> ${esc(r.reopened_note)}</p>` : ''}
+    <div class="acts">${!r.published ? `<button type="button" class="btn" data-a="cpub" data-v="${r.id}" data-p="1">אישור ופרסום</button>` : r.source !== 'knesset' ? `<button type="button" class="btn alt" data-a="cpub" data-v="${r.id}" data-p="0">הורדה מהאוויר</button>` : ''}<button type="button" class="btn alt" data-a="cedit" data-v="${r.id}">עריכה</button>${r.color === 'red' && !r.reopened_note ? `<button type="button" class="btn alt" data-a="creopen" data-v="${r.id}">פתיחה מחדש לדיון</button>` : ''}${r.reopened_note ? `<button type="button" class="btn alt" data-a="crelock" data-v="${r.id}">נעילה מחדש</button>` : ''}${r.source !== 'knesset' ? `<button type="button" class="btn alt" data-a="cdel" data-v="${r.id}" style="color:var(--coral)">מחיקה</button>` : ''}</div></div>`).join('') : `<p class="empty">${view === 'drafts' ? 'אין טיוטות שממתינות. הרדאר רץ כל לילה, ואפשר גם להריץ אותו ידנית במסך "סנכרון ורדאר".' : 'אין נושאים בסינון הזה'}</p>`}`;
+};
+function civicForm(r){
+  r = r || {kind:'city', color:'green', city:'ירושלים'};
+  return `<h2 style="font-size:22px;margin-bottom:12px">${r.id ? 'עריכת נושא' : 'נושא חדש'}</h2><div class="formg">
+  <label class="lb" for="f-kind">סוג</label><select class="field sm" id="f-kind" ${r.id ? 'disabled' : ''}>${opt({city:'נושא עירוני',gov:'החלטת ממשלה',budget:'תקציב',bill:'חוק'}, r.kind)}</select>
+  <label class="lb" for="f-title">כותרת</label><input class="field sm" id="f-title" maxlength="160" value="${esc(r.title||'')}">
+  <label class="lb" for="f-sum">תקציר ניטרלי</label><textarea class="field" id="f-sum" maxlength="1200">${esc(r.summary||'')}</textarea>
+  <div class="row"><div><label class="lb" for="f-color">צבע</label><select class="field sm" id="f-color">${opt(CLR, r.color)}</select></div><div><label class="lb" for="f-status">סטטוס קצר</label><input class="field sm" id="f-status" maxlength="80" value="${esc(r.status_label||'')}"></div></div>
+  <label class="lb" for="f-out">מה הוחלט / מה עבר (מוצג כשהנושא אדום)</label><textarea class="field" id="f-out" maxlength="1200">${esc(r.outcome||'')}</textarea>
+  <div class="row"><div><label class="lb" for="f-city">עיר (ריק = ארצי)</label><input class="field sm" id="f-city" value="${esc(r.city||'')}"></div><div><label class="lb" for="f-cat">תחום</label><input class="field sm" id="f-cat" value="${esc(r.category||'')}"></div></div>
+  <div class="row"><div><label class="lb" for="f-amt">סכום בש"ח (תקציבים)</label><input class="field sm" id="f-amt" type="number" min="0" value="${r.amount_ils||''}"></div><div><label class="lb" for="f-url">קישור למקור (https)</label><input class="field sm" id="f-url" dir="ltr" value="${esc(r.source_url||'')}"></div></div>
+  <div class="acts"><button type="button" class="btn" id="f-save">שמירה</button><button type="button" class="btn alt" id="f-cancel">ביטול</button></div></div>`;
+}
+V.comments = async () => {
+  const rows = await get(A('/comments'));
+  return `<h1>דיונים ודיווחים</h1><p class="sub">תגובות שדווחו מופיעות ראשונות. תגובה שדווחה 3 פעמים מוסתרת אוטומטית עד שתחליט. בתגובות נשמרים רק שם פרטי ועיר.</p>
+  <div class="box">${tbl([['זמן', r => date(r.created_at)],['נושא', r => esc((r.topic||'').slice(0,60))],['כותב', r => esc(r.first_name) + ' · ' + esc(r.city)],['תגובה', r => esc(r.body)],['דיווחים', r => r.reports ? `<b style="color:var(--coral)">${r.reports}</b>` : '0'],['מצב', r => r.hidden ? `מוסתרת${r.hidden_reason ? ' · ' + esc(r.hidden_reason) : ''}` : 'מוצגת'],['', r => `<button type="button" class="btn alt" data-a="chide" data-v="${r.id}" data-h="${r.hidden ? 0 : 1}">${r.hidden ? 'החזרה' : 'הסתרה'}</button>`]], rows, 'עוד אין תגובות')}</div>`;
+};
+V.sync = async () => {
+  const d = await get(A('/sync'));
+  return `<h1>סנכרון ורדאר</h1><p class="sub">כל לילה השרת מושך את כל הצעות החוק מהמאגר הרשמי של הכנסת, ומריץ רדאר שמחפש נושאים בוערים בעיר, החלטות ממשלה ותקציבים.</p>
+  <div class="grid2"><div class="box"><h2>הפעלה ידנית</h2><div class="acts"><button type="button" class="btn" data-a="synck">סנכרון מהכנסת עכשיו</button><button type="button" class="btn alt" data-a="syncr" ${d.ai_key ? '' : 'disabled'}>הרצת רדאר עכשיו</button></div>${d.ai_key ? '' : '<p class="hint">הרדאר וביטי צריכים מפתח ANTHROPIC_API_KEY בשרת. בלי מפתח, ביטי עונה רק על השאלות המוכנות והרדאר לא רץ.</p>'}</div>
+  <div class="box"><h2>תזמון לילי (Cloud Scheduler)</h2><p class="hint">יוצרים משימה ב-Cloud Scheduler: כל לילה ב-03:00 (Asia/Jerusalem), שיטה POST, לכתובת הזו, עם כותרת X-Cron-Token. את הקוד לא משתפים.</p><label class="lb">כתובת</label><input class="field sm mono" readonly dir="ltr" value="${esc(d.cron_url)}"><label class="lb" style="margin-top:8px">X-Cron-Token</label><div class="row2"><input class="field sm mono" readonly dir="ltr" id="ctok" type="password" value="${esc(d.cron_token)}"><button type="button" class="btn alt" data-a="ctokshow">הצג</button></div></div></div>
+  <div class="box"><h2>ריצות אחרונות</h2>${tbl([['התחלה', r => date(r.started_at)],['משימה', r => r.job === 'knesset' ? 'הכנסת' : 'רדאר'],['תוצאה', r => r.finished_at ? (r.ok ? '✓ הצליח' : '✖ נכשל') : 'רץ…'],['פירוט', r => r.ok ? esc(Object.entries(r.stats||{}).map(([k,v]) => k + ': ' + (typeof v === 'object' ? JSON.stringify(v) : v)).join(' · ')) : esc(r.error||'')]], d.runs, 'עוד לא היו ריצות')}</div>`;
+};
 V.settings = async () => {
   const rows = await get(A('/settings')); const s = Object.fromEntries(rows.map(r => [r.key, r.value]));
   const M = {crowdfunding:'גיוס המונים',aid:'עזרה הדדית',surveys:'סקרים מאומתים',campaign:'Campaign',data_reports:'דוחות מגמות',business:'עסקים',verify:'Verify API'};
@@ -192,7 +229,7 @@ V.privacy = async () => {
 /* ---------- frame ---------- */
 async function show(){
   if(!V[S.sec]) S.sec = 'overview';
-  const side = `<nav class="side"><b>B2ME</b>${SECTIONS.map(([k,l]) => `<button type="button" class="${S.sec===k?'on':''}" data-a="sec" data-v="${k}"><span>${l}</span>${k==='leads' && S.ov && S.ov.leads_new ? `<span class="cnt">${S.ov.leads_new}</span>` : ''}${k==='residents' && S.ov && S.ov.docs_waiting ? `<span class="cnt">${S.ov.docs_waiting}</span>` : ''}</button>`).join('')}<span class="sp"></span><button type="button" data-a="out"><span>יציאה (${esc(S.state.email)})</span></button></nav>`;
+  const side = `<nav class="side"><b>B2ME</b>${SECTIONS.map(([k,l]) => `<button type="button" class="${S.sec===k?'on':''}" data-a="sec" data-v="${k}"><span>${l}</span>${k==='leads' && S.ov && S.ov.leads_new ? `<span class="cnt">${S.ov.leads_new}</span>` : ''}${k==='residents' && S.ov && S.ov.docs_waiting ? `<span class="cnt">${S.ov.docs_waiting}</span>` : ''}${k==='civic' && S.ov && S.ov.civic_drafts ? `<span class="cnt">${S.ov.civic_drafts}</span>` : ''}${k==='comments' && S.ov && S.ov.comments_reported ? `<span class="cnt">${S.ov.comments_reported}</span>` : ''}</button>`).join('')}<span class="sp"></span><button type="button" data-a="out"><span>יציאה (${esc(S.state.email)})</span></button></nav>`;
   if(!root.querySelector('.shell')) root.innerHTML = `<div class="shell">${side}<main class="main" id="main"><div class="spin"></div></main></div>`;
   else root.querySelector('.side').outerHTML = side;
   const onBtn = root.querySelector('.side button.on'); if(onBtn && innerWidth <= 760){ const nav = onBtn.parentElement; nav.scrollLeft = onBtn.offsetLeft - (nav.clientWidth - onBtn.offsetWidth) / 2; }
@@ -215,6 +252,24 @@ async function act(a, t){
     case 'sec': S.sec = v; location.hash = v; return show();
     case 'out': await post(A('/logout')); S.state = null; return boot();
     case 'rsearch': S.q = val('rq'); return show();
+    case 'cfilter': S.cview = val('cv'); S.ckind = val('ck'); S.cq = val('cq'); return show();
+    case 'cpub': await patch(A('/civic/' + v), {published: t.dataset.p === '1'}); toast(t.dataset.p === '1' ? 'פורסם באפליקציה' : 'הורד מהאוויר'); return show();
+    case 'cdel': if(!confirm('למחוק את הנושא? גם ההצבעות והתגובות עליו יימחקו.')) return; await del(A('/civic/' + v)); toast('נמחק'); return show();
+    case 'creopen': { const note = prompt('למה הנושא נפתח מחדש? (למשל: הממשלה הניחה הצעה לתיקון החוק)'); if(!note) return; await patch(A('/civic/' + v), {reopened_note: note}); toast('הנושא חזר לירוק'); return show(); }
+    case 'crelock': await patch(A('/civic/' + v), {reopened_note: ''}); toast('הנושא ננעל שוב'); return show();
+    case 'cnew': case 'cedit': {
+      let r = null; if(a === 'cedit'){ const rows = await get(A(`/civic?view=${S.cview||'drafts'}&kind=${S.ckind||''}&q=${encodeURIComponent(S.cq||'')}`)); r = rows.find(x => x.id === +v); }
+      dlg.innerHTML = `<div style="padding:20px;max-width:560px">${civicForm(r)}</div>`; dlg.showModal();
+      document.getElementById('f-cancel').onclick = () => dlg.close();
+      document.getElementById('f-save').onclick = async () => {
+        const body = {title:val('f-title'), summary:val('f-sum'), color:val('f-color'), status_label:val('f-status'), outcome:val('f-out'), city:val('f-city'), category:val('f-cat'), source_url:val('f-url')};
+        const amt = val('f-amt'); if(amt) body.amount_ils = +amt;
+        try { if(r) await patch(A('/civic/' + r.id), body); else { body.kind = val('f-kind'); await post(A('/civic'), body); } dlg.close(); toast('נשמר'); show(); } catch(e){ toast(e.message); }
+      }; return; }
+    case 'chide': await post(A(`/comments/${v}/hide`), {hidden: t.dataset.h === '1'}); toast(t.dataset.h === '1' ? 'התגובה הוסתרה' : 'התגובה הוחזרה'); return show();
+    case 'synck': { t.disabled = true; t.innerHTML = '<span class="spin"></span> מסנכרן…'; const r = await post(A('/sync/knesset')); toast(`הסנכרון הסתיים: ${fmt(r.total||0)} פריטים`); return show(); }
+    case 'syncr': { t.disabled = true; t.innerHTML = '<span class="spin"></span> הרדאר מחפש…'; const r = await post(A('/sync/radar')); toast(r.skipped ? 'הרדאר לא רץ: ' + r.skipped : `נמצאו ${fmt(r.new_drafts||0)} טיוטות חדשות`); return show(); }
+    case 'ctokshow': { const f = document.getElementById('ctok'); f.type = f.type === 'password' ? 'text' : 'password'; return; }
     case 'phone': { const r = await post(A(`/residents/${v}/phone`)); document.getElementById('ph-' + v).textContent = r.phone || '—'; t.remove(); return; }
     case 'doc': if(!confirm(t.dataset.ok === '1' ? 'לאשר את המסמך? הקובץ יימחק מהשרת אחרי האישור.' : 'לדחות את המסמך? הקובץ יימחק מהשרת.')) return; await post(A(`/residents/${v}/doc`), {approve: t.dataset.ok === '1'}); toast(t.dataset.ok === '1' ? 'אושר. הקובץ נמחק' : 'נדחה. הקובץ נמחק'); return show();
     case 'rdel': if(!confirmBox('למחוק את כל המידע של התושב? הפעולה סופית.', async () => { await post(A(`/residents/${v}/delete`)); toast('נמחק'); show(); })) return; return;
@@ -241,6 +296,7 @@ function confirmBox(msg, fn){ dlg.innerHTML = `<div style="padding:20px"><p styl
 function priceBox(def, fn){ dlg.innerHTML = `<div style="padding:20px"><label class="lb" for="pb">מחיר חודשי (₪)</label><input class="field sm" id="pb" type="number" value="${def}"><div class="acts"><button type="button" class="btn" id="dy">סגירה למנוי</button><button type="button" class="btn alt" id="dn">ביטול</button></div></div>`; dlg.showModal(); document.getElementById('dn').onclick = () => dlg.close(); document.getElementById('dy').onclick = async () => { const p = +document.getElementById('pb').value; dlg.close(); try { await fn(p); } catch(e){ toast(e.message); } }; }
 root.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if(!t || t.tagName === 'SELECT') return; act(t.dataset.a, t); });
 root.addEventListener('change', async e => {
+  if(e.target.id === 'cv' || e.target.id === 'ck'){ S.cview = val('cv'); S.ckind = val('ck'); S.cq = val('cq'); return show(); }
   const t = e.target, a = t.dataset.a, v = t.dataset.v; if(!a) return;
   try {
     if(a === 'stage') await patch(A(`/issues/${v}`), {stage: +t.value});

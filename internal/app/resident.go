@@ -162,7 +162,7 @@ func (a *App) apiMe(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil || res == nil {
 		return map[string]any{"resident": nil}, err
 	}
-	me, err := a.rowJSON(r.Context(), `select id, name, household, phone_last4, phone_verified_at is not null as phone_ok, phone_method, hood, street,
+	me, err := a.rowJSON(r.Context(), `select id, name, last_name, city, household, phone_last4, phone_verified_at is not null as phone_ok, phone_method, hood, street,
 		loc_method, loc_checks, doc_status, level, interests, onboarded, consent_version, consent_at, marketing_consent, credits, created_at,
 		(select count(*) from votes v where v.resident_id = r.id) as votes,
 		(select count(*) from letters l where l.resident_id = r.id) as letters,
@@ -210,6 +210,7 @@ func (a *App) apiUpdateMe(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	var in struct {
 		Name      *string   `json:"name"`
+		LastName  *string   `json:"last_name"`
 		Household *string   `json:"household"`
 		Interests *[]string `json:"interests"`
 		Onboarded *bool     `json:"onboarded"`
@@ -224,6 +225,15 @@ func (a *App) apiUpdateMe(w http.ResponseWriter, r *http.Request) (any, error) {
 			return nil, errf(400, "שם בין 2 ל-40 תווים")
 		}
 		if _, err := a.DB.ExecContext(ctx, "update residents set name=$2, updated_at=now() where id=$1", res.ID, n); err != nil {
+			return nil, err
+		}
+	}
+	if in.LastName != nil {
+		n := strings.TrimSpace(*in.LastName)
+		if len([]rune(n)) < 2 || len([]rune(n)) > 40 {
+			return nil, errf(400, "שם משפחה בין 2 ל-40 תווים")
+		}
+		if _, err := a.DB.ExecContext(ctx, "update residents set last_name=$2, updated_at=now() where id=$1", res.ID, n); err != nil {
 			return nil, err
 		}
 	}
@@ -656,10 +666,11 @@ func (a *App) apiAid(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return a.queryJSON(r.Context(), `select p.id, p.kind, p.skill, p.body, p.author_name, p.hood, p.created_at, p.resident_id::text = $1 as mine,
+	return a.queryJSON(r.Context(), `select p.id, p.kind, p.skill, p.body, p.author_name, coalesce(rr.city, 'ירושלים') as city, p.created_at, p.resident_id::text = $1 as mine,
 		exists(select 1 from aid_replies x where x.post_id=p.id and x.resident_id::text=$1) as replied,
 		case when p.resident_id::text = $1 then (select coalesce(json_agg(json_build_object('message', x.message, 'at', x.created_at)), '[]') from aid_replies x where x.post_id=p.id) end as replies
-		from aid_posts p where not p.hidden and (p.hood = $2 or $2 = '') order by p.created_at desc limit 100`, res.ID, res.Hood)
+		from aid_posts p left join residents rr on rr.id = p.resident_id
+		where not p.hidden and coalesce(rr.city, 'ירושלים') = (select city from residents where id::text = $1) order by p.created_at desc limit 100`, res.ID)
 }
 
 func (a *App) apiNewAid(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -822,7 +833,7 @@ func (a *App) apiExport(w http.ResponseWriter, r *http.Request) (any, error) {
 	ctx := r.Context()
 	out := map[string]json.RawMessage{}
 	parts := map[string]string{
-		"profile":   "select id, created_at, name, household, phone_last4, hood, street, loc_method, loc_checks, doc_status, level, interests, consent_version, consent_at, marketing_consent, credits from residents where id=$1",
+		"profile":   "select id, created_at, name, last_name, city, household, phone_last4, hood, street, loc_method, loc_checks, doc_status, level, interests, consent_version, consent_at, marketing_consent, credits from residents where id=$1",
 		"votes":     "select v.created_at, i.title, v.value, v.counted from votes v join issues i on i.id=v.issue_id where v.resident_id=$1",
 		"letters":   "select created_at, body, status from letters where resident_id=$1",
 		"pledges":   "select created_at, issue_id, amount from donations where resident_id=$1",

@@ -64,6 +64,8 @@ func (a *App) Handler() http.Handler {
 	a.residentRoutes(mux)
 	a.verifyRoutes(mux)
 	a.adminRoutes(mux)
+	a.civicRoutes(mux)
+	a.bitiRoutes(mux)
 	a.pageRoutes(mux)
 	return a.middleware(mux)
 }
@@ -83,7 +85,7 @@ func (a *App) middleware(next http.Handler) http.Handler {
 			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}
 		// CSRF: every state-changing call from our pages carries this header; other sites cannot add it.
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && !strings.HasPrefix(r.URL.Path, "/api/v1/") {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !strings.HasPrefix(r.URL.Path, "/api/v1/") && !strings.HasPrefix(r.URL.Path, "/internal/cron/") {
 			if r.Header.Get("X-B2ME") != "1" {
 				fail(w, http.StatusForbidden, "בקשה חסרה כותרת אבטחה")
 				return

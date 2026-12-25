@@ -18,7 +18,8 @@ func (a *App) pageRoutes(m *http.ServeMux) {
 			_, _ = w.Write(b)
 		}
 	}
-	m.HandleFunc("GET /{$}", page("index.html"))
+	m.HandleFunc("GET /{$}", page("home.html"))
+	m.HandleFunc("GET /app", page("index.html"))
 	m.HandleFunc("GET /v/{id}", page("index.html"))
 	m.HandleFunc("GET /orgs", page("orgs.html"))
 	m.HandleFunc("GET /admin", page("admin.html"))

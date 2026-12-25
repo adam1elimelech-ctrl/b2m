@@ -186,6 +186,8 @@ func (a *App) admOverview(w http.ResponseWriter, r *http.Request) (any, error) {
 	  (select count(*) from residents where deleted_at is null and level=3) as lvl3,
 	  (select count(*) from residents where deleted_at is null and created_at > now() - interval '1 day') as new_today,
 	  (select count(*) from residents where doc_status='claimed' and deleted_at is null) as docs_waiting,
+	  (select count(*) from civic_items where not published) as civic_drafts,
+	  (select count(*) from comments where reports > 0 and not hidden) as comments_reported,
 	  (select count(*) from votes where counted) as votes_counted,
 	  (select count(*) from votes where not counted) as votes_signals,
 	  (select count(*) from issues) as issues,
@@ -215,11 +217,11 @@ func (a *App) admFunnel(w http.ResponseWriter, r *http.Request) (any, error) {
 
 func (a *App) admResidents(w http.ResponseWriter, r *http.Request) (any, error) {
 	q := "%" + strings.TrimSpace(r.URL.Query().Get("q")) + "%"
-	return a.queryJSON(r.Context(), `select id, created_at, name, household, phone_last4, phone_method, phone_verified_at is not null as phone_ok, hood, street,
+	return a.queryJSON(r.Context(), `select id, created_at, name, last_name, city, household, phone_last4, phone_method, phone_verified_at is not null as phone_ok, hood, street,
 		loc_method, loc_checks, doc_status, level, interests, onboarded, consent_version, consent_at, marketing_consent, credits, is_test, deleted_at,
 		(select count(*) from votes v where v.resident_id=r.id) as votes,
 		(select json_build_object('mime', d.mime, 'bytes', d.size_bytes, 'at', d.created_at) from resident_docs d where d.resident_id=r.id) as doc
-		from residents r where (coalesce(name,'') ilike $1 or coalesce(hood,'') ilike $1 or coalesce(phone_last4,'') ilike $1)
+		from residents r where (coalesce(name,'') ilike $1 or coalesce(last_name,'') ilike $1 or coalesce(hood,'') ilike $1 or coalesce(phone_last4,'') ilike $1)
 		order by created_at desc limit 500`, q)
 }
 
@@ -722,7 +724,7 @@ func (a *App) admPutSetting(w http.ResponseWriter, r *http.Request) (any, error)
 	if err := readJSON(r, &raw); err != nil {
 		return nil, err
 	}
-	allowed := map[string]bool{"modules": true, "election_mode": true, "k_threshold": true, "ai": true, "quotas": true, "consent_version": true, "prices": true}
+	allowed := map[string]bool{"modules": true, "election_mode": true, "k_threshold": true, "ai": true, "quotas": true, "consent_version": true, "prices": true, "biti": true, "radar": true}
 	if !allowed[key] {
 		return nil, errf(400, "הגדרה לא מוכרת")
 	}
@@ -756,7 +758,7 @@ func (a *App) adminCSV(w http.ResponseWriter, r *http.Request) {
 	var q string
 	switch r.PathValue("what") {
 	case "residents":
-		q = `select created_at as "נרשם", coalesce(name,'') as "שם", coalesce(household,'') as "משק בית", coalesce(phone_last4,'') as "טלפון 4 ספרות", coalesce(hood,'') as "שכונה", coalesce(loc_method,'') as "שיטת מיקום", level as "רמת אימות", doc_status as "מסמך", array_to_string(interests, ' / ') as "תחומים", coalesce(consent_version,'') as "גרסת הסכמה", marketing_consent as "הסכמה לדיוור", deleted_at is not null as "נמחק" from residents order by created_at`
+		q = `select created_at as "נרשם", coalesce(name,'') as "שם פרטי", coalesce(last_name,'') as "שם משפחה", city as "עיר", coalesce(household,'') as "משק בית", coalesce(phone_last4,'') as "טלפון 4 ספרות", coalesce(hood,'') as "שכונה", coalesce(loc_method,'') as "שיטת מיקום", level as "רמת אימות", doc_status as "מסמך", array_to_string(interests, ' / ') as "תחומים", coalesce(consent_version,'') as "גרסת הסכמה", marketing_consent as "הסכמה לדיוור", deleted_at is not null as "נמחק" from residents order by created_at`
 	case "leads":
 		q = `select created_at as "תאריך", product as "מוצר", coalesce(org_name,'') as "ארגון", coalesce(contact_name,'') as "איש קשר", coalesce(email,'') as "מייל", coalesce(phone,'') as "טלפון", coalesce(price_quote,0) as "הצעת מחיר", status as "סטטוס", details::text as "פרטים" from leads order by created_at`
 	default:
