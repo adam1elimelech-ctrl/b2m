@@ -149,6 +149,8 @@ func (l *limiter) allow(ip, path string) bool {
 		rate, burst = 0.05, 6
 	} else if path == "/api/leads" {
 		rate, burst = 0.02, 5
+	} else if strings.HasPrefix(path, "/assets/") {
+		rate, burst = 40, 400 // lists show a photo per card, and many phones share one address
 	}
 	key := ip + "|" + classOf(path)
 	l.mu.Lock()
@@ -179,6 +181,8 @@ func classOf(p string) string {
 		return "login"
 	case p == "/api/leads":
 		return "leads"
+	case strings.HasPrefix(p, "/assets/"):
+		return "assets"
 	}
 	return "gen"
 }
