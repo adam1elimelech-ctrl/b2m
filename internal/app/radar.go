@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -86,6 +87,10 @@ func (a *App) RunRadar(ctx context.Context) (map[string]any, error) {
 		added := 0
 		for _, city := range s.Cities {
 			items, err := a.radarAsk(ctx, city, s.MaxItems)
+			if errors.Is(err, errAIBudget) {
+				stats["budget"] = "הגבלת התקציב היומי או החודשי של ה-AI הושגה"
+				break
+			}
 			if err != nil {
 				return err
 			}
@@ -109,20 +114,23 @@ func (a *App) RunRadar(ctx context.Context) (map[string]any, error) {
 
 func (a *App) radarAsk(ctx context.Context, city string, max int) ([]radarItem, error) {
 	today := time.Now().In(israel()).Format("02.01.2006")
-	return a.askJSON(ctx, fmt.Sprintf(radarPrompt, today, city, city, max))
+	return a.askJSON(ctx, "radar", fmt.Sprintf(radarPrompt, today, city, city, max))
 }
 
 // askJSON runs a prompt with web search and returns the JSON array of items at the end of the answer.
-func (a *App) askJSON(ctx context.Context, prompt string) ([]radarItem, error) {
+func (a *App) askJSON(ctx context.Context, kind, prompt string) ([]radarItem, error) {
+	if !a.aiAllowed(ctx, kind) {
+		return nil, errAIBudget
+	}
 	body, _ := json.Marshal(map[string]any{
 		"model":      a.bitiModel(ctx),
 		"max_tokens": 4000,
-		"tools":      []map[string]any{{"type": "web_search_20250305", "name": "web_search", "max_uses": 8, "user_location": map[string]string{"type": "approximate", "country": "IL", "city": "Jerusalem", "timezone": "Asia/Jerusalem"}}},
+		"tools":      []map[string]any{{"type": "web_search_20250305", "name": "web_search", "max_uses": 5, "user_location": map[string]string{"type": "approximate", "country": "IL", "city": "Jerusalem", "timezone": "Asia/Jerusalem"}}},
 		"messages":   []map[string]string{{"role": "user", "content": prompt}},
 	})
 	cctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(cctx, http.MethodPost, "https://api.anthropic.com/v1/messages", bytes.NewReader(body))
+	req, _ := http.NewRequestWithContext(cctx, http.MethodPost, anthropicURL(), bytes.NewReader(body))
 	req.Header.Set("x-api-key", a.Cfg.AnthropicKey)
 	req.Header.Set("anthropic-version", "2023-06-01")
 	req.Header.Set("content-type", "application/json")
@@ -143,10 +151,12 @@ func (a *App) askJSON(ctx context.Context, prompt string) ([]radarItem, error) {
 			Type string `json:"type"`
 			Text string `json:"text"`
 		} `json:"content"`
+		Usage aiUsage `json:"usage"`
 	}
 	if err := json.NewDecoder(res.Body).Decode(&out); err != nil {
 		return nil, err
 	}
+	a.aiRecord(ctx, kind, out.Usage)
 	var text strings.Builder
 	for _, c := range out.Content {
 		if c.Type == "text" {
@@ -265,7 +275,7 @@ func (a *App) RunNews(ctx context.Context) (map[string]any, error) {
 		s.MaxItems = 10
 	}
 	if s.ThemesPerNight <= 0 || s.ThemesPerNight > len(newsThemes) {
-		s.ThemesPerNight = 4
+		s.ThemesPerNight = 2
 	}
 	publish := s.AutoPublish == nil || *s.AutoPublish
 	type job struct{ city, theme string }
@@ -312,7 +322,11 @@ func (a *App) RunNews(ctx context.Context) (map[string]any, error) {
 			avoid = strings.Join(recent, " | ")
 		}
 		label := strings.TrimSpace(j.city + " " + j.theme)
-		items, err := a.askJSON(ctx, fmt.Sprintf(newsPrompt, time.Now().In(israel()).Format("02.01.2006"), where, j.theme, avoid, s.MaxItems))
+		items, err := a.askJSON(ctx, "news", fmt.Sprintf(newsPrompt, time.Now().In(israel()).Format("02.01.2006"), where, j.theme, avoid, s.MaxItems))
+		if errors.Is(err, errAIBudget) {
+			stats["budget"] = "הגבלת התקציב היומי או החודשי של ה-AI הושגה"
+			break
+		}
 		if err != nil {
 			stats["error: "+label] = err.Error()
 			continue

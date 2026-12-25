@@ -30,6 +30,8 @@ func (a *App) adminRoutes(m *http.ServeMux) {
 	g("POST /admin/api/residents/{id}/doc", a.admDoc)
 	g("GET /admin/api/residents/{id}/doc/file", a.admDocFile)
 	g("POST /admin/api/residents/{id}/delete", a.admDeleteResident)
+	g("POST /admin/api/residents/{id}/plan", a.admPlan)
+	g("GET /admin/api/ai/spend", func(w http.ResponseWriter, r *http.Request) (any, error) { return a.aiSpendReport(r.Context()) })
 	g("GET /admin/api/issues", a.admIssues)
 	g("POST /admin/api/issues", a.admNewIssue)
 	g("PATCH /admin/api/issues/{id}", a.admPatchIssue)
@@ -218,11 +220,40 @@ func (a *App) admFunnel(w http.ResponseWriter, r *http.Request) (any, error) {
 func (a *App) admResidents(w http.ResponseWriter, r *http.Request) (any, error) {
 	q := "%" + strings.TrimSpace(r.URL.Query().Get("q")) + "%"
 	return a.queryJSON(r.Context(), `select id, created_at, name, last_name, city, household, phone_last4, phone_method, phone_verified_at is not null as phone_ok, hood, street,
-		loc_method, loc_checks, doc_status, level, interests, onboarded, consent_version, consent_at, marketing_consent, credits, is_test, deleted_at,
+		loc_method, loc_checks, doc_status, level, interests, onboarded, consent_version, consent_at, marketing_consent, credits, is_test, deleted_at, pro_interest_at,
+		(select json_build_object('status', s.status, 'ends_at', s.ends_at) from subscriptions s where s.resident_id=r.id and s.product='pro' and s.status in ('trial','active') and (s.ends_at is null or s.ends_at > now()) order by s.id desc limit 1) as pro,
 		(select count(*) from votes v where v.resident_id=r.id) as votes,
 		(select json_build_object('mime', d.mime, 'bytes', d.size_bytes, 'at', d.created_at) from resident_docs d where d.resident_id=r.id) as doc
 		from residents r where (coalesce(name,'') ilike $1 or coalesce(last_name,'') ilike $1 or coalesce(hood,'') ilike $1 or coalesce(phone_last4,'') ilike $1)
 		order by created_at desc limit 500`, q)
+}
+
+// admPlan turns B2ME Pro on for 30 days (or cancels it). Payments are not connected yet, so the team does it by hand.
+func (a *App) admPlan(w http.ResponseWriter, r *http.Request) (any, error) {
+	var in struct{ Plus bool }
+	if err := readJSON(r, &in); err != nil {
+		return nil, err
+	}
+	id := r.PathValue("id")
+	var err error
+	if in.Plus {
+		_, err = a.DB.ExecContext(r.Context(), `with up as (
+			update subscriptions set status='active', ends_at = greatest(coalesce(ends_at, now()), now()) + interval '30 days'
+			where resident_id::text=$1 and product='pro' returning id)
+			insert into subscriptions (resident_id, product, price, status, ends_at)
+			select $1::uuid, 'pro', $2, 'active', now() + interval '30 days' where not exists (select 1 from up)`, id, a.proPrice(r.Context()))
+	} else {
+		_, err = a.DB.ExecContext(r.Context(), "update subscriptions set status='canceled' where resident_id::text=$1 and product='pro' and status<>'canceled'", id)
+	}
+	if err != nil {
+		return nil, err
+	}
+	u, _ := a.currentAdmin(r)
+	a.privacy(r.Context(), id, "admin", map[bool]string{true: "pro-on", false: "pro-off"}[in.Plus], map[string]any{"admin": u.Email})
+	if in.Plus {
+		a.notifyOne(r.Context(), id, notice{Kind: "updates", Title: "✨ ברוך הבא ל-B2ME Pro", Body: "ביטי זמינה לך עכשיו בלי הגבלה של 7 שאלות ביום. תודה שאתה חלק מהכוח.", URL: "/app"})
+	}
+	return map[string]any{"ok": true}, nil
 }
 
 func (a *App) admRevealPhone(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -741,7 +772,7 @@ func (a *App) admPutSetting(w http.ResponseWriter, r *http.Request) (any, error)
 	if err := readJSON(r, &raw); err != nil {
 		return nil, err
 	}
-	allowed := map[string]bool{"modules": true, "election_mode": true, "k_threshold": true, "ai": true, "quotas": true, "consent_version": true, "prices": true, "biti": true, "radar": true, "news": true}
+	allowed := map[string]bool{"modules": true, "election_mode": true, "k_threshold": true, "ai": true, "quotas": true, "consent_version": true, "prices": true, "biti": true, "radar": true, "news": true, "ai_budget": true}
 	if !allowed[key] {
 		return nil, errf(400, "הגדרה לא מוכרת")
 	}

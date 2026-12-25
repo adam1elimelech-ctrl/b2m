@@ -33,6 +33,7 @@
 <dialog id="dlg"></dialog>
 
 <script src="/assets/api.js"></script>
+<script src="/assets/biti-voice.js"></script>
 <script>
 {
 const {esc, fmt, money, date, get, post, patch, toast, track} = B2ME;
@@ -187,6 +188,7 @@ const ICONS = {
 };
 const pct = i => { const t = (+i.yes)+(+i.no); return t ? Math.round(i.yes/t*100) : 0; };
 const mods = () => (S.cfg && S.cfg.modules) || {};
+function bitiKind(){ return (S.guest || !S.me || !S.me.onboarded) ? 'guest' : (S.biti && S.biti.plan === 'pro' ? 'intro' : 'free'); }
 async function loadMe(){ const r = await get('/api/me'); S.me = r.resident; if(S.me) S.interests = S.me.interests || []; }
 async function loadData(){
   const m = mods();
@@ -370,7 +372,7 @@ function meV(){
   <div class="card in2"><h3 style="font-size:17px;margin-bottom:4px">סוכן AI</h3><div class="tog"><div><b>אישור לפני כל פעולה</b><small>תמיד פעיל. הסוכן מציע, ושום דבר לא נשלח בלי לחיצה שלך</small></div><span class="sw on lock" role="switch" aria-checked="true" aria-disabled="true" aria-label="אישור לפני כל פעולה, תמיד פעיל"></span></div></div>
   <div class="card in3"><h3 style="font-size:17px">התחומים שלך</h3><div class="chips" style="margin-top:10px">${TOPICS.map(x => `<button type="button" class="chip ${S.interests.includes(x)?'on':''}" data-a="metopic" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
   ${+me.credits ? `<div class="card in3"><b>זיכוי מסקרים: ${money(me.credits)}</b><p class="hint">30% מכל סקר ממומן שענית עליו. בהמשך אפשר יהיה לממש אותו בעסקים באזור.</p></div>` : ''}
-  <div class="card pro in3"><h3 style="font-size:20px">B2ME Pro למארגנים · ${money(S.cfg.prices.pro)} לחודש</h3><ul><li>עד ${S.cfg.quotas.pro_letters} מכתבים בחודש (בחינם: ${S.cfg.quotas.free_letters})</li><li>דף קמפיין, מפת תומכים וייצוא חתימות</li><li>דוח השפעה שבועי</li></ul><button type="button" class="btn" data-a="${me.pro?'procancel':'pro'}">${me.pro ? 'Pro פעיל · ביטול' : 'נסה 14 יום בחינם'}</button><p style="font-size:13px;margin:8px 0 0;opacity:.9">בפיילוט אין חיוב.</p></div>
+  <div class="card pro in3"><h3 style="font-size:20px">B2ME Pro למארגנים · ${money(S.cfg.prices.pro)} לחודש</h3><ul><li>ביטי בלי הגבלה של 7 שאלות ביום</li><li>עד ${S.cfg.quotas.pro_letters} מכתבים בחודש (בחינם: ${S.cfg.quotas.free_letters})</li><li>דף קמפיין, מפת תומכים וייצוא חתימות</li><li>דוח השפעה שבועי</li></ul><button type="button" class="btn" data-a="${me.pro?'procancel':'pro'}">${me.pro ? 'Pro פעיל · ביטול' : 'נסה 14 יום בחינם'}</button><p style="font-size:13px;margin:8px 0 0;opacity:.9">בפיילוט אין חיוב.</p></div>
   <div class="card"><h3 style="font-size:17px">המידע שלך</h3><p class="hint" style="margin-top:6px">הסכמת לתנאי הפיילוט ב-${date(me.consent_at)} (גרסה ${esc(me.consent_version||'')}).</p><div class="acts"><button type="button" class="btn alt" data-a="export">צפייה והעתקה של כל המידע שלי</button><button type="button" class="btn alt" data-a="delete" style="color:var(--coral)">מחיקת כל המידע שלי</button><button type="button" class="btn alt" data-a="logout">יציאה</button></div><p class="hint"><a href="/privacy">מדיניות הפרטיות</a> · <a href="/accessibility">הצהרת נגישות</a></p></div>`;
 }
 function verifyV(){
@@ -583,11 +585,17 @@ function bitiV(){
   const msgs = B.msgs;
   const hello = `<div class="bhello"><div class="bstage"><video id="b-vid" src="/assets/biti.mp4" poster="/assets/biti-poster.webp" autoplay muted loop playsinline preload="metadata" aria-label="ביטי מציגה את עצמה"></video><button type="button" class="bsnd" data-a="bitisnd" aria-label="השמעת קול">${B.sound ? '🔊' : '🔇'}</button></div><div class="bm a">היי${firstName() ? ' ' + esc(firstName()) : ''}, אני ביטי 👋<br>המדריכה של B2ME. אפשר לשאול אותי כל דבר על האפליקציה, לבקש הסבר על חוק או נושא בשפה פשוטה, או לקבל עזרה בניסוח הצעה חדשה.</div></div>`;
   return `<div class="bov" data-a="biticlose"><div class="bpanel" role="dialog" aria-label="ביטי, המדריכה של B2ME">
-  <div class="bhd"><div class="bav"><img src="/assets/biti-face.webp" alt="" width="42" height="42"></div><div><b>ביטי</b><small>המדריכה של B2ME · לא מביעה עמדה פוליטית</small></div><button type="button" class="x2" data-a="biticlose" aria-label="סגירה">×</button></div>
-  <div class="bmsgs" id="bmsgs">${hello}${msgs.map((m,k) => { const p = m.role === 'assistant' ? bitiParse(m.content) : {text:m.content}; return `${m.role === 'assistant' ? '<div class="bmr"><img class="bmav" src="/assets/biti-face.webp" alt="">' : ''}<div class="bm ${m.role === 'user' ? 'u' : 'a'}">${esc(p.text).replace(/\n/g,'<br>')}${p.draft ? `<div class="bdraft"><small>טיוטה להצעה</small><b>${esc(p.draft.title||'')}</b><span>${esc(p.draft.description||'')}</span><button type="button" class="btn co" data-a="bitidraft" data-v="${k}">העבר לטופס ההצעה</button></div>` : ''}</div>${m.role === 'assistant' ? '</div>' : ''}`; }).join('')}${B.busy ? '<div class="bmr"><img class="bmav" src="/assets/biti-face.webp" alt=""><div class="bm a typing"><i></i><i></i><i></i></div></div>' : ''}</div>
+  <div class="bhd"><div class="bav"><img src="/assets/biti-face.webp" alt="" width="42" height="42"></div><div><b>ביטי</b><small>המדריכה של B2ME · לא מביעה עמדה פוליטית</small>${B.left !== undefined && B.plan !== 'pro' ? `<small class="bleft">${B.left > 0 ? (B.left === 1 ? 'נשארה לך שאלה אחת היום' : `נשארו לך ${B.left} שאלות היום`) : 'נגמרו השאלות להיום'}</small>` : ''}</div><button type="button" class="x2" data-a="biticlose" aria-label="סגירה">×</button></div>
+  <div class="bmsgs" id="bmsgs">${hello}${msgs.map((m,k) => { if(m.limit) return bitiLimitV(m); const p = m.role === 'assistant' ? bitiParse(m.content) : {text:m.content}; return `${m.role === 'assistant' ? '<div class="bmr"><img class="bmav" src="/assets/biti-face.webp" alt="">' : ''}<div class="bm ${m.role === 'user' ? 'u' : 'a'}">${esc(p.text).replace(/\n/g,'<br>')}${p.draft ? `<div class="bdraft"><small>טיוטה להצעה</small><b>${esc(p.draft.title||'')}</b><span>${esc(p.draft.description||'')}</span><button type="button" class="btn co" data-a="bitidraft" data-v="${k}">העבר לטופס ההצעה</button></div>` : ''}</div>${m.role === 'assistant' ? '</div>' : ''}`; }).join('')}${B.busy ? '<div class="bmr"><img class="bmav" src="/assets/biti-face.webp" alt=""><div class="bm a typing"><i></i><i></i><i></i></div></div>' : ''}</div>
   ${B.msgs.length < 2 ? `<div class="bchips">${BITI_CHIPS.map(c => `<button type="button" class="chip" data-a="bitiq" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
   <div class="bin"><textarea class="field" id="b-in" rows="1" maxlength="1000" placeholder="כתוב לביטי…">${esc(B.draft||'')}</textarea><button type="button" class="btn co" data-a="bitisend" aria-label="שליחה" ${B.busy?'disabled':''}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button></div>
   </div></div>`;
+}
+function bitiLimitV(m){
+  const head = '<div class="bmr"><img class="bmav" src="/assets/biti-face.webp" alt=""><div class="bm a blim">';
+  if(m.limit === 'guest') return head + `<b>אשמח להמשיך לעזור 💛</b><span>אורחים יכולים לשאול אותי ${m.max === 1 ? 'שאלה אחת' : m.max + ' שאלות'} ביום. מי שמצטרף ל-B2ME מקבל 7 שאלות ביום, בחינם.</span><button type="button" class="btn co" data-a="join">הצטרפות בחינם</button></div></div>`;
+  if(m.limit === 'free') return head + (S.plusAsked ? `<b>קיבלנו, תודה!</b><span>נחזור אליך בקרוב עם הפרטים על B2ME Pro. בינתיים אפשר להמשיך לשאול אותי מחר.</span></div></div>` : `<b>סיימת את 7 השאלות החינמיות של היום</b><span>רוצה להמשיך לשוחח איתי עוד היום? <b>B2ME Pro</b> עולה ${m.price || 49} ₪ לחודש. אפשר גם להמשיך מחר, בחינם.</span><button type="button" class="btn co" data-a="plusint">אני רוצה Pro</button></div></div>`);
+  return head + `<b>הגעת למכסה היומית</b><span>נמשיך לשוחח מחר. תודה שאתה חלק מהכוח.</span></div></div>`;
 }
 async function bitiAsk(q){
   const B = S.biti; q = (q || '').trim(); if(!q || B.busy) return;
@@ -597,9 +605,10 @@ async function bitiAsk(q){
   else if(S.issue){ const i = S.issues.find(x => x.id === S.issue); if(i) ctx = `הצעת תושבים: ${i.title}. ${i.description||''}`; }
   else ctx = 'לשונית: ' + ({home:'בית',city:'עיר',new:'הצעה חדשה',nat:'מדינה',me:'אני'}[S.tab]||'');
   try {
-    const r = await post('/api/biti', {messages:B.msgs.map(m => ({role:m.role, content:m.content})), context:ctx, lang:window.B2ME_LANG || 'he'});
-    if(r.fallback) B.msgs.push({role:'assistant', content: BITI_LOCAL[q] || 'ביטי עוד לא מחוברת למוח ה-AI שלה, אז כרגע אני יודעת לענות רק על השאלות המוכנות. בקרוב אוכל לעזור בכל שאלה. בינתיים אפשר לבחור אחת מהשאלות למטה.'});
-    else B.msgs.push({role:'assistant', content:r.text});
+    const r = await post('/api/biti', {messages:B.msgs.filter(m => !m.limit).map(m => ({role:m.role, content:m.content})), context:ctx, lang:window.B2ME_LANG || 'he'});
+    if(r.limit){ B.msgs.pop(); B.draft = q; B.left = 0; B.plan = r.limit; B.msgs.push({role:'assistant', limit:r.limit, max:r.max, price:r.price}); if(B.sound) BitiVoice.play(r.limit === 'guest' ? 'guest_limit' : 'free_limit'); }
+    else if(r.fallback) B.msgs.push({role:'assistant', content: BITI_LOCAL[q] || (r.budget ? 'ביטי בהפסקה קצרה ועונה כרגע רק על השאלות המוכנות. אפשר לבחור אחת מהשאלות למטה, ולנסות שוב מאוחר יותר.' : 'ביטי עוד לא מחוברת למוח ה-AI שלה, אז כרגע אני יודעת לענות רק על השאלות המוכנות. בקרוב אוכל לעזור בכל שאלה. בינתיים אפשר לבחור אחת מהשאלות למטה.')});
+    else { B.msgs.push({role:'assistant', content:r.text}); B.left = r.left; B.plan = r.plan; }
   } catch(e){ B.msgs.push({role:'assistant', content:e.message}); }
   B.busy = false; render(); bitiScroll();
 }
@@ -616,7 +625,7 @@ function appV(){
   <nav class="tabs" aria-label="ניווט">${tabs.map(([k,l]) => k === 'new' ? `<button type="button" class="plus ${S.tab===k?'on':''}" data-a="tab" data-v="new" aria-label="הצעה חדשה"><span>${ICONS.plus}</span></button>` : `<button type="button" class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}"${S.tab===k?' aria-current="page"':''}>${ICONS[k]}${l}</button>`).join('')}</nav>${S.issue ? sheetV() : ''}${S.item ? itemSheetV() : ''}${S.joinOpen ? joinV(S.joinWhat || 'להשתתף') : ''}${S.votePop ? votePopV() : ''}${S.shareOpen ? shareV() : ''}${S.nOpen ? notifV() : ''}${!S.biti.open && S.tab !== 'verify' ? '<button type="button" class="bfab" data-a="biti" aria-label="ביטי, המדריכה של B2ME"><span><img src="/assets/biti-face.webp" alt="" width="54" height="54"></span><em>ביטי</em></button>' : ''}${bitiV()}`;
   const scr = app.querySelector('#scr'); scr.scrollTop = keep;
   const sh = app.querySelector('.sheet'); if(sh) sh.scrollTop = keepSh;
-  if(S.biti.open){ const bm = document.getElementById('bmsgs'); if(bm && S.bkeep !== undefined) bm.scrollTop = S.bkeep; const vd = document.getElementById('b-vid'); if(vd){ vd.muted = !S.biti.sound; if(S.bvt) vd.currentTime = S.bvt; vd.play().catch(() => {}); } }
+  if(S.biti.open){ const bm = document.getElementById('bmsgs'); if(bm && S.bkeep !== undefined) bm.scrollTop = S.bkeep; const vd = document.getElementById('b-vid'); if(vd){ vd.muted = !(S.biti.sound && S.bvFallback); if(S.bvt) vd.currentTime = S.bvt; vd.play().catch(() => {}); } }
 }
 let lastKey = '', lastOv = '', ovOpener = null, lastAct = null;
 function overlayKey(){ return S.step < 99 ? '' : S.votePop ? 'vote' : S.shareOpen ? 'share' : S.nOpen ? 'notifs' : S.joinOpen ? 'join' : S.item ? 'item' + S.item : S.issue ? 'issue' + S.issue : S.biti.open ? 'biti' : ''; }
@@ -718,9 +727,12 @@ async function act(a, v, t){
     case 'natcolor': S.nat.color = v; S.nat.items = []; S.nat.loaded = false; return render();
     case 'natcat': S.nat.cat = v; S.nat.items = []; S.nat.loaded = false; return render();
     case 'natmore': return loadNat(true);
-    case 'biti': S.biti.open = true; render(); setTimeout(() => { bitiScroll(); const b = document.getElementById('b-in'); if(b && matchMedia('(min-width:521px)').matches) b.focus(); }); return;
-    case 'biticlose': S.biti.open = false; return render();
-    case 'bitisnd': { const vd = document.getElementById('b-vid'); S.biti.sound = !S.biti.sound; if(vd){ vd.muted = !S.biti.sound; if(S.biti.sound){ vd.currentTime = 0; vd.play().catch(() => {}); } } t.textContent = S.biti.sound ? '🔊' : '🔇'; return; }
+    case 'biti': S.biti.open = true; if(S.biti.sound && !S.bvFallback) BitiVoice.play(bitiKind()); render(); setTimeout(() => { bitiScroll(); const b = document.getElementById('b-in'); if(b && matchMedia('(min-width:521px)').matches) b.focus(); }); return;
+    case 'biticlose': S.biti.open = false; BitiVoice.stop(); return render();
+    case 'plusint': try { await post('/api/pro/interest', {}); S.plusAsked = true; render(); bitiScroll(); toast('קיבלנו. נחזור אליך בקרוב'); } catch(e){ toast(e.message); } return;
+    case 'bitisnd': { const vd = document.getElementById('b-vid'); S.biti.sound = !S.biti.sound; t.textContent = S.biti.sound ? '🔊' : '🔇';
+      if(!S.biti.sound){ BitiVoice.stop(); if(vd) vd.muted = true; return; }
+      BitiVoice.ready().then(ok => { S.bvFallback = !ok; if(ok){ if(vd) vd.muted = true; BitiVoice.play(bitiKind()); } else if(vd){ vd.muted = false; vd.currentTime = 0; vd.play().catch(() => {}); } }); return; }
     case 'bitiq': return bitiAsk(v);
     case 'bitisend': return bitiAsk((document.getElementById('b-in')||{}).value);
     case 'bitiabout': S.biti.open = true; return bitiAsk('תסבירי לי בפשטות על מה הנושא הזה ומה המשמעות שלו לאזרחים, בלי להביע עמדה');

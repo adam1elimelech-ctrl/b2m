@@ -126,6 +126,9 @@ section{padding:92px 0}
 .biti{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:34px}
 .bvid{position:relative;width:220px;aspect-ratio:2/3;border-radius:26px;overflow:hidden;background:#fff;box-shadow:0 0 0 6px rgba(255,200,87,.45),0 30px 50px -28px rgba(10,59,55,.7)}
 .bvid video{width:100%;height:100%;object-fit:cover;display:block}
+.biti-talking .bvid{animation:btalk 1.1s ease-in-out infinite}
+@keyframes btalk{50%{box-shadow:0 0 0 10px rgba(255,200,87,.6),0 30px 50px -28px rgba(10,59,55,.7)}}
+@media(prefers-reduced-motion:reduce){.biti-talking .bvid{animation:none;box-shadow:0 0 0 8px rgba(255,200,87,.7)}}
 .bsnd{position:absolute;bottom:10px;inset-inline-start:10px;min-height:36px;padding:0 12px;border-radius:999px;border:0;background:rgba(255,255,255,.92);font:600 14px Assistant,Arial,sans-serif;color:#142321;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .ph .fab{overflow:hidden;background:#f4ede3}.ph .fab img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .final{position:relative;overflow:hidden}
@@ -155,6 +158,7 @@ footer nav{display:flex;gap:18px}
 </style>
 <script src="/assets/i18n.js"></script>
 <script src="/assets/a11y.js" defer></script>
+<script src="/assets/biti-voice.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">דילוג לתוכן</a>
@@ -279,7 +283,12 @@ footer nav{display:flex;gap:18px}
     count(document.getElementById('s-bills'), bills); count(document.getElementById('s-open'), open); count(document.getElementById('s-locked'), locked); if(+s.votes >= 100) count(document.getElementById('s-votes'), +s.votes); else { const v = document.getElementById('s-votes'); v.textContent = '3'; v.nextElementSibling.textContent = 'רמות השפעה: שכונה, עיר ומדינה'; }
   }).catch(() => {});
   const bv = document.getElementById('bvid'), bs = document.getElementById('bsnd');
-  bs.addEventListener('click', () => { bv.muted = !bv.muted; if(!bv.muted){ bv.currentTime = 0; bv.play().catch(() => {}); } bs.textContent = bv.muted ? '🔇 להשמיע' : '🔊 להשתיק'; });
+  let bvOk = false; BitiVoice.ready().then(ok => { bvOk = ok; });
+  BitiVoice.onChange(on => { bs.textContent = on ? '🔊 להשתיק' : '🔇 להשמיע'; });
+  bs.addEventListener('click', () => {
+    if(bvOk){ bv.muted = true; if(BitiVoice.playing()) BitiVoice.stop(); else { bv.currentTime = 0; bv.play().catch(() => {}); BitiVoice.play('intro'); } return; }
+    bv.muted = !bv.muted; if(!bv.muted){ bv.currentTime = 0; bv.play().catch(() => {}); } bs.textContent = bv.muted ? '🔇 להשמיע' : '🔊 להשתיק';
+  });
   fetch('/api/me', {credentials:'same-origin'}).then(r => r.ok ? r.json() : null).then(d => {
     if(d && d.resident && d.resident.onboarded){ ['nav-cta','hero-cta','final-cta'].forEach(id => { const a = document.getElementById(id); if(a) a.textContent = id === 'nav-cta' ? 'לאפליקציה' : 'כניסה לאפליקציה'; }); }
   }).catch(() => {});

@@ -83,6 +83,9 @@ func (a *App) saveAI(ctx context.Context, s aiSettings) {
 
 // aiParagraph asks Claude to rewrite only the middle paragraph (the variable part of the template).
 func (a *App) aiParagraph(ctx context.Context, in letterInput) (string, error) {
+	if !a.aiAllowed(ctx, "letters") {
+		return "", errAIBudget
+	}
 	model := a.Cfg.AnthropicModel
 	if model == "" {
 		model = "claude-haiku-5-5"
@@ -91,7 +94,7 @@ func (a *App) aiParagraph(ctx context.Context, in letterInput) (string, error) {
 	body, _ := json.Marshal(map[string]any{"model": model, "max_tokens": 400, "messages": []map[string]string{{"role": "user", "content": prompt}}})
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.anthropic.com/v1/messages", bytes.NewReader(body))
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, anthropicURL(), bytes.NewReader(body))
 	req.Header.Set("x-api-key", a.Cfg.AnthropicKey)
 	req.Header.Set("anthropic-version", "2023-06-01")
 	req.Header.Set("content-type", "application/json")
@@ -104,6 +107,7 @@ func (a *App) aiParagraph(ctx context.Context, in letterInput) (string, error) {
 		Content []struct {
 			Text string `json:"text"`
 		} `json:"content"`
+		Usage aiUsage `json:"usage"`
 	}
 	if res.StatusCode != 200 {
 		return "", fmt.Errorf("anthropic status %d", res.StatusCode)
@@ -111,5 +115,6 @@ func (a *App) aiParagraph(ctx context.Context, in letterInput) (string, error) {
 	if err := json.NewDecoder(res.Body).Decode(&out); err != nil || len(out.Content) == 0 {
 		return "", fmt.Errorf("anthropic: empty answer")
 	}
+	a.aiRecord(ctx, "letters", out.Usage)
 	return strings.TrimSpace(out.Content[0].Text), nil
 }

@@ -3,7 +3,9 @@ package app
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -16,9 +18,79 @@ import (
 
 type bitiSettings struct {
 	Enabled       bool   `json:"enabled"`
-	DailyMessages int    `json:"daily_messages"`
+	DailyMessages int    `json:"daily_messages"` // legacy, replaced by the per-plan limits below
 	Model         string `json:"model"`
+	GuestDaily    int    `json:"guest_daily"`
+	FreeDaily     int    `json:"free_daily"`
+	ProDaily      int    `json:"pro_daily"`
 }
+
+func (s *bitiSettings) defaults() {
+	if s.GuestDaily <= 0 {
+		s.GuestDaily = 2
+	}
+	if s.FreeDaily <= 0 {
+		s.FreeDaily = 7
+	}
+	if s.ProDaily <= 0 {
+		s.ProDaily = 80
+	}
+}
+
+const israelDay = "(now() at time zone 'Asia/Jerusalem')::date"
+const guestCookie = "b2me_g"
+
+// bitiPlan says which plan the caller is on: guest, free or pro (B2ME Pro, the monthly subscription).
+func (a *App) bitiPlan(ctx context.Context, res *resident) string {
+	if res == nil {
+		return "guest"
+	}
+	var pro bool
+	_ = a.DB.QueryRowContext(ctx, `select exists(select 1 from subscriptions where resident_id=$1 and product='pro'
+		and status in ('trial','active') and (ends_at is null or ends_at > now()))`, res.ID).Scan(&pro)
+	if pro {
+		return "pro"
+	}
+	return "free"
+}
+
+func (a *App) proPrice(ctx context.Context) float64 {
+	var p struct {
+		Pro float64 `json:"pro"`
+	}
+	_ = a.setting(ctx, "prices", &p)
+	if p.Pro <= 0 {
+		return 49
+	}
+	return p.Pro
+}
+
+// bitiCount adds one question to today's count and returns the count. Guests are counted per device
+// (an anonymous random cookie) and, as a backstop against cleared cookies, per hashed IP address.
+func (a *App) bitiCount(w http.ResponseWriter, r *http.Request, res *resident, delta int) (used, ipUsed int, err error) {
+	ctx := r.Context()
+	if res != nil {
+		err = a.DB.QueryRowContext(ctx, `insert into biti_usage (resident_id, day, messages) values ($1, `+israelDay+`, greatest($2,0))
+			on conflict (resident_id, day) do update set messages = greatest(biti_usage.messages + $2, 0) returning messages`, res.ID, delta).Scan(&used)
+		return used, 0, err
+	}
+	dev := ""
+	if c, e := r.Cookie(guestCookie); e == nil && len(c.Value) >= 16 && len(c.Value) <= 64 {
+		dev = c.Value
+	} else {
+		dev, _ = a.newToken()
+		http.SetCookie(w, &http.Cookie{Name: guestCookie, Value: dev, Path: "/api/biti", MaxAge: 365 * 24 * 3600, HttpOnly: true, Secure: a.Cfg.Secure, SameSite: http.SameSiteLaxMode})
+	}
+	q := `insert into biti_guest_usage (key, day, messages) values ($1, ` + israelDay + `, greatest($2,0))
+		on conflict (key, day) do update set messages = greatest(biti_guest_usage.messages + $2, 0) returning messages`
+	if err = a.DB.QueryRowContext(ctx, q, hex.EncodeToString(a.hash("bg-dev:"+dev)), delta).Scan(&used); err != nil {
+		return
+	}
+	err = a.DB.QueryRowContext(ctx, q, hex.EncodeToString(a.hash("bg-ip:"+clientIP(r))), delta).Scan(&ipUsed)
+	return
+}
+
+const guestIPDaily = 20
 
 func (a *App) bitiModel(ctx context.Context) string {
 	var s bitiSettings
@@ -55,10 +127,22 @@ type bitiMsg struct {
 
 func (a *App) bitiRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/biti", a.h(a.apiBiti))
+	m.HandleFunc("POST /api/pro/interest", a.h(a.apiProInterest))
+}
+
+// apiProInterest records that a resident wants B2ME Pro. Until payments are connected, the team
+// gets back to them and turns Pro on from the admin.
+func (a *App) apiProInterest(w http.ResponseWriter, r *http.Request) (any, error) {
+	res, err := a.mustResident(r)
+	if err != nil {
+		return nil, err
+	}
+	_, err = a.DB.ExecContext(r.Context(), "update residents set pro_interest_at = coalesce(pro_interest_at, now()) where id=$1", res.ID)
+	return map[string]any{"ok": true}, err
 }
 
 func (a *App) apiBiti(w http.ResponseWriter, r *http.Request) (any, error) {
-	res, err := a.mustResident(r)
+	res, err := a.currentResident(r)
 	if err != nil {
 		return nil, err
 	}
@@ -72,19 +156,22 @@ func (a *App) apiBiti(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	var s bitiSettings
 	_ = a.setting(r.Context(), "biti", &s)
+	s.defaults()
 	if !s.Enabled || a.Cfg.AnthropicKey == "" {
 		return map[string]any{"fallback": true}, nil
 	}
-	if s.DailyMessages <= 0 {
-		s.DailyMessages = 30
+	if !a.aiAllowed(r.Context(), "biti") {
+		return map[string]any{"fallback": true, "budget": true}, nil
 	}
-	var used int
-	if err := a.DB.QueryRowContext(r.Context(), `insert into biti_usage (resident_id, messages) values ($1, 1)
-		on conflict (resident_id, day) do update set messages = biti_usage.messages + 1 returning messages`, res.ID).Scan(&used); err != nil {
+	plan := a.bitiPlan(r.Context(), res)
+	max := map[string]int{"guest": s.GuestDaily, "free": s.FreeDaily, "pro": s.ProDaily}[plan]
+	used, ipUsed, err := a.bitiCount(w, r, res, 1)
+	if err != nil {
 		return nil, err
 	}
-	if used > s.DailyMessages {
-		return nil, errf(429, "ביטי צריכה הפסקה קטנה. אפשר להמשיך לשוחח איתה מחר")
+	if used > max || ipUsed > guestIPDaily {
+		_, _, _ = a.bitiCount(w, r, res, -1) // a refused question does not count
+		return map[string]any{"limit": plan, "max": max, "price": a.proPrice(r.Context())}, nil
 	}
 	// keep the last 10 turns, alternating, starting with the user
 	msgs := []bitiMsg{}
@@ -124,19 +211,27 @@ func (a *App) apiBiti(w http.ResponseWriter, r *http.Request) (any, error) {
 	if name, ok := map[string]string{"ar": "Arabic (العربية)", "en": "English", "ru": "Russian (русский)", "am": "Amharic (አማርኛ)"}[in.Lang]; ok {
 		system += "\nThe user reads the app in " + name + ". Always answer in " + name + ", in the same warm, simple and neutral style. If you write a <draft>, keep its JSON keys in English and write its values in " + name + "."
 	}
-	text, err := a.claude(cctx, a.bitiModel(cctx), system, msgs, 900)
+	text, err := a.claude(cctx, "biti", a.bitiModel(cctx), system, msgs, 900)
+	if errors.Is(err, errAIBudget) {
+		_, _, _ = a.bitiCount(w, r, res, -1)
+		return map[string]any{"fallback": true, "budget": true}, nil
+	}
 	if err != nil {
 		a.Log.Warn("biti", "err", err)
+		_, _, _ = a.bitiCount(w, r, res, -1)
 		return nil, errf(502, "ביטי לא זמינה כרגע. נסה שוב בעוד רגע")
 	}
-	return map[string]any{"text": text, "left": s.DailyMessages - used}, nil
+	return map[string]any{"text": text, "left": max - used, "plan": plan, "max": max, "price": a.proPrice(r.Context())}, nil
 }
 
-func (a *App) claude(ctx context.Context, model, system string, msgs []bitiMsg, maxTokens int) (string, error) {
+func (a *App) claude(ctx context.Context, kind, model, system string, msgs []bitiMsg, maxTokens int) (string, error) {
+	if !a.aiAllowed(ctx, kind) {
+		return "", errAIBudget
+	}
 	body, _ := json.Marshal(map[string]any{"model": model, "max_tokens": maxTokens, "system": system, "messages": msgs})
 	cctx, cancel := context.WithTimeout(ctx, 40*time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(cctx, http.MethodPost, "https://api.anthropic.com/v1/messages", bytes.NewReader(body))
+	req, _ := http.NewRequestWithContext(cctx, http.MethodPost, anthropicURL(), bytes.NewReader(body))
 	req.Header.Set("x-api-key", a.Cfg.AnthropicKey)
 	req.Header.Set("anthropic-version", "2023-06-01")
 	req.Header.Set("content-type", "application/json")
@@ -153,10 +248,12 @@ func (a *App) claude(ctx context.Context, model, system string, msgs []bitiMsg, 
 			Type string `json:"type"`
 			Text string `json:"text"`
 		} `json:"content"`
+		Usage aiUsage `json:"usage"`
 	}
 	if err := json.NewDecoder(res.Body).Decode(&out); err != nil {
 		return "", err
 	}
+	a.aiRecord(ctx, kind, out.Usage)
 	var b strings.Builder
 	for _, c := range out.Content {
 		if c.Type == "text" {

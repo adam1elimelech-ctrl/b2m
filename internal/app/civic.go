@@ -862,7 +862,8 @@ func (a *App) admSyncInfo(w http.ResponseWriter, r *http.Request) (any, error) {
 	if base == "" {
 		base = "https://" + r.Host
 	}
-	return map[string]any{"runs": runs, "cron_url": base + "/internal/cron/nightly", "weekly_url": base + "/internal/cron/weekly", "cron_token": a.CronToken(), "ai_key": a.Cfg.AnthropicKey != ""}, nil
+	spend, _ := a.aiSpendReport(r.Context())
+	return map[string]any{"runs": runs, "cron_url": base + "/internal/cron/nightly", "weekly_url": base + "/internal/cron/weekly", "cron_token": a.CronToken(), "ai_key": a.Cfg.AnthropicKey != "", "spend": spend}, nil
 }
 
 func (a *App) admSyncKnesset(w http.ResponseWriter, r *http.Request) (any, error) {
