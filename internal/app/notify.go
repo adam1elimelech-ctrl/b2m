@@ -565,7 +565,7 @@ func (a *App) onIssueUpdate(ctx context.Context, id int64, head, body string) {
 func (a *App) onCityTopic(ctx context.Context, id int64) {
 	var title, city string
 	var summary sql.NullString
-	if err := a.DB.QueryRowContext(ctx, "select title, coalesce(city,''), summary from civic_items where id = $1 and published and kind = 'city'", id).Scan(&title, &city, &summary); err != nil || city == "" {
+	if err := a.DB.QueryRowContext(ctx, "select title, coalesce(city,''), summary from civic_items where id = $1 and published and kind in ('city','news')", id).Scan(&title, &city, &summary); err != nil || city == "" {
 		return
 	}
 	a.notify(ctx, notice{Kind: "city", Title: "🏙 נושא חדש ב" + city + ": מה דעתך?", Body: clipRunes(title, 120) + "\n" + clipRunes(summary.String, 140), URL: fmt.Sprintf("/app?open=item:%d", id), Collapse: true},

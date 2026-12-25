@@ -173,13 +173,13 @@ V.reports = async () => {
   return `<h1>דוחות מגמות</h1><p class="sub">זה מה שמנוי דוחות מקבל: הצבעות נספרות לפי שכונה ותחום. תא עם פחות מ-${d.k} משתתפים מוסתר.</p><div class="box">${tbl([['שכונה', r => esc(r.hood)],['תחום', r => esc(r.category||'')],['משתתפים', r => r.hidden ? `<span class="muted">מוסתר (פחות מ-${d.k})</span>` : fmt(r.voters)],['% בעד', r => r.hidden ? '–' : r.yes_pct + '%']], d.rows)}</div>`;
 };
 const CLR = {green:'🟢 פתוח',orange:'🟠 לפני הכרעה',red:'🔴 נעול',gray:'⚪ נעצר'};
-const KIND = {bill:'חוק',gov:'החלטת ממשלה',budget:'תקציב',city:'נושא עירוני'};
+const KIND = {bill:'חוק',gov:'החלטת ממשלה',budget:'תקציב',city:'נושא עירוני',news:'חדשות ורשתות'};
 V.civic = async () => {
   const view = S.cview || 'drafts', kind = S.ckind || '';
   const rows = await get(A(`/civic?view=${view}&kind=${kind}&q=${encodeURIComponent(S.cq||'')}`));
   return `<h1>מדינה ועיר</h1><p class="sub">חוקים מתעדכנים אוטומטית מהכנסת. החלטות ממשלה, תקציבים ונושאי עיר מגיעים מהרדאר כטיוטות, ועולים לאפליקציה רק אחרי שאתה מאשר.</p>
-  <div class="tools"><select class="field sm" id="cv">${opt({drafts:'טיוטות לאישור',open:'פתוחים באפליקציה',all:'הכל'}, view)}</select><select class="field sm" id="ck">${opt({'':'כל הסוגים',bill:'חוקים',gov:'החלטות ממשלה',budget:'תקציבים',city:'נושאי עיר'}, kind)}</select><input class="field sm" id="cq" placeholder="חיפוש בכותרת" value="${esc(S.cq||'')}"><button type="button" class="btn alt" data-a="cfilter">סינון</button><button type="button" class="btn" data-a="cnew">נושא חדש</button></div>
-  ${rows.length ? rows.map(r => `<div class="box civ-a"><div class="meta"><span class="pill">${KIND[r.kind]}</span><span>${CLR[r.color]}</span>${r.published ? '<span class="pill">באוויר</span>' : '<span class="pill st">טיוטה</span>'}<span>· ${esc(r.source === 'knesset' ? 'הכנסת' : r.source === 'radar' ? 'רדאר' : 'הוזן ידנית')}${r.city ? ' · ' + esc(r.city) : ''} · ${date(r.source_updated_at || r.created_at)} · ${fmt(r.votes)} קולות · ${fmt(r.comments)} תגובות</span></div>
+  <div class="tools"><select class="field sm" id="cv">${opt({drafts:'טיוטות לאישור',open:'פתוחים באפליקציה',all:'הכל'}, view)}</select><select class="field sm" id="ck">${opt({'':'כל הסוגים',bill:'חוקים',gov:'החלטות ממשלה',budget:'תקציבים',city:'נושאי עיר',news:'חדשות ורשתות'}, kind)}</select><input class="field sm" id="cq" placeholder="חיפוש בכותרת" value="${esc(S.cq||'')}"><button type="button" class="btn alt" data-a="cfilter">סינון</button><button type="button" class="btn" data-a="cnew">נושא חדש</button></div>
+  ${rows.length ? rows.map(r => `<div class="box civ-a"><div class="meta"><span class="pill">${KIND[r.kind]}</span><span>${CLR[r.color]}</span>${r.published ? '<span class="pill">באוויר</span>' : '<span class="pill st">טיוטה</span>'}<span>· ${esc(r.source === 'knesset' ? 'הכנסת' : r.source === 'radar' ? 'רדאר' : 'הוזן ידנית')}${r.subtype && r.kind === 'news' ? ' · ' + esc(r.subtype) : ''}${r.city ? ' · ' + esc(r.city) : ''} · ${date(r.source_updated_at || r.created_at)} · ${fmt(r.votes)} קולות · ${fmt(r.comments)} תגובות</span></div>
     <h2 style="margin:8px 0 4px;font-size:18px">${esc(r.title)}</h2>${r.summary ? `<p class="hint">${esc(r.summary)}</p>` : ''}${r.outcome ? `<p class="hint"><b>מה עבר:</b> ${esc(r.outcome)}</p>` : ''}${r.amount_ils ? `<p class="hint"><b>סכום:</b> ${money(r.amount_ils)}</p>` : ''}
     ${(r.sources||[]).length ? `<p class="hint">מקורות: ${r.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join(' · ')}</p>` : r.source_url ? `<p class="hint"><a href="${esc(r.source_url)}" target="_blank" rel="noopener">מקור</a></p>` : ''}
     ${r.reopened_note ? `<p class="hint"><b>נפתח מחדש:</b> ${esc(r.reopened_note)}</p>` : ''}
@@ -188,7 +188,7 @@ V.civic = async () => {
 function civicForm(r){
   r = r || {kind:'city', color:'green', city:'ירושלים'};
   return `<h2 style="font-size:22px;margin-bottom:12px">${r.id ? 'עריכת נושא' : 'נושא חדש'}</h2><div class="formg">
-  <label class="lb" for="f-kind">סוג</label><select class="field sm" id="f-kind" ${r.id ? 'disabled' : ''}>${opt({city:'נושא עירוני',gov:'החלטת ממשלה',budget:'תקציב',bill:'חוק'}, r.kind)}</select>
+  <label class="lb" for="f-kind">סוג</label><select class="field sm" id="f-kind" ${r.id ? 'disabled' : ''}>${opt({city:'נושא עירוני',news:'חדשות ורשתות',gov:'החלטת ממשלה',budget:'תקציב',bill:'חוק'}, r.kind)}</select>
   <label class="lb" for="f-title">כותרת</label><input class="field sm" id="f-title" maxlength="160" value="${esc(r.title||'')}">
   <label class="lb" for="f-sum">תקציר ניטרלי</label><textarea class="field" id="f-sum" maxlength="1200">${esc(r.summary||'')}</textarea>
   <div class="row"><div><label class="lb" for="f-color">צבע</label><select class="field sm" id="f-color">${opt(CLR, r.color)}</select></div><div><label class="lb" for="f-status">סטטוס קצר</label><input class="field sm" id="f-status" maxlength="80" value="${esc(r.status_label||'')}"></div></div>

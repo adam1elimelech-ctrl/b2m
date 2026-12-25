@@ -741,7 +741,7 @@ func (a *App) admPutSetting(w http.ResponseWriter, r *http.Request) (any, error)
 	if err := readJSON(r, &raw); err != nil {
 		return nil, err
 	}
-	allowed := map[string]bool{"modules": true, "election_mode": true, "k_threshold": true, "ai": true, "quotas": true, "consent_version": true, "prices": true, "biti": true, "radar": true}
+	allowed := map[string]bool{"modules": true, "election_mode": true, "k_threshold": true, "ai": true, "quotas": true, "consent_version": true, "prices": true, "biti": true, "radar": true, "news": true}
 	if !allowed[key] {
 		return nil, errf(400, "הגדרה לא מוכרת")
 	}

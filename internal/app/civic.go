@@ -143,7 +143,7 @@ func (a *App) apiCivicList(w http.ResponseWriter, r *http.Request) (any, error) 
 	q := r.URL.Query()
 	a.ensureFirstSync(w, r)
 	kind := q.Get("kind")
-	if kind != "" && kind != "bill" && kind != "gov" && kind != "budget" && kind != "city" {
+	if kind != "" && kind != "bill" && kind != "gov" && kind != "budget" && kind != "city" && kind != "news" {
 		return nil, errf(400, "סוג לא מוכר")
 	}
 	color := q.Get("color")
@@ -161,7 +161,16 @@ func (a *App) apiCivicList(w http.ResponseWriter, r *http.Request) (any, error) 
 		args = append(args, v)
 		where = append(where, strings.ReplaceAll(cond, "?", "$"+strconv.Itoa(len(args))))
 	}
-	if kind != "" {
+	switch kind {
+	case "":
+	case "city": // the city tab shows city topics and news about that city
+		where = append(where, "c.kind in ('city','news')")
+	case "news": // the national news tab shows news that is not about one city
+		where = append(where, "c.kind = 'news'")
+		if q.Get("city") == "" {
+			where = append(where, "c.city is null")
+		}
+	default:
 		add("c.kind = ?", kind)
 	}
 	switch color {
@@ -647,6 +656,11 @@ func (a *App) cronNightly(w http.ResponseWriter, r *http.Request) {
 	} else {
 		out["radar"] = st
 	}
+	if st, err := a.RunNews(ctx); err != nil {
+		out["news_error"] = err.Error()
+	} else {
+		out["news"] = st
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -692,10 +706,15 @@ type civicInput struct {
 	SourceURL    *string `json:"source_url"`
 	Published    *bool   `json:"published"`
 	ReopenedNote *string `json:"reopened_note"`
+	Subtype      *string `json:"subtype"`
+	Sources      []struct {
+		Title string `json:"title"`
+		URL   string `json:"url"`
+	} `json:"sources"`
 }
 
 func (in civicInput) validate() error {
-	if in.Kind != nil && *in.Kind != "bill" && *in.Kind != "gov" && *in.Kind != "budget" && *in.Kind != "city" {
+	if in.Kind != nil && *in.Kind != "bill" && *in.Kind != "gov" && *in.Kind != "budget" && *in.Kind != "city" && *in.Kind != "news" {
 		return errf(400, "סוג לא מוכר")
 	}
 	if in.Color != nil && *in.Color != "green" && *in.Color != "orange" && *in.Color != "red" && *in.Color != "gray" {
@@ -725,11 +744,23 @@ func (a *App) admCivicNew(w http.ResponseWriter, r *http.Request) (any, error) {
 	if in.Color != nil {
 		color = *in.Color
 	}
+	pub := in.Published == nil || *in.Published
+	srcs := []map[string]string{}
+	for _, s := range in.Sources {
+		if strings.HasPrefix(s.URL, "https://") && len(s.URL) < 600 {
+			srcs = append(srcs, map[string]string{"title": clipRunes(strings.TrimSpace(s.Title), 80), "url": s.URL})
+		}
+	}
+	if in.SourceURL == nil && len(srcs) > 0 {
+		u := srcs[0]["url"]
+		in.SourceURL = &u
+	}
+	sb, _ := json.Marshal(srcs)
 	var id int64
-	err := a.DB.QueryRowContext(r.Context(), `insert into civic_items (kind, source, external_id, title, summary, outcome, color, status_label, category, city, amount_ils, source_url, published, source_updated_at)
-		values ($1,'admin',gen_random_uuid()::text,$2,$3,$4,$5,$6,$7,$8,$9,$10,true,now()) returning id`,
-		*in.Kind, strings.TrimSpace(*in.Title), nz(in.Summary), nz(in.Outcome), color, nz(in.StatusLabel), nz(in.Category), nz(in.City), in.AmountILS, nz(in.SourceURL)).Scan(&id)
-	if err == nil && *in.Kind == "city" {
+	err := a.DB.QueryRowContext(r.Context(), `insert into civic_items (kind, source, external_id, title, summary, outcome, color, status_label, category, city, amount_ils, source_url, published, source_updated_at, subtype, sources)
+		values ($1,'admin',gen_random_uuid()::text,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now(),$12,$13) returning id`,
+		*in.Kind, strings.TrimSpace(*in.Title), nz(in.Summary), nz(in.Outcome), color, nz(in.StatusLabel), nz(in.Category), nz(in.City), in.AmountILS, nz(in.SourceURL), pub, nz(in.Subtype), sb).Scan(&id)
+	if err == nil && pub && (*in.Kind == "city" || *in.Kind == "news") {
 		a.onCityTopic(r.Context(), id)
 	}
 	return map[string]any{"id": id}, err
@@ -786,6 +817,9 @@ func (a *App) admCivicPatch(w http.ResponseWriter, r *http.Request) (any, error)
 	if in.SourceURL != nil {
 		set("source_url", nz(in.SourceURL))
 	}
+	if in.Subtype != nil {
+		set("subtype", nz(in.Subtype))
+	}
 	if in.Published != nil {
 		set("published", *in.Published)
 	}
@@ -808,7 +842,7 @@ func (a *App) admCivicPatch(w http.ResponseWriter, r *http.Request) (any, error)
 	if pub && oldPub && color != oldColor {
 		a.onItemColor(ctx, id, title, color, label)
 	}
-	if pub && !oldPub && kind == "city" {
+	if pub && !oldPub && (kind == "city" || kind == "news") {
 		a.onCityTopic(ctx, id)
 	}
 	return nil, nil
@@ -845,7 +879,16 @@ func (a *App) admSyncKnesset(w http.ResponseWriter, r *http.Request) (any, error
 }
 
 func (a *App) admSyncRadar(w http.ResponseWriter, r *http.Request) (any, error) {
-	return a.RunRadar(r.Context())
+	st, err := a.RunRadar(r.Context())
+	if err != nil {
+		return st, err
+	}
+	if ns, err := a.RunNews(r.Context()); err != nil {
+		st["news_error"] = err.Error()
+	} else {
+		st["news"] = ns
+	}
+	return st, nil
 }
 
 func (a *App) admComments(w http.ResponseWriter, r *http.Request) (any, error) {

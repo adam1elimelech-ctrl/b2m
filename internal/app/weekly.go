@@ -89,7 +89,7 @@ func (a *App) weekKnesset(ctx context.Context) weekSection {
 
 func (a *App) weekCity(ctx context.Context, city string) weekSection {
 	var s weekSection
-	topics := a.count(ctx, "select count(*) from civic_items where kind='city' and published and city=$1 and created_at >= now() - interval '7 days'", city)
+	topics := a.count(ctx, "select count(*) from civic_items where kind in ('city','news') and published and city=$1 and created_at >= now() - interval '7 days'", city)
 	props := a.count(ctx, "select count(*) from issues where city=$1 and created_at >= now() - interval '7 days'", city)
 	answers := a.count(ctx, "select count(*) from issues where city=$1 and official_at >= now() - interval '7 days'", city)
 	joined := a.count(ctx, "select count(*) from residents where city=$1 and level >= 2 and deleted_at is null and created_at >= now() - interval '7 days'", city)
@@ -105,7 +105,7 @@ func (a *App) weekCity(ctx context.Context, city string) weekSection {
 	if joined >= kThresholdVerified {
 		s.Lines = append(s.Lines, fmt.Sprintf("👥 %d תושבים מאומתים חדשים", joined))
 	}
-	s.Items = a.weekItems(ctx, `(select id, 'item', title, 'נושא עירוני חדש', color from civic_items where kind='city' and published and city=$1 and created_at >= now() - interval '7 days' order by created_at desc limit 3)
+	s.Items = a.weekItems(ctx, `(select id, 'item', title, 'נושא עירוני חדש', color from civic_items where kind in ('city','news') and published and city=$1 and created_at >= now() - interval '7 days' order by created_at desc limit 3)
 		union all (select id, 'issue', title, case when official_at >= now() - interval '7 days' then 'התקבלה תגובה רשמית' else 'הצעת תושבים חדשה' end, '' from issues
 			where city=$1 and (created_at >= now() - interval '7 days' or official_at >= now() - interval '7 days') order by greatest(created_at, coalesce(official_at, created_at)) desc limit 3)`, city)
 	s.Items = dedupeWeek(s.Items, 5)
