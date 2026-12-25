@@ -68,6 +68,7 @@ func (a *App) Handler() http.Handler {
 	a.civicRoutes(mux)
 	a.bitiRoutes(mux)
 	a.addressRoutes(mux)
+	a.shareRoutes(mux)
 	a.pageRoutes(mux)
 	return a.middleware(mux)
 }

@@ -401,3 +401,24 @@ dialog::backdrop{background:rgba(5,20,18,.5)}
 .jcard{display:flex;gap:14px;align-items:flex-start}
 .jcard b{display:block;font-size:17px}.jcard .btn{margin-top:8px}
 .hjoin{min-height:40px;padding:0 16px;font-size:15px}
+/* vote popup from shared links */
+.vpop{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:20px;background:rgba(5,25,22,.55);backdrop-filter:blur(3px);animation:fade .25s both}
+.vcard{width:100%;max-width:400px;background:var(--bg);border-radius:28px;padding:22px 20px 18px;display:grid;gap:12px;text-align:center;justify-items:center;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);animation:pop .45s cubic-bezier(.2,.9,.25,1.2) both;border-top:6px solid var(--coral)}
+@keyframes pop{from{opacity:0;transform:scale(.85) translateY(20px)}to{opacity:1;transform:none}}
+.vhd{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.vhd img{border-radius:10px}.vhd b{font-family:Rubik,Assistant,Arial,sans-serif;color:var(--ink);font-size:17px}
+.vcard h2{font-size:21px;line-height:1.35;margin:0}
+.vq2{margin:2px 0 0;font-family:Rubik,Assistant,Arial,sans-serif;font-weight:700;font-size:26px}
+.vbig{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.vbig button{min-height:66px;border-radius:999px;font-family:Rubik,Assistant,Arial,sans-serif;font-weight:700;font-size:24px;transition:transform .15s}
+.vbig button:active{transform:scale(.96)}
+.vy{background:var(--coral);color:#fff;box-shadow:0 14px 26px -14px var(--coral)}
+.vn{background:var(--card);border:2.5px solid var(--ink)!important;color:var(--ink)}
+.vfoot{display:flex;gap:6px;align-items:center;margin:4px 0 0;font-size:12.5px;color:var(--mut)}
+.vfoot svg{width:14px;height:14px}
+/* share sheet */
+.shimg{width:100%;border-radius:16px;margin:12px 0;box-shadow:0 12px 26px -18px rgba(0,0,0,.5)}
+.shgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shb{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:16px;font-weight:700;font-size:16px;text-decoration:none;color:#fff}
+.shb.wa{background:#1fa855}.shb.tg{background:#2aa3e0}.shb.fb{background:#1877f2}.shb.cp{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.shbtn{display:inline-flex;align-items:center;gap:6px}

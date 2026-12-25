@@ -196,6 +196,43 @@ async function enterApp(){
   track('done');
   if(verifyId){ S.tab = 'verify'; await loadVerify(); }
   S.step = 99; await loadData(); render();
+  // shared link (/t/...) or a vote waiting from before joining
+  let open = new URLSearchParams(location.search).get('open'), pend = null;
+  try { pend = JSON.parse(localStorage.getItem('b2me_pending') || 'null'); } catch(e){}
+  if(!S.guest && pend && pend.open){ open = pend.open; try { localStorage.removeItem('b2me_pending'); } catch(e){} }
+  if(open && /^(item|issue):\d+$/.test(open)){
+    const [k, id] = open.split(':');
+    history.replaceState(null, '', '/app');
+    if(k === 'item'){ await act('item', id); } else { S.issue = +id; S.openAnim = true; render(); loadDisc('issue:' + id); }
+    if(pend && !S.guest && pend.value !== undefined){ await act(k === 'item' ? 'ivote' : 'vote', String(pend.value)); }
+    else { S.votePop = open; render(); }
+  }
+}
+function votePopV(){
+  const [k, id] = S.votePop.split(':');
+  const i = k === 'item' ? S.itemData : S.issues.find(x => x.id === +id);
+  if(!i) return '';
+  const locked = k === 'item' ? isLocked(i) : false;
+  return `<div class="vpop" data-a="vpclose"><div class="vcard" role="dialog" aria-modal="true" aria-label="הצבעה">
+  <div class="vhd"><img src="/assets/icon-192.png" alt="" width="36" height="36"><b>B2ME</b><span>אנחנו הכוח</span></div>
+  ${k === 'item' ? cbadge(i.color) : '<span class="cb c-green"><i></i>הצעת תושבים</span>'}
+  <h2>${esc(i.title)}</h2>
+  ${locked ? `<p class="hint">${i.kind === 'bill' ? 'החוק כבר עבר ונעול להצבעה.' : 'הנושא כבר הוכרע ונעול להצבעה.'} אפשר לקרוא מה הוחלט.</p><button type="button" class="cta" data-a="vpclose">לפרטים</button>`
+  : `<p class="vq2">מה דעתך?</p><div class="vbig"><button type="button" class="vy" data-a="vpvote" data-v="${k === 'item' ? 1 : 'yes'}">בעד</button><button type="button" class="vn" data-a="vpvote" data-v="${k === 'item' ? -1 : 'no'}">נגד</button></div>${k === 'item' ? '<button type="button" class="ghost" data-a="vpvote" data-v="0">נמנע</button>' : ''}<button type="button" class="ghost" data-a="vpclose">קודם לקרוא את הפרטים</button>`}
+  <p class="vfoot">${lockI}<span>אף אחד לא רואה איך הצבעת. מוצג רק הסיכום.</span></p></div></div>`;
+}
+function shareV(){
+  const d = S.shareOpen;
+  const enc = encodeURIComponent, msg = `${d.title}\nמה דעתך? בעד או נגד 👇\n${d.url}`;
+  return `<div class="ov" data-a="shareclose"><div class="sheet shs" role="dialog" aria-modal="true" aria-label="שיתוף"><button type="button" class="x" data-a="shareclose" aria-label="סגירה">×</button><div class="grab"></div>
+  <h2 style="font-size:22px">שיתוף להצבעה</h2><p class="hint">כל מי שיקבל את הקישור יראה כרטיס מעוצב עם "בעד או נגד", ויוכל להצביע בלחיצה.</p>
+  <img class="shimg" src="/assets/share-${d.color}.jpg" alt="תצוגה מקדימה של כרטיס השיתוף" loading="lazy">
+  <div class="shgrid">
+    <a class="shb wa" href="https://wa.me/?text=${enc(msg)}" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5.1-1 .1-1.7-.1a15 15 0 0 1-1.6-.6 12 12 0 0 1-4.6-4.1c-.6-.8-1-1.8-1-2.7 0-1 .5-1.5.7-1.7.2-.2.4-.3.6-.3h.4c.1 0 .3 0 .5.4l.7 1.7c.1.1.1.3 0 .4l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1.9 2 1.2 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.7.8c.2.1.4.2.4.3.1.1.1.6-.1 1.2z"/></svg>וואטסאפ</a>
+    <a class="shb tg" href="https://t.me/share/url?url=${enc(d.url)}&text=${enc(d.title + ' · מה דעתך? בעד או נגד')}" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13l-4.8-1.5c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3z"/></svg>טלגרם</a>
+    <a class="shb fb" href="https://www.facebook.com/sharer/sharer.php?u=${enc(d.url)}" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M14 8V6.3c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.1 15.7 2 14.5 2 12 2 10.3 3.5 10.3 6.3V8H7.5v3.2h2.8V22H14V11.2h2.8l.4-3.2z"/></svg>פייסבוק</a>
+    <button type="button" class="shb cp" data-a="sharecopy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>העתקת קישור</button>
+  </div>${navigator.share ? '<button type="button" class="btn alt more" data-a="sharenative">עוד אפשרויות שיתוף</button>' : ''}</div></div>`;
 }
 function issueCard(i){
   const p = pct(i), t = (+i.yes)+(+i.no);
@@ -279,6 +316,7 @@ function sheetV(){
   ${S.letter ? `<div class="letter" style="margin-top:12px">${esc(S.letter.body)}</div><p class="hint">${S.letter.mode==='ai' ? 'נכתב בעזרת AI' : 'נכתב מתבנית'} · ${S.letter.used} מתוך ${S.letter.limit} מכתבים החודש</p><div class="acts"><button type="button" class="btn" data-a="copy">העתק</button><button type="button" class="btn alt" data-a="approve" ${S.letter.approved?'disabled':''}>${S.letter.approved ? 'אושר ✓' : 'אשר את המכתב'}</button></div>` : ''}
   ${i.fund_goal && m.crowdfunding ? (() => { const fp = Math.min(100, Math.round(i.pledged/i.fund_goal*100)); return `<h3 style="font-size:18px;margin-top:20px">גיוס מקומי</h3><div class="track" style="margin-top:8px"><i style="width:0;background:var(--coral)" data-w="${fp}"></i></div><div class="pct"><span>${money(i.pledged)} מתוך ${money(i.fund_goal)}</span><span>${fp}%</span></div><div class="amt">${[20,50,100,200].map(a => `<button type="button" class="chip" data-a="pledge" data-v="${a}">${money(a)}</button>`).join('')}</div><p class="hint">התחייבות בלבד בפיילוט, בלי חיוב. עמלת B2ME: 5%.</p>`; })() : ''}
   ${comms.length ? `<h3 style="font-size:18px;margin-top:20px">מי התחייב</h3><div class="card" style="margin-top:8px">${comms.map(c => `<div class="com"><div class="who"><b>${esc(c.org_name)}</b><small>${esc(c.body||'')}</small></div><span class="pill st-${c.status}">${lab[c.status]}</span></div>`).join('')}</div>` : ''}
+  <div class="srcs"><button type="button" class="btn co shbtn" data-a="share" data-v="issue:${i.id}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>שיתוף להצבעה</button></div>
   ${discV('issue:' + i.id, false)}
   </div></div>`;
 }
@@ -405,7 +443,7 @@ function itemSheetV(){
   ${t >= MIN_VOTES ? `<div class="track tri" style="height:14px"><i style="width:0" data-w="${Math.round(y/t*100)}"></i><i class="ab" style="width:0" data-w="${Math.round(a/t*100)}"></i><i class="no" style="width:0" data-w="${Math.round(n/t*100)}"></i></div><div class="pct"><span><b>${Math.round(y/t*100)}%</b> בעד · ${Math.round(a/t*100)}% נמנעים · ${Math.round(n/t*100)}% נגד</span><span>${fmt(t)} קולות</span></div>` : L ? '' : `<p class="hint">התוצאות יוצגו אחרי ${MIN_VOTES} קולות, כדי שיהיו משמעותיות.</p>`}
   ${i.by_city && Object.keys(i.by_city).length ? `<p class="hint">לפי עיר: ${Object.entries(i.by_city).map(([c,k]) => esc(c) + ' ' + fmt(k)).join(' · ')}</p>` : ''}
   ${i.my_vote !== null && i.my_vote !== undefined && !L ? '<p class="hint">✓ הקול שלך נשמר. אף אחד לא רואה איך הצבעת, רק את הסיכום.</p>' : ''}
-  <div class="srcs">${i.source_url ? `<a class="btn alt" href="${esc(i.source_url)}" target="_blank" rel="noopener">${i.kind === 'bill' ? 'לנוסח הרשמי באתר הכנסת' : 'למקור הרשמי'} ${extI}</a>` : ''}${(i.sources||[]).filter(s => s.url !== i.source_url).map(s => `<a class="btn alt" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || 'מקור')} ${extI}</a>`).join('')}<button type="button" class="btn alt" data-a="bitiabout">ביטי, תסבירי לי</button></div>
+  <div class="srcs"><button type="button" class="btn co shbtn" data-a="share" data-v="item:${i.id}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>שיתוף להצבעה</button>${i.source_url ? `<a class="btn alt" href="${esc(i.source_url)}" target="_blank" rel="noopener">${i.kind === 'bill' ? 'לנוסח הרשמי באתר הכנסת' : 'למקור הרשמי'} ${extI}</a>` : ''}${(i.sources||[]).filter(s => s.url !== i.source_url).map(s => `<a class="btn alt" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || 'מקור')} ${extI}</a>`).join('')}<button type="button" class="btn alt" data-a="bitiabout">ביטי, תסבירי לי</button></div>
   ${discV('item:' + i.id, L)}
   </div></div>`;
 }
@@ -457,7 +495,7 @@ function appV(){
   const tabs = [['home','בית'],['city','עיר'],['new',''],['nat','מדינה'],['me','אני']];
   app.innerHTML = `<header class="top"><div class="hood"><b>${esc(cityName())}${S.me.hood ? ' · ' + esc(S.me.hood) : ''}</b><small>${S.summary && +S.summary.verified >= MIN_VERIFIED ? fmt(S.summary.verified) + ' תושבים מאומתים ב-B2ME' : 'אנחנו הכוח · פיילוט בכל הארץ'}</small></div>${S.guest ? '<button type="button" class="btn co hjoin" data-a="join">הצטרפות</button>' : `<span class="badge">${LVL[S.me.level]}</span><div class="av" aria-hidden="true">${esc((S.me.name||'?').slice(0,1))}</div>`}</header>
   <main class="scr" id="scr" data-tab="${S.tab}">${views[S.tab]()}</main>
-  <nav class="tabs" aria-label="ניווט">${tabs.map(([k,l]) => k === 'new' ? `<button type="button" class="plus ${S.tab===k?'on':''}" data-a="tab" data-v="new" aria-label="הצעה חדשה"><span>${ICONS.plus}</span></button>` : `<button type="button" class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${ICONS[k]}${l}</button>`).join('')}</nav>${S.issue ? sheetV() : ''}${S.item ? itemSheetV() : ''}${S.joinOpen ? joinV(S.joinWhat || 'להשתתף') : ''}${!S.biti.open && S.tab !== 'verify' ? '<button type="button" class="bfab" data-a="biti" aria-label="ביטי, המדריכה של B2ME"><span><img src="/assets/biti-face.webp" alt="" width="54" height="54"></span><em>ביטי</em></button>' : ''}${bitiV()}`;
+  <nav class="tabs" aria-label="ניווט">${tabs.map(([k,l]) => k === 'new' ? `<button type="button" class="plus ${S.tab===k?'on':''}" data-a="tab" data-v="new" aria-label="הצעה חדשה"><span>${ICONS.plus}</span></button>` : `<button type="button" class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${ICONS[k]}${l}</button>`).join('')}</nav>${S.issue ? sheetV() : ''}${S.item ? itemSheetV() : ''}${S.joinOpen ? joinV(S.joinWhat || 'להשתתף') : ''}${S.votePop ? votePopV() : ''}${S.shareOpen ? shareV() : ''}${!S.biti.open && S.tab !== 'verify' ? '<button type="button" class="bfab" data-a="biti" aria-label="ביטי, המדריכה של B2ME"><span><img src="/assets/biti-face.webp" alt="" width="54" height="54"></span><em>ביטי</em></button>' : ''}${bitiV()}`;
   const scr = app.querySelector('#scr'); scr.scrollTop = keep;
   const sh = app.querySelector('.sheet'); if(sh) sh.scrollTop = keepSh;
   if(S.biti.open){ const bm = document.getElementById('bmsgs'); if(bm && S.bkeep !== undefined) bm.scrollTop = S.bkeep; const vd = document.getElementById('b-vid'); if(vd){ vd.muted = !S.biti.sound; if(S.bvt) vd.currentTime = S.bvt; vd.play().catch(() => {}); } }
@@ -484,6 +522,15 @@ async function act(a, v, t){
     switch(a){
     case 'join': S.joinOpen = false; S.item = null; S.issue = null; S.biti.open = false; S.guest = false; S.me = null; S.step = 0; history.replaceState(null, '', '/app?join=1'); return render();
     case 'joinclose': S.joinOpen = false; return render();
+    case 'vpclose': S.votePop = null; return render();
+    case 'vpvote': { const open = S.votePop, k = open.split(':')[0]; S.votePop = null;
+      if(S.guest){ try { localStorage.setItem('b2me_pending', JSON.stringify({open, value: k === 'item' ? +v : v})); } catch(e){} S.joinWhat = 'שהקול שלך ייספר'; S.joinOpen = true; return render(); }
+      return act(k === 'item' ? 'ivote' : 'vote', v); }
+    case 'share': { const [k, id] = v.split(':'); const it = k === 'item' ? S.itemData : S.issues.find(x => x.id === +id); if(!it) return;
+      S.shareOpen = {url: location.origin + '/t/' + k + '/' + id, title: it.title, color: k === 'item' ? it.color : 'issue'}; return render(); }
+    case 'shareclose': S.shareOpen = null; return render();
+    case 'sharecopy': { try { await navigator.clipboard.writeText(S.shareOpen.url); toast('הקישור הועתק'); } catch(e){ prompt('העתק את הקישור:', S.shareOpen.url); } return; }
+    case 'sharenative': { try { await navigator.share({title: S.shareOpen.title, text: S.shareOpen.title + ' · מה דעתך? בעד או נגד', url: S.shareOpen.url}); } catch(e){} return; }
     case 'peek': S.guest = true; S.me = guestMe(); S.step = 99; history.replaceState(null, '', '/app'); await loadData(); return render();
     case 'citypick': { const c = prompt('באיזו עיר או יישוב לצפות?', cityName()); if(!c || c.trim().length < 2) return; S.me.city = c.trim(); try { localStorage.setItem('b2me_city', S.me.city); } catch(e){} S.nat.loaded = false; await loadData(); render(); return toast('מציגים את ' + S.me.city); }
     case 'next': return next();
@@ -596,7 +643,7 @@ async function prepDoc(f){
   } catch(e){ return f; }
 }
 app.addEventListener('submit', e => e.preventDefault());
-app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'f-street'){ e.preventDefault(); if(S.loc && S.loc.sug && S.loc.sug.length) act('acpick', '0'); return; } if(e.key === 'Enter' && e.target.id === 'b-in' && !e.shiftKey){ e.preventDefault(); return bitiAsk(e.target.value); } if(e.key === 'Escape' && S.biti.open){ S.biti.open = false; return render(); } if(e.key === 'Escape' && S.item){ S.item = null; S.itemData = null; return render(); } if(e.key === 'Enter' && S.step < 99 && e.target.matches('input')){ e.preventDefault(); const b = document.getElementById('next'); if(b && !b.disabled) next(); } if(e.key === 'Escape' && S.issue){ S.issue = null; render(); } });
+app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'f-street'){ e.preventDefault(); if(S.loc && S.loc.sug && S.loc.sug.length) act('acpick', '0'); return; } if(e.key === 'Enter' && e.target.id === 'b-in' && !e.shiftKey){ e.preventDefault(); return bitiAsk(e.target.value); } if(e.key === 'Escape' && (S.votePop || S.shareOpen || S.joinOpen)){ S.votePop = null; S.shareOpen = null; S.joinOpen = false; return render(); } if(e.key === 'Escape' && S.biti.open){ S.biti.open = false; return render(); } if(e.key === 'Escape' && S.item){ S.item = null; S.itemData = null; return render(); } if(e.key === 'Enter' && S.step < 99 && e.target.matches('input')){ e.preventDefault(); const b = document.getElementById('next'); if(b && !b.disabled) next(); } if(e.key === 'Escape' && S.issue){ S.issue = null; render(); } });
 dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
 
 
