@@ -15,6 +15,9 @@ func (a *App) pageRoutes(m *http.ServeMux) {
 				http.NotFound(w, r)
 				return
 			}
+			if name == "home.html" {
+				b = homeSlogan(b, r)
+			}
 			// link previews (WhatsApp, Facebook) need absolute addresses
 			if bytes.Contains(b, []byte("{{BASE}}")) {
 				base := a.Cfg.BaseURL

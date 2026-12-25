@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>B2ME · הכוח בידיים שלנו</title>
 <meta name="description" content="B2ME מחזירה את ההחלטות לאנשים שחיים אותן. תושבים מאומתים מצביעים, מדברים ועוקבים אחרי מה שקורה באמת: בשכונה, בעיר ובמדינה. אנחנו הכוח.">
-<meta property="og:title" content="B2ME · הכוח בידיים שלנו">
-<meta property="og:description" content="כולם בשביל אחד, ואחד בשביל כולם. מצביעים יחד על מה שקורה בשכונה, בעיר ובמדינה. בואו להיות חלק.">
+<meta property="og:title" content="{{SLOGAN}} · B2ME">
+<meta property="og:description" content="{{SLOGAN_DESC}}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="B2ME · אנחנו הכוח">
 <meta property="og:locale" content="he_IL">
-<meta property="og:url" content="{{BASE}}/">
-<meta property="og:image" content="{{BASE}}/assets/share-home-v1.jpg">
+<meta property="og:url" content="{{BASE}}/?s={{SLOGAN_N}}">
+<meta property="og:image" content="{{BASE}}/assets/share-slogan-{{SLOGAN_N}}.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="ביטי, המדריכה של B2ME, מזמינה להצטרף: כולם בשביל אחד, ואחד בשביל כולם">
+<meta property="og:image:alt" content="ביטי, המדריכה של B2ME: {{SLOGAN}}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -234,7 +234,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px}
     <span class="kick">B2ME · אנחנו הכוח</span>
     <h1>הכוח <em>בידיים שלנו.</em></h1>
     <p class="lead">B2ME מחזירה את ההחלטות לאנשים שחיים אותן. כל אחד מאיתנו מצביע על מה שקורה באמת סביבו: ברחוב, בעיר ובמדינה. קול אחד אמיתי לכל אדם, בלי מתווכים ובלי רעש.</p>
-    <div class="cta"><a class="btn pri" href="/app?join=1" id="hero-cta">אני חלק מהכוח</a><a class="btn sec" href="/app">לצפות בנושאים</a></div>
+    <div class="cta"><a class="btn pri" href="/app?join=1" id="hero-cta">אני חלק מהכוח</a><a class="btn sec" href="/app">לצפות בנושאים</a><button type="button" class="btn sec" data-share><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>לשתף עם חברים</span></button></div>
     <div class="brec"><div class="av"><img src="/assets/biti-face.webp" alt="ביטי"></div><div class="say"><div>היי, אני ביטי. בואו להיות חלק, אני אלווה אתכם בכל צעד.</div><button type="button" id="brec" hidden>🔊 לשמוע אותי</button></div></div>
     <div class="tick" aria-label="כולם בשביל אחד, ואחד בשביל כולם · אנחנו הכוח · אנחנו הריבון · כוחנו באחדותנו · הכוח בידיים שלנו · אנחנו הולכים לעשות שינוי לטובה"><div class="tk" id="tk"></div></div>
   </div>
@@ -371,7 +371,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px}
 <section class="final"><img class="bfull" src="/assets/biti-full.webp" alt="" aria-hidden="true" loading="lazy"><div class="wrap rv">
   <h2>אנחנו לא מחכים לשינוי.<br><em>אנחנו עושים אותו.</em></h2>
   <p>הצטרפות לוקחת פחות משתי דקות. מהרגע הזה, הקול שלך נספר.</p>
-  <a class="btn pri" href="/app?join=1" id="final-cta">אני חלק מהכוח</a>
+  <a class="btn pri" href="/app?join=1" id="final-cta">אני חלק מהכוח</a> <button type="button" class="btn sec" data-share><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>לשתף עם חברים</span></button>
 </div></section>
 </main>
 
@@ -391,6 +391,17 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px}
     for(const k in c){ const [kind, color] = k.split(':'); if(kind === 'bill') bills += +c[k]; if(color === 'green' || color === 'orange') open += +c[k]; if(color === 'red') locked += +c[k]; }
     count(document.getElementById('s-bills'), bills); count(document.getElementById('s-open'), open); count(document.getElementById('s-locked'), locked); if(+s.votes >= 100) count(document.getElementById('s-votes'), +s.votes); else { const v = document.getElementById('s-votes'); v.textContent = '3'; v.nextElementSibling.textContent = 'רמות השפעה: שכונה, עיר ומדינה'; }
   }).catch(() => {});
+  // every share carries another slogan: /?s=1 … /?s=6, each with its own card (see slogans.go)
+  const SH = S.slice(0, 6), base = location.origin + '/?s=';
+  let turn; try { turn = +localStorage.getItem('b2me_share'); } catch(e){}
+  if(!(turn >= 1 && turn <= 6)) turn = 1 + Math.floor(Math.random() * 6);
+  function nextShare(){ turn = turn % 6 + 1; try { localStorage.setItem('b2me_share', turn); } catch(e){} history.replaceState(history.state, '', '/?s=' + turn + location.hash); }
+  nextShare();
+  document.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', async () => {
+    const url = base + turn, text = SH[turn - 1]; nextShare();
+    if(navigator.share){ try { await navigator.share({title:'B2ME', text, url}); } catch(e){} return; }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + url), '_blank', 'noopener');
+  }));
   // slogans: the one nearest the middle of the screen lights up
   const lis = [...document.querySelectorAll('#slog li')];
   const lit = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('lit', e.isIntersecting)), {rootMargin:'-42% 0px -42% 0px'});
