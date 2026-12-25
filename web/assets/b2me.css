@@ -519,3 +519,5 @@ html.lang-ar body,html.lang-ar button,html.lang-ar input{font-family:"Noto Sans 
 .bm.blim{display:flex;flex-direction:column;gap:6px}
 .bm.blim span{color:var(--mut)}
 .bm.blim .btn{align-self:flex-start;margin-top:4px}
+
+.tmedia{display:grid;gap:10px;margin:14px 0}.tmedia img,.tmedia video{display:block;width:100%;border-radius:16px;background:#0a2b28}.tmedia video{max-height:62vh;object-fit:contain}

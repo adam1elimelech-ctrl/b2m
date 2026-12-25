@@ -126,7 +126,7 @@ func (a *App) long(fn handlerFunc) handlerFunc {
 // ---------- public reading ----------
 
 const civicCols = `c.id, c.kind, c.title, c.summary, c.outcome, c.status_label, c.stage, c.color, c.category, c.subtype, c.city,
-	c.amount_ils, c.source_url, c.sources, c.reopened_note, c.is_continuation, c.knesset, c.decided_at, c.source_updated_at, c.created_at,
+	c.amount_ils, c.source_url, c.sources, c.reopened_note, c.is_continuation, c.knesset, c.decided_at, c.source_updated_at, c.created_at, c.image_url, c.video_url, c.vote_question,
 	(select count(*) filter (where v.value=1) from civic_votes v where v.item_id=c.id) as yes,
 	(select count(*) filter (where v.value=-1) from civic_votes v where v.item_id=c.id) as no,
 	(select count(*) filter (where v.value=0) from civic_votes v where v.item_id=c.id) as abstain,
@@ -707,13 +707,24 @@ type civicInput struct {
 	Published    *bool   `json:"published"`
 	ReopenedNote *string `json:"reopened_note"`
 	Subtype      *string `json:"subtype"`
+	ImageURL     *string `json:"image_url"`
+	VideoURL     *string `json:"video_url"`
+	VoteQuestion *string `json:"vote_question"`
 	Sources      []struct {
 		Title string `json:"title"`
 		URL   string `json:"url"`
 	} `json:"sources"`
 }
 
+// photos and videos of topics are files of the site itself
+var topicMediaRe = regexp.MustCompile(`^/assets/topics/[a-z0-9-]+\.(jpg|mp4)$`)
+
 func (in civicInput) validate() error {
+	for _, u := range []*string{in.ImageURL, in.VideoURL} {
+		if u != nil && *u != "" && !topicMediaRe.MatchString(*u) {
+			return errf(400, "תמונה או סרטון חייבים להיות קובץ מתוך /assets/topics/")
+		}
+	}
 	if in.Kind != nil && *in.Kind != "bill" && *in.Kind != "gov" && *in.Kind != "budget" && *in.Kind != "city" && *in.Kind != "news" {
 		return errf(400, "סוג לא מוכר")
 	}
@@ -757,9 +768,9 @@ func (a *App) admCivicNew(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	sb, _ := json.Marshal(srcs)
 	var id int64
-	err := a.DB.QueryRowContext(r.Context(), `insert into civic_items (kind, source, external_id, title, summary, outcome, color, status_label, category, city, amount_ils, source_url, published, source_updated_at, subtype, sources)
-		values ($1,'admin',gen_random_uuid()::text,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now(),$12,$13) returning id`,
-		*in.Kind, strings.TrimSpace(*in.Title), nz(in.Summary), nz(in.Outcome), color, nz(in.StatusLabel), nz(in.Category), nz(in.City), in.AmountILS, nz(in.SourceURL), pub, nz(in.Subtype), sb).Scan(&id)
+	err := a.DB.QueryRowContext(r.Context(), `insert into civic_items (kind, source, external_id, title, summary, outcome, color, status_label, category, city, amount_ils, source_url, published, source_updated_at, subtype, sources, image_url, video_url, vote_question)
+		values ($1,'admin',gen_random_uuid()::text,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now(),$12,$13,$14,$15,$16) returning id`,
+		*in.Kind, strings.TrimSpace(*in.Title), nz(in.Summary), nz(in.Outcome), color, nz(in.StatusLabel), nz(in.Category), nz(in.City), in.AmountILS, nz(in.SourceURL), pub, nz(in.Subtype), sb, nz(in.ImageURL), nz(in.VideoURL), nz(in.VoteQuestion)).Scan(&id)
 	if err == nil && pub && (*in.Kind == "city" || *in.Kind == "news") {
 		a.onCityTopic(r.Context(), id)
 	}
@@ -819,6 +830,15 @@ func (a *App) admCivicPatch(w http.ResponseWriter, r *http.Request) (any, error)
 	}
 	if in.Subtype != nil {
 		set("subtype", nz(in.Subtype))
+	}
+	if in.ImageURL != nil {
+		set("image_url", nz(in.ImageURL))
+	}
+	if in.VideoURL != nil {
+		set("video_url", nz(in.VideoURL))
+	}
+	if in.VoteQuestion != nil {
+		set("vote_question", nz(in.VoteQuestion))
 	}
 	if in.Published != nil {
 		set("published", *in.Published)

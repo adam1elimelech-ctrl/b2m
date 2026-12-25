@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"html/template"
+	"io/fs"
 	"net/http"
 	"strconv"
 	"strings"
@@ -52,9 +53,9 @@ func (a *App) sharePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var title, color string
-	var summary sql.NullString
+	var summary, photo sql.NullString
 	if kind == "item" {
-		err = a.DB.QueryRowContext(r.Context(), "select title, color, coalesce(summary, outcome, status_label) from civic_items where id=$1 and published", id).Scan(&title, &color, &summary)
+		err = a.DB.QueryRowContext(r.Context(), "select title, color, coalesce(summary, outcome, status_label), image_url from civic_items where id=$1 and published", id).Scan(&title, &color, &summary, &photo)
 	} else {
 		color = "issue"
 		err = a.DB.QueryRowContext(r.Context(), "select title, description from issues where id=$1", id).Scan(&title, &summary)
@@ -71,11 +72,18 @@ func (a *App) sharePage(w http.ResponseWriter, r *http.Request) {
 	if summary.Valid && strings.TrimSpace(summary.String) != "" {
 		desc = clipRunes(summary.String, 150) + " · מה דעתך? בעד או נגד."
 	}
+	image := "/assets/share-" + color + ".jpg"
+	// a topic with its own photo has a 1200x630 card next to it: name.jpg -> name-share.jpg
+	if card := strings.TrimSuffix(photo.String, ".jpg") + "-share.jpg"; photo.String != "" {
+		if _, err := fs.Stat(a.Web, strings.TrimPrefix(card, "/")); err == nil {
+			image = card
+		}
+	}
 	data := map[string]any{
 		"Title": clipRunes(title, 110),
 		"Desc":  desc,
 		"URL":   base + r.URL.Path,
-		"Image": base + "/assets/share-" + color + ".jpg",
+		"Image": base + image,
 		"App":   "/app?open=" + kind + ":" + strconv.FormatInt(id, 10),
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

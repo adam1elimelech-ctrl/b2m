@@ -303,7 +303,7 @@ function votePopV(){
   ${k === 'item' ? cbadge(i.color) : '<span class="cb c-green"><i></i>הצעת תושבים</span>'}
   <h2>${esc(i.title)}</h2>
   ${locked ? `<p class="hint">${i.kind === 'bill' ? 'החוק כבר עבר ונעול להצבעה.' : 'הנושא כבר הוכרע ונעול להצבעה.'} אפשר לקרוא מה הוחלט.</p><button type="button" class="cta" data-a="vpclose">לפרטים</button>`
-  : `<p class="vq2">מה דעתך?</p><div class="vbig"><button type="button" class="vy" data-a="vpvote" data-v="${k === 'item' ? 1 : 'yes'}">בעד</button><button type="button" class="vn" data-a="vpvote" data-v="${k === 'item' ? -1 : 'no'}">נגד</button></div>${k === 'item' ? '<button type="button" class="ghost" data-a="vpvote" data-v="0">נמנע</button>' : ''}<button type="button" class="ghost" data-a="vpclose">קודם לקרוא את הפרטים</button>`}
+  : `<p class="vq2">${esc(i.vote_question || 'מה דעתך?')}</p><div class="vbig"><button type="button" class="vy" data-a="vpvote" data-v="${k === 'item' ? 1 : 'yes'}">בעד</button><button type="button" class="vn" data-a="vpvote" data-v="${k === 'item' ? -1 : 'no'}">נגד</button></div>${k === 'item' ? '<button type="button" class="ghost" data-a="vpvote" data-v="0">נמנע</button>' : ''}<button type="button" class="ghost" data-a="vpclose">קודם לקרוא את הפרטים</button>`}
   <p class="vfoot">${lockI}<span>אף אחד לא רואה איך הצבעת. מוצג רק הסיכום.</span></p></div></div>`;
 }
 function shareV(){
@@ -555,10 +555,11 @@ function itemSheetV(){
   <h2>${esc(i.title)}</h2>
   ${i.reopened_note ? `<div class="bnr c-green"><i class="dot c-green"></i><div><b>נפתח מחדש לדיון</b><span>${esc(i.reopened_note)}</span></div></div>` : banner}
   ${i.kind === 'bill' && i.color !== 'gray' ? `<ol class="bstg">${BILL_STAGES.map((s,k) => `<li class="${k < i.stage ? 'done' : k === i.stage ? 'now' : ''}"><i></i><span>${s}</span></li>`).join('')}</ol>` : ''}
+  ${i.image_url || i.video_url ? `<div class="tmedia">${i.image_url ? `<img src="${esc(i.image_url)}" alt="תמונה: ${esc(i.title)}" loading="lazy">` : ''}${i.video_url ? `<video src="${esc(i.video_url)}" poster="${esc(i.video_url.replace('.mp4','-poster.jpg'))}" controls playsinline muted preload="none" aria-label="סרטון: ${esc(i.title)}"></video>` : ''}</div>` : ''}
   ${i.summary ? `<p class="lead2">${esc(i.summary)}</p>` : ''}
   ${i.amount_ils ? `<p class="amt-b">${money(i.amount_ils)}</p>` : ''}
   ${i.is_continuation ? '<p class="hint">ההצעה עברה מהכנסת הקודמת בדין רציפות, ולכן היא עדיין על הפרק.</p>' : ''}
-  ${!L ? `<p class="vq">מה דעתך?</p><div class="vote v3"><button type="button" class="y ${i.my_vote===1?'on':''}" data-a="ivote" data-v="1">בעד</button><button type="button" class="ab ${i.my_vote===0?'on':''}" data-a="ivote" data-v="0">נמנע</button><button type="button" class="n ${i.my_vote===-1?'on':''}" data-a="ivote" data-v="-1">נגד</button></div>` : '<div style="height:10px"></div>'}
+  ${!L ? `<p class="vq">${esc(i.vote_question || 'מה דעתך?')}</p><div class="vote v3"><button type="button" class="y ${i.my_vote===1?'on':''}" data-a="ivote" data-v="1">בעד</button><button type="button" class="ab ${i.my_vote===0?'on':''}" data-a="ivote" data-v="0">נמנע</button><button type="button" class="n ${i.my_vote===-1?'on':''}" data-a="ivote" data-v="-1">נגד</button></div>` : '<div style="height:10px"></div>'}
   ${t >= MIN_VOTES ? `<div class="track tri" style="height:14px"><i style="width:0" data-w="${Math.round(y/t*100)}"></i><i class="ab" style="width:0" data-w="${Math.round(a/t*100)}"></i><i class="no" style="width:0" data-w="${Math.round(n/t*100)}"></i></div><div class="pct"><span><b>${Math.round(y/t*100)}%</b> בעד · ${Math.round(a/t*100)}% נמנעים · ${Math.round(n/t*100)}% נגד</span><span>${fmt(t)} קולות</span></div>` : L ? '' : `<p class="hint">התוצאות יוצגו אחרי ${MIN_VOTES} קולות, כדי שיהיו משמעותיות.</p>`}
   ${gapV(i)}
   ${i.by_city && Object.keys(i.by_city).length ? `<p class="hint">לפי עיר: ${Object.entries(i.by_city).map(([c,k]) => esc(c) + ' ' + fmt(k)).join(' · ')}</p>` : ''}
