@@ -97,7 +97,7 @@ func (a *App) verifyDecide(w http.ResponseWriter, r *http.Request) (any, error) 
 	verified := res.Level >= 2
 	var area any
 	if verified {
-		area = res.Hood
+		area = strings.Trim(res.Hood+", "+res.City, ", ")
 	}
 	if _, err := a.DB.ExecContext(ctx, `update verify_requests set status='approved', resident_id=$2, verified=$3, area=$4, level=$5, charged=$6, completed_at=now() where id::text=$1`,
 		r.PathValue("id"), res.ID, verified, area, res.Level, price); err != nil {

@@ -307,16 +307,16 @@ func (a *App) admIssues(w http.ResponseWriter, r *http.Request) (any, error) {
 
 func (a *App) admNewIssue(w http.ResponseWriter, r *http.Request) (any, error) {
 	var in struct {
-		Title, Description, Category, Scope, Hood string
-		Political                                 bool
-		FundGoal                                  *float64 `json:"fund_goal"`
+		Title, Description, Category, Scope, Hood, City string
+		Political                                       bool
+		FundGoal                                        *float64 `json:"fund_goal"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		return nil, err
 	}
 	var id int64
-	err := a.DB.QueryRowContext(r.Context(), "insert into issues (title, description, category, scope, hood, political, fund_goal) values ($1,$2,$3,coalesce(nullif($4,''),'שכונה'),$5,$6,$7) returning id",
-		strings.TrimSpace(in.Title), in.Description, in.Category, in.Scope, in.Hood, in.Political, in.FundGoal).Scan(&id)
+	err := a.DB.QueryRowContext(r.Context(), "insert into issues (title, description, category, scope, hood, political, fund_goal, city) values ($1,$2,$3,coalesce(nullif($4,''),'שכונה'),$5,$6,$7,coalesce(nullif($8,''),'ירושלים')) returning id",
+		strings.TrimSpace(in.Title), in.Description, in.Category, in.Scope, in.Hood, in.Political, in.FundGoal, strings.TrimSpace(in.City)).Scan(&id)
 	return map[string]int64{"id": id}, err
 }
 
@@ -704,9 +704,9 @@ func (a *App) admSandbox(w http.ResponseWriter, r *http.Request) (any, error) {
 func (a *App) admHoodReport(w http.ResponseWriter, r *http.Request) (any, error) {
 	k := a.kThreshold(r.Context())
 	rows, err := a.queryJSON(r.Context(), `with base as (
-		  select r.hood, i.category, count(*) as voters, round(100.0 * count(*) filter (where v.value='yes') / count(*)) as yes_pct
+		  select r.city || ' · ' || r.hood as hood, i.category, count(*) as voters, round(100.0 * count(*) filter (where v.value='yes') / count(*)) as yes_pct
 		    from votes v join residents r on r.id=v.resident_id join issues i on i.id=v.issue_id
-		   where v.counted and r.hood is not null group by r.hood, i.category)
+		   where v.counted and r.hood is not null group by r.city, r.hood, i.category)
 		select hood, category, case when voters >= $1 then voters end as voters, case when voters >= $1 then yes_pct end as yes_pct, voters < $1 as hidden
 		  from base order by hood, category`, k)
 	return map[string]any{"k": k, "rows": rows}, err

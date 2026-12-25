@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/lib/pq"
 )
@@ -20,6 +21,7 @@ type resident struct {
 	ID        string
 	Name      string
 	Hood      string
+	City      string
 	Level     int
 	PhoneOK   bool
 	LocMethod string
@@ -72,10 +74,11 @@ func (a *App) currentResident(r *http.Request) (*resident, error) {
 	var checks []byte
 	var phoneAt sql.NullTime
 	var name, hood, loc sql.NullString
-	err = a.DB.QueryRowContext(r.Context(), `select r.id, r.name, r.hood, r.level, r.phone_verified_at, r.loc_method, r.loc_checks, r.doc_status, r.interests, r.onboarded
+	var city sql.NullString
+	err = a.DB.QueryRowContext(r.Context(), `select r.id, r.name, r.hood, r.city, r.level, r.phone_verified_at, r.loc_method, r.loc_checks, r.doc_status, r.interests, r.onboarded
 		from sessions s join residents r on r.id = s.resident_id
 		where s.token_hash = $1 and s.expires_at > now() and r.deleted_at is null`, a.hash("tok:"+c.Value)).
-		Scan(&res.ID, &name, &hood, &res.Level, &phoneAt, &loc, &checks, &res.DocStatus, pq.Array(&res.Interests), &res.Onboarded)
+		Scan(&res.ID, &name, &hood, &city, &res.Level, &phoneAt, &loc, &checks, &res.DocStatus, pq.Array(&res.Interests), &res.Onboarded)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -83,6 +86,10 @@ func (a *App) currentResident(r *http.Request) (*resident, error) {
 		return nil, err
 	}
 	res.Name, res.Hood, res.LocMethod, res.PhoneOK = name.String, hood.String, loc.String, phoneAt.Valid
+	res.City = city.String
+	if res.City == "" {
+		res.City = "ירושלים"
+	}
 	_ = json.Unmarshal(checks, &res.LocChecks)
 	return &res, nil
 }
@@ -352,51 +359,59 @@ func (a *App) apiLocation(w http.ResponseWriter, r *http.Request) (any, error) {
 		Accuracy float64 `json:"accuracy"`
 		TZ       string  `json:"tz"`
 		Hood     string  `json:"hood"`
+		City     string  `json:"city"`
 		Street   string  `json:"street"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		return nil, err
 	}
 	ctx := r.Context()
-	checks := map[string]any{"tz_israel": in.TZ == "Asia/Jerusalem", "checked_at": time.Now().UTC()}
+	checks := map[string]any{"tz_israel": israelTZ[in.TZ], "checked_at": time.Now().UTC()}
 	for k, v := range a.ipCheck(ctx, clientIP(r)) {
 		checks["ip_"+k] = v
 		if k == "vpn_or_proxy" {
 			checks["vpn_or_proxy"] = v
 		}
 	}
-	hood, street := "", ""
+	hood, street, city := "", "", ""
+	clip := func(s string, n int) string {
+		s = strings.TrimSpace(s)
+		if len([]rune(s)) > n {
+			s = string([]rune(s)[:n])
+		}
+		return s
+	}
 	switch in.Method {
 	case "gps":
 		if in.Lat == 0 || in.Lng == 0 {
 			return nil, errf(400, "לא התקבל מיקום")
 		}
-		var inArea bool
-		hood, inArea = nearestHood(in.Lat, in.Lng)
-		checks["gps_in_area"] = inArea
+		c, h, inIsrael, err := a.locate(ctx, in.Lat, in.Lng)
+		if err != nil {
+			a.Log.Warn("locate", "err", err)
+			return nil, errf(502, "לא הצלחנו לזהות את העיר כרגע. נסה שוב, או הזן כתובת ידנית")
+		}
+		checks["gps_in_area"] = inIsrael
 		checks["gps_accuracy_m"] = int(in.Accuracy)
-		if !inArea {
-			hood = ""
+		if inIsrael {
+			city, hood = clip(c, 40), clip(h, 40)
 		}
 	case "manual":
-		if !validHood(in.Hood) {
-			return nil, errf(400, "בחר שכונה מהרשימה")
-		}
-		hood, street = in.Hood, strings.TrimSpace(in.Street)
-		if len([]rune(street)) > 60 {
-			street = string([]rune(street)[:60])
+		city, hood, street = clip(in.City, 40), clip(in.Hood, 40), clip(in.Street, 60)
+		if utf8.RuneCountInString(city) < 2 {
+			return nil, errf(400, "בחר עיר או יישוב")
 		}
 	default:
 		return nil, errf(400, "שיטת אימות לא מוכרת")
 	}
 	cb, _ := json.Marshal(checks)
 	// The coordinates themselves are discarded here: only the neighbourhood and the check results are stored.
-	if _, err := a.DB.ExecContext(ctx, "update residents set loc_method=$2, loc_checks=$3, hood=nullif($4,''), street=nullif($5,''), updated_at=now() where id=$1",
-		res.ID, in.Method, cb, hood, street); err != nil {
+	if _, err := a.DB.ExecContext(ctx, "update residents set loc_method=$2, loc_checks=$3, hood=nullif($4,''), street=nullif($5,''), city=coalesce(nullif($6,''), city), updated_at=now() where id=$1",
+		res.ID, in.Method, cb, hood, street, city); err != nil {
 		return nil, err
 	}
 	lvl, err := a.recomputeLevel(ctx, res.ID)
-	return map[string]any{"hood": hood, "checks": checks, "level": lvl}, err
+	return map[string]any{"hood": hood, "city": city, "checks": checks, "level": lvl}, err
 }
 
 const maxDocBytes = 8 << 20
@@ -443,8 +458,12 @@ func (a *App) apiDoc(w http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (a *App) apiHoods(w http.ResponseWriter, r *http.Request) (any, error) {
+	city := "ירושלים"
+	if res, _ := a.currentResident(r); res != nil {
+		city = res.City
+	}
 	return a.queryJSON(r.Context(), `select hood, count(*) filter (where level >= 2) as verified, count(*) as total
-		from residents where deleted_at is null and hood is not null group by hood order by verified desc`)
+		from residents where deleted_at is null and hood is not null and city = $1 group by hood order by verified desc limit 60`, city)
 }
 
 // ---------- issues & votes ----------
@@ -462,9 +481,9 @@ func (a *App) apiIssues(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	uid, hood := "", r.URL.Query().Get("hood")
+	uid, hood, city := "", r.URL.Query().Get("hood"), "ירושלים"
 	if res != nil {
-		uid = res.ID
+		uid, city = res.ID, res.City
 		if hood == "" {
 			hood = res.Hood
 		}
@@ -477,8 +496,8 @@ func (a *App) apiIssues(w http.ResponseWriter, r *http.Request) (any, error) {
 		(select coalesce(sum(amount),0) from donations d where d.issue_id=i.id) as pledged,
 		(select value from votes mv where mv.issue_id=i.id and mv.resident_id::text = $1) as my_vote
 		from issues i left join votes v on v.issue_id = i.id
-		where ($2 = '' or i.hood = $2 or i.scope = 'עיר') and (not $3 or not i.political)
-		group by i.id order by i.stage, count(v.*) desc, i.created_at desc limit 200`, uid, hood, election)
+		where i.city = $4 and ($2 = '' or i.hood = $2 or i.scope = 'עיר') and (not $3 or not i.political)
+		group by i.id order by i.stage, count(v.*) desc, i.created_at desc limit 200`, uid, hood, election, city)
 }
 
 func (a *App) apiNewIssue(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -507,8 +526,8 @@ func (a *App) apiNewIssue(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, errf(400, "התיאור ארוך מדי")
 	}
 	var id int64
-	if err := a.DB.QueryRowContext(r.Context(), "insert into issues (title, description, category, scope, hood, author_id) values ($1,$2,$3,$4,$5,$6) returning id",
-		in.Title, strings.TrimSpace(in.Description), in.Category, in.Scope, res.Hood, res.ID).Scan(&id); err != nil {
+	if err := a.DB.QueryRowContext(r.Context(), "insert into issues (title, description, category, scope, hood, city, author_id) values ($1,$2,$3,$4,$5,$6,$7) returning id",
+		in.Title, strings.TrimSpace(in.Description), in.Category, in.Scope, res.Hood, res.City, res.ID).Scan(&id); err != nil {
 		return nil, err
 	}
 	return map[string]int64{"id": id}, nil
@@ -579,10 +598,13 @@ func (a *App) apiLetter(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, errf(402, "הגעת למכסת המכתבים החודשית. B2ME Pro מאפשר עד %d מכתבים בחודש", q.Pro)
 	}
 	var in letterInput
-	if err := a.DB.QueryRowContext(ctx, `select i.title, coalesce(i.description,''), coalesce(i.hood,''),
+	if err := a.DB.QueryRowContext(ctx, `select i.title, coalesce(i.description,''), coalesce(i.hood,''), i.city,
 		count(v.*) filter (where v.value='yes' and v.counted), count(v.*) filter (where v.value='no' and v.counted)
-		from issues i left join votes v on v.issue_id=i.id where i.id=$1 group by i.id`, id).Scan(&in.IssueTitle, &in.IssueDesc, &in.Hood, &in.Yes, &in.No); err != nil {
+		from issues i left join votes v on v.issue_id=i.id where i.id=$1 group by i.id`, id).Scan(&in.IssueTitle, &in.IssueDesc, &in.Hood, &in.City, &in.Yes, &in.No); err != nil {
 		return nil, err
+	}
+	if in.Hood == "" {
+		in.Hood = in.City
 	}
 	if t := in.Yes + in.No; t > 0 {
 		in.Pct = in.Yes * 100 / t

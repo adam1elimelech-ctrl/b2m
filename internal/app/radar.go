@@ -58,8 +58,20 @@ func (a *App) RunRadar(ctx context.Context) (map[string]any, error) {
 	if a.Cfg.AnthropicKey == "" {
 		return map[string]any{"skipped": "no ANTHROPIC_API_KEY"}, nil
 	}
-	if len(s.Cities) == 0 {
-		s.Cities = []string{"ירושלים"}
+	if len(s.Cities) == 0 { // the cities where residents actually live, biggest first
+		rows, err := a.DB.QueryContext(ctx, "select city from residents where deleted_at is null and city is not null group by city order by count(*) desc limit 5")
+		if err == nil {
+			for rows.Next() {
+				var c string
+				if rows.Scan(&c) == nil {
+					s.Cities = append(s.Cities, c)
+				}
+			}
+			rows.Close()
+		}
+		if len(s.Cities) == 0 {
+			s.Cities = []string{"ירושלים"}
+		}
 	}
 	if s.MaxItems <= 0 || s.MaxItems > 15 {
 		s.MaxItems = 8

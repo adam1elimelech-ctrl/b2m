@@ -87,3 +87,35 @@ func (a *App) ipCheck(ctx context.Context, ip string) map[string]any {
 	out["vpn_or_proxy"] = info.Privacy.VPN || info.Privacy.Proxy || info.Privacy.Tor || info.Privacy.Hosting
 	return out
 }
+
+// ---------- nationwide location ----------
+
+// israelTZ: device time zones that are consistent with being in Israel.
+var israelTZ = map[string]bool{"Asia/Jerusalem": true, "Asia/Tel_Aviv": true, "Asia/Hebron": true, "Asia/Gaza": true}
+
+// inIsraelBox is a coarse sanity check before asking a geocoder.
+func inIsraelBox(lat, lng float64) bool {
+	return lat > 29.3 && lat < 33.45 && lng > 34.15 && lng < 35.95
+}
+
+// locate turns a GPS point into a city and neighbourhood (reverse geocoding). The point itself is never stored.
+func (a *App) locate(ctx context.Context, lat, lng float64) (city, hood string, ok bool, err error) {
+	if !inIsraelBox(lat, lng) {
+		return "", "", false, nil
+	}
+	if a.Cfg.GoogleMapsKey != "" {
+		city, hood, ok, err = a.googleReverse(ctx, lat, lng)
+		if err == nil {
+			return
+		}
+		a.Log.Warn("google reverse failed, falling back to osm", "err", err)
+	}
+	city, hood, ok, err = osmReverse(ctx, lat, lng)
+	if err != nil {
+		// last resort: the Jerusalem neighbourhood table
+		if h, in := nearestHood(lat, lng); in {
+			return "ירושלים", h, true, nil
+		}
+	}
+	return
+}

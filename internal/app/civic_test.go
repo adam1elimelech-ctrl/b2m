@@ -39,9 +39,12 @@ func TestTargetRe(t *testing.T) {
 }
 
 func TestOsmResolve(t *testing.T) {
-	r, err := osmResolve("osm:31.7357,35.1880|הגפן|ירושלים")
-	if err != nil || r.Hood != "גילה" || r.Street != "הגפן" || !r.InArea {
+	r, err := osmResolve("osm:הגפן 12|גילה|ירושלים")
+	if err != nil || r.Hood != "גילה" || r.Street != "הגפן 12" || r.City != "ירושלים" || r.Formatted != "הגפן 12, גילה, ירושלים" {
 		t.Fatalf("osm resolve: %+v %v", r, err)
+	}
+	if c, err := osmResolve("osm:||קריית שמונה"); err != nil || c.City != "קריית שמונה" || c.Formatted != "קריית שמונה" {
+		t.Fatalf("city only: %+v %v", c, err)
 	}
 	if _, err := osmResolve("osm:bad"); err == nil {
 		t.Fatal("bad id should fail")

@@ -20,15 +20,15 @@ type aiSettings struct {
 }
 
 type letterInput struct {
-	IssueTitle, IssueDesc, Hood, Name string
-	Yes, No, Pct                      int
+	IssueTitle, IssueDesc, Hood, City, Name string
+	Yes, No, Pct                            int
 }
 
 // templateLetter is the default: fixed text, only the facts change. Costs nothing.
 func templateLetter(in letterInput) string {
 	d := time.Now().In(israel()).Format("02.01.2006")
 	return fmt.Sprintf(`לכבוד
-מחלקת פניות הציבור, עיריית ירושלים
+פניות הציבור, הרשות המקומית %s
 
 הנדון: %s – בקשת תושבי %s
 
@@ -40,7 +40,7 @@ func templateLetter(in letterInput) string {
 נבקש לקבל תשובה בכתב בתוך 30 יום, הכוללת עמדה, לוח זמנים ואיש קשר. התוצאות המלאות, בפילוח לפי אזורים ובלי פרטים מזהים, פתוחות לעיונכם.
 
 בכבוד רב,
-%s, בשם %d תושבים תומכים`, in.IssueTitle, in.Hood, d, in.Yes+in.No, in.Hood, in.IssueTitle, in.Pct, strings.TrimSpace(in.IssueDesc), in.Name, in.Yes)
+%s, בשם %d תושבים תומכים`, in.City, in.IssueTitle, in.Hood, d, in.Yes+in.No, in.Hood, in.IssueTitle, in.Pct, strings.TrimSpace(in.IssueDesc), in.Name, in.Yes)
 }
 
 func israel() *time.Location {
@@ -87,7 +87,7 @@ func (a *App) aiParagraph(ctx context.Context, in letterInput) (string, error) {
 	if model == "" {
 		model = "claude-haiku-5-5"
 	}
-	prompt := fmt.Sprintf("כתוב פסקה אחת, עד 80 מילים, בעברית רשמית ומנומסת, לפנייה לעירייה. נושא: %s. רקע מהתושבים: %s. שכונה: %s. %d%% תומכים מתוך %d מצביעים מאומתים. בלי פתיחה, בלי חתימה ובלי מספרים שלא ניתנו.", in.IssueTitle, in.IssueDesc, in.Hood, in.Pct, in.Yes+in.No)
+	prompt := fmt.Sprintf("כתוב פסקה אחת, עד 80 מילים, בעברית רשמית ומנומסת, לפנייה לעירייה. נושא: %s. רקע מהתושבים: %s. שכונה: %s, %s. %d%% תומכים מתוך %d מצביעים מאומתים. בלי פתיחה, בלי חתימה ובלי מספרים שלא ניתנו.", in.IssueTitle, in.IssueDesc, in.Hood, in.City, in.Pct, in.Yes+in.No)
 	body, _ := json.Marshal(map[string]any{"model": model, "max_tokens": 400, "messages": []map[string]string{{"role": "user", "content": prompt}}})
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()

@@ -178,7 +178,11 @@ func (a *App) apiCivicList(w http.ResponseWriter, r *http.Request) (any, error) 
 	if city := q.Get("city"); city != "" {
 		add("c.city = ?", city)
 	} else if kind == "city" {
-		add("c.city = ?", "ירושלים")
+		city := "ירושלים"
+		if res, _ := a.currentResident(r); res != nil {
+			city = res.City
+		}
+		add("c.city = ?", city)
 	}
 	args = append(args, limit+1, offset)
 	order := "case c.color when 'orange' then 0 when 'green' then 1 when 'red' then 2 else 3 end, coalesce(c.source_updated_at, c.created_at) desc, c.id desc"
@@ -330,8 +334,7 @@ func (a *App) apiNewComment(w http.ResponseWriter, r *http.Request) (any, error)
 	if today >= 30 {
 		return nil, errf(429, "הגעת למגבלת התגובות היומית. אפשר להמשיך מחר")
 	}
-	var city string
-	_ = a.DB.QueryRowContext(r.Context(), "select coalesce(city,'ירושלים') from residents where id=$1", res.ID).Scan(&city)
+	city := res.City
 	first := strings.Fields(res.Name + " ")[0]
 	var id int64
 	if err := a.DB.QueryRowContext(r.Context(), "insert into comments (target, resident_id, first_name, city, body) values ($1,$2,$3,$4,$5) returning id",
