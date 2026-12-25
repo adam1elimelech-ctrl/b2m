@@ -376,10 +376,10 @@ func (a *App) googleDo(ctx context.Context, method, path, fieldMask string, body
 
 func (a *App) googleSuggest(ctx context.Context, q, session string) ([]addrSuggestion, error) {
 	body := map[string]any{
-		"input":               q,
-		"languageCode":        "he",
-		"regionCode":          "il",
-		"includedRegionCodes": []string{"il", "ps"},
+		"input":                q,
+		"languageCode":         "he",
+		"regionCode":           "il",
+		"includedRegionCodes":  []string{"il", "ps"},
 		"includedPrimaryTypes": []string{"route", "street_address", "premise", "locality", "neighborhood"},
 	}
 	if session != "" && len(session) <= 64 {
