@@ -94,9 +94,6 @@ func (a *App) addressRoutes(m *http.ServeMux) {
 }
 
 func (a *App) apiAddrSuggest(w http.ResponseWriter, r *http.Request) (any, error) {
-	if _, err := a.mustResident(r); err != nil {
-		return nil, err
-	}
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if n := utf8.RuneCountInString(q); n < 2 || n > 80 {
 		return []addrSuggestion{}, nil
@@ -129,9 +126,6 @@ func (a *App) apiAddrSuggest(w http.ResponseWriter, r *http.Request) (any, error
 }
 
 func (a *App) apiAddrResolve(w http.ResponseWriter, r *http.Request) (any, error) {
-	if _, err := a.mustResident(r); err != nil {
-		return nil, err
-	}
 	id := r.URL.Query().Get("id")
 	if id == "" || len(id) > 300 {
 		return nil, errf(400, "כתובת לא תקינה")

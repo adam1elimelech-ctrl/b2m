@@ -75,7 +75,7 @@ function dailySlogan(){ const d = Math.floor(Date.now()/864e5); return SLOGANS[d
 function stepBody(){
   const me = S.me || {};
   switch(S.step){
-  case 0: return {h:`<p class="kick in">B2ME · אנחנו הכוח</p><h1 class="in2">הכוח בידיים שלנו</h1>${ticker()}<p class="lead in3">שכונה לא משתנה מעצמה. היא משתנה כשאנחנו מחליטים יחד: מצביעים על מה שחשוב, הופכים את ההחלטה למכתב רשמי לרשות ועוקבים עד שזה קורה.</p><p class="lead in3"><b>כוחנו באחדותנו, וזה מתחיל בקול שלך.</b> שאלה אחת בכל מסך, פחות משתי דקות.</p>${verifyId ? '<p class="hint in3">אחרי ההרשמה נחזור לבקשת האימות שקיבלת.</p>' : ''}`, btn:'אני חלק מהכוח', ok:true, back:false};
+  case 0: return {h:`<p class="kick in">B2ME · אנחנו הכוח</p><h1 class="in2">הכוח בידיים שלנו</h1>${ticker()}<p class="lead in3">שכונה לא משתנה מעצמה. היא משתנה כשאנחנו מחליטים יחד: מצביעים על מה שחשוב, הופכים את ההחלטה למכתב רשמי לרשות ועוקבים עד שזה קורה.</p><p class="lead in3"><b>כוחנו באחדותנו, וזה מתחיל בקול שלך.</b> שאלה אחת בכל מסך, פחות משתי דקות.</p>${verifyId ? '<p class="hint in3">אחרי ההרשמה נחזור לבקשת האימות שקיבלת.</p>' : '<button type="button" class="ghost in3" data-a="peek" style="align-self:flex-start">להציץ קודם בלי הרשמה</button>'}`, btn:'אני חלק מהכוח', ok:true, back:false};
   case 1: return {h:`<p class="qt in">לפני שמתחילים</p><p class="hint in2" style="margin:0">אנחנו הריבון, גם על המידע שלנו. בתנאי הפיילוט כתוב בדיוק מה נשמר ומה לא, ואפשר לייצא או למחוק הכל בכל רגע.</p>
     <label class="ckrow in3"><input type="checkbox" id="c-ok" ${S.c1?'checked':''}> <span>קראתי ואני מסכים ל<a href="/privacy#pilot" target="_blank" rel="noopener">תנאי הפיילוט ומדיניות הפרטיות</a></span></label>
     <label class="ckrow in3"><input type="checkbox" id="c-mk" ${S.c2?'checked':''}> <span>אפשר לשלוח לי עדכונים על נושאים בשכונה (לא חובה)</span></label>`, btn:'מסכים, ממשיכים', ok:!!S.c1};
@@ -186,8 +186,9 @@ const mods = () => (S.cfg && S.cfg.modules) || {};
 async function loadMe(){ const r = await get('/api/me'); S.me = r.resident; if(S.me) S.interests = S.me.interests || []; }
 async function loadData(){
   const m = mods();
-  const jobs = [get('/api/issues'), get('/api/hoods'), get('/api/commitments'), m.business ? get('/api/businesses') : [], m.aid ? get('/api/aid') : [], m.surveys ? get('/api/surveys') : []];
-  jobs.push(get('/api/civic/summary').catch(() => null), get('/api/civic?kind=city&color=all&limit=20').catch(() => ({items:[]})), get('/api/civic?color=orange&limit=3').catch(() => ({items:[]})));
+  const cq = S.guest ? '?city=' + encodeURIComponent(cityName()) : '';
+  const jobs = [get('/api/issues' + cq), get('/api/hoods' + cq), get('/api/commitments'), m.business ? get('/api/businesses') : [], m.aid && !S.guest ? get('/api/aid') : [], m.surveys && !S.guest ? get('/api/surveys') : []];
+  jobs.push(get('/api/civic/summary').catch(() => null), get('/api/civic?kind=city&color=all&limit=20&city=' + encodeURIComponent(cityName())).catch(() => ({items:[]})), get('/api/civic?color=orange&limit=3').catch(() => ({items:[]})));
   const [iss, hoods, commit, biz, aid, surveys, summary, city, hot] = await Promise.all(jobs.map(j => Promise.resolve(j).catch(() => [])));
   Object.assign(S, {issues:iss, hoods, commit, biz, aid, surveys, summary, cityItems:(city && city.items) || [], hot:(hot && hot.items) || []});
 }
@@ -198,14 +199,16 @@ async function enterApp(){
 }
 function issueCard(i){
   const p = pct(i), t = (+i.yes)+(+i.no);
-  return `<button type="button" class="card iss" data-a="open" data-v="${i.id}"><div class="meta"><span class="pill">${esc(i.category||'כללי')}</span><span class="pill st">${STAGES[i.stage]}</span><span>· ${esc(i.scope||'')}</span>${i.is_sample ? '<span>· דוגמה</span>' : ''}</div><h3>${esc(i.title)}</h3><div class="track"><i style="width:0" data-w="${t?p:0}"></i><i class="no" style="width:0" data-w="${t?100-p:0}"></i></div><div class="pct"><span>${t ? `${p}% בעד · ${fmt(t)} קולות נספרים` : 'עוד אין קולות נספרים'}${+i.signals ? ` · ${fmt(i.signals)} אותות` : ''}</span>${i.my_vote ? `<span class="voted">הצבעת ${i.my_vote==='yes'?'בעד':'נגד'}</span>` : (i.stage===0 ? '<span>טרם הצבעת</span>' : '')}</div></button>`;
+  return `<button type="button" class="card iss" data-a="open" data-v="${i.id}"><div class="meta"><span class="pill">${esc(i.category||'כללי')}</span><span class="pill st">${STAGES[i.stage]}</span><span>· ${esc(i.scope||'')}</span>${i.is_sample ? '<span>· דוגמה</span>' : ''}</div><h3>${esc(i.title)}</h3>${t >= MIN_VOTES ? `<div class="track"><i style="width:0" data-w="${p}"></i><i class="no" style="width:0" data-w="${100-p}"></i></div>` : ''}<div class="pct"><span>${t >= MIN_VOTES ? `${p}% בעד · ${fmt(t)} קולות נספרים` : ''}</span>${i.my_vote ? `<span class="voted">הצבעת ${i.my_vote==='yes'?'בעד':'נגד'}</span>` : (i.stage===0 && !S.guest ? '<span>טרם הצבעת</span>' : '')}</div></button>`;
 }
 function greet(){ const h = new Date().getHours(); return h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'; }
 function homeV(){
   const me = S.me;
   const props = S.issues.filter(i => i.stage === 0 && !i.my_vote && !S.skip.includes(i.id)).sort((a,b) => (me.interests.includes(b.category)) - (me.interests.includes(a.category))).slice(0,2);
   const done = S.issues.filter(i => i.stage >= 3).length;
-  return `<div class="card hero in"><div class="ring"></div><p class="hslo">${esc(dailySlogan())}</p><h2>${greet()}, ${esc(me.name)}</h2><div class="row"><div><span class="num">${fmt(me.votes)}</span><small>הצבעות שלך</small></div><div><span class="num">${fmt(me.letters)}</span><small>מכתבים שיצרת</small></div><div><span class="num">${fmt(me.impact_done)}</span><small>בביצוע מתוך שהצבעת</small></div></div><p>${done ? `${done} נושאים ב${esc(me.hood||'אזור')} כבר בביצוע או בוצעו. כוחנו באחדותנו.` : 'הכוח בידיים שלנו: כל קול מוסיף כוח, וכל הצבעה מקרבת החלטה לביצוע.'}</p></div>
+  if(S.guest) return guestHomeV();
+  const stats = [[me.votes,'הצבעות שלך'],[me.letters,'מכתבים שיצרת'],[me.impact_done,'בביצוע מתוך שהצבעת']].filter(x => +x[0] > 0);
+  return `<div class="card hero in"><div class="ring"></div><p class="hslo">${esc(dailySlogan())}</p><h2>${greet()}, ${esc(me.name)}</h2>${stats.length ? `<div class="row">${stats.map(x => `<div><span class="num">${fmt(x[0])}</span><small>${x[1]}</small></div>`).join('')}</div>` : ''}<p>${done ? `${done} נושאים ב${esc(me.hood||'אזור')} כבר בביצוע או בוצעו. כוחנו באחדותנו.` : 'הכוח בידיים שלנו: כל קול מוסיף כוח, וכל הצבעה מקרבת החלטה לביצוע.'}</p></div>
   ${me.level < 2 ? `<div class="card in2"><b>הקול שלך עוד לא נספר בכוח של השכונה</b><p class="hint" style="margin-top:4px">רמת האימות שלך היא "${LVL[me.level]}". אימות מיקום ב-GPS מהשכונה יספור את הקולות שלך בתוצאה הרשמית.</p><div class="acts"><button type="button" class="btn" data-a="regps">אמת מיקום עכשיו</button></div></div>` : ''}
   ${props.length && me.level >= 1 ? `<div class="card agent in2"><h3><span class="dot"></span>הסוכן שלך הכין ${props.length} ${props.length===1?'פעולה':'פעולות'}</h3>${props.map(i => `<div class="prop"><p>להצביע בעד: ${esc(i.title)}</p><small>${me.interests.includes(i.category) ? 'תואם לתחום "' + esc(i.category) + '" שבחרת' : 'הצבעה פתוחה באזור שלך'}${(+i.yes)+(+i.no) ? ' · ' + pct(i) + '% בעד' : ''}</small><div class="acts"><button type="button" class="btn" data-a="agentok" data-v="${i.id}">אשר והצבע</button><button type="button" class="btn alt" data-a="open" data-v="${i.id}">פרטים</button><button type="button" class="btn alt" data-a="agentno" data-v="${i.id}">לא עכשיו</button></div></div>`).join('')}<p class="hint" style="margin-top:10px">שום דבר לא נשלח ולא נספר בלי האישור שלך.</p></div>` : ''}
   ${S.biz.length ? `<div class="card in3"><h3 style="font-size:17px">עסקים מאומתים באזור</h3>${S.biz.map(b => `<div class="com"><div class="who"><b>${esc(b.name)}</b><small>${esc(b.category||'')}${b.offer ? ' · ' + esc(b.offer) : ''}</small></div><span class="pill st">ממומן</span></div>`).join('')}</div>` : ''}
@@ -215,11 +218,14 @@ function homeV(){
   ${S.issues.length ? S.issues.slice(0,4).map(issueCard).join('') + (S.issues.length > 4 ? '<button type="button" class="btn alt more" data-a="gohood">לכל נושאי השכונה</button>' : '') : '<p class="empty">עוד אין נושאים. השינוי מתחיל בנו: אפשר להעלות את הראשון בכפתור +</p>'}`;
 }
 function mapV(){
-  const max = Math.max(1, ...S.hoods.map(h => +h.verified));
-  return `<div class="sec in"><h2>השכונות ב${esc(cityName())}</h2><small>תושבים מאומתים</small></div><div class="card in2">${S.hoods.length ? S.hoods.map(h => `<div class="hb" style="grid-template-columns:110px minmax(0,1fr) 44px"><span ${h.hood===S.me.hood?'style="font-weight:700;color:var(--coral)"':''}>${esc(h.hood)}${h.hood===S.me.hood?' (אתה)':''}</span><div class="track"><i style="width:0" data-w="${Math.round(h.verified/max*100)}"></i></div><b>${fmt(h.verified)}</b></div>`).join('') : '<p class="empty">עוד אין תושבים מאומתים</p>'}<p class="hint" style="margin-top:8px">מוצגים רק מספרים מצרפיים. אף אחד לא רואה מי הצביע ואיך.</p></div>`;
+  const H = S.hoods.filter(h => +h.verified >= 10);
+  if(!H.length) return '';
+  const max = Math.max(1, ...H.map(h => +h.verified));
+  return `<div class="sec in"><h2>השכונות ב${esc(cityName())}</h2><small>תושבים מאומתים</small></div><div class="card in2">${H.length ? H.map(h => `<div class="hb" style="grid-template-columns:110px minmax(0,1fr) 44px"><span ${h.hood===S.me.hood?'style="font-weight:700;color:var(--coral)"':''}>${esc(h.hood)}${h.hood===S.me.hood?' (אתה)':''}</span><div class="track"><i style="width:0" data-w="${Math.round(h.verified/max*100)}"></i></div><b>${fmt(h.verified)}</b></div>`).join('') : '<p class="empty">עוד אין תושבים מאומתים</p>'}<p class="hint" style="margin-top:8px">מוצגים רק מספרים מצרפיים. אף אחד לא רואה מי הצביע ואיך.</p></div>`;
 }
 function newV(){
   const d = S.draft;
+  if(S.guest) return joinCard('לפתוח נושא חדש');
   if(S.me.level < 1) return `<div class="card in"><b>צריך לאמת טלפון</b><p class="hint">כדי להעלות הצעה צריך טלפון מאומת.</p></div>`;
   return `<div class="sec in"><h2>הצעה חדשה ל${esc(S.me.hood||'אזור')}</h2></div><div class="card in2" style="display:grid;gap:14px">
   <div><label class="lb" for="n-t">מה צריך לקרות?</label><input class="field sm" id="n-t" data-d="t" maxlength="140" placeholder="למשל: ספסלים בתחנת האוטובוס" value="${esc(d.t)}"></div>
@@ -231,6 +237,7 @@ function newV(){
 }
 function meV(){
   const me = S.me;
+  if(S.guest) return `${joinCard('לשמור הצבעות, לקבל התראות ולהשפיע')}<div class="card in2"><h3 style="font-size:17px">מה תקבל כשתצטרף</h3><ul class="jl" style="margin-top:8px"><li>${lockI}<span>הקול שלך נספר בשכונה, בעיר ובמדינה</span></li><li>${lockI}<span>התראות כשנושא שחשוב לך מתקרב להכרעה</span></li><li>${lockI}<span>מכתב רשמי לרשות בלחיצה</span></li></ul></div><button type="button" class="btn alt more" data-a="citypick">לצפות בעיר אחרת · ${esc(cityName())}</button>`;
   return `<div class="card in" style="display:flex;gap:14px;align-items:center"><div class="av" style="width:58px;height:58px;font-size:24px">${esc((me.name||'?').slice(0,1))}</div><div style="flex:1"><h2 style="font-size:22px">${esc(me.name)}${me.last_name ? ' ' + esc(me.last_name) : ''}</h2><span class="hint">${esc(cityName())}${me.hood ? ' · ' + esc(me.hood) : ''} · ${esc(me.household||'')} · טלפון ****${esc(me.phone_last4||'')}</span></div></div>
   <div class="card in"><h3 style="font-size:17px">מה אחרים רואים עליך</h3><div class="seen"><div class="av sm">${esc(firstName().slice(0,1))}</div><b>${esc(firstName())}</b><span>· ${esc(cityName())}</span></div>${privNote('גם הטלפון וההצבעות שלך לא מוצגים לאף אחד')}${!me.last_name ? `<div class="lnfix"><label class="lb" for="me-last">השלמת שם משפחה (נשאר רק אצלנו)</label><div class="row2"><input class="field sm" id="me-last" autocomplete="family-name" placeholder="שם משפחה"><button type="button" class="btn" data-a="savelast">שמור</button></div></div>` : ''}</div>
   <div class="card in2"><h3 style="font-size:17px">רמת אימות: ${LVL[me.level]}</h3><div style="margin-top:10px">${lvlBars(me.level)}</div>
@@ -262,8 +269,8 @@ function sheetV(){
   <div class="meta"><span class="pill">${esc(i.category||'כללי')}</span><span class="pill st">${STAGES[i.stage]}</span><span>· ${esc(i.scope||'')} · ${esc(i.hood||'')}</span></div>
   <h2>${esc(i.title)}</h2>${i.description ? `<p style="margin:0;color:var(--mut)">${esc(i.description)}</p>` : ''}
   ${i.stage === 0 ? `<div class="vote"><button type="button" class="y ${i.my_vote==='yes'?'on':''}" data-a="vote" data-v="yes">בעד</button><button type="button" class="n ${i.my_vote==='no'?'on':''}" data-a="vote" data-v="no">נגד</button></div>` : '<div style="height:14px"></div>'}
-  <div class="track" style="height:14px"><i style="width:0" data-w="${t?p:0}"></i><i class="no" style="width:0" data-w="${t?100-p:0}"></i></div>
-  <div class="pct"><span>${t ? `<b>${p}%</b> בעד · ${fmt(i.yes)} מול ${fmt(i.no)}` : 'עוד אין קולות נספרים'}</span><span>${fmt(i.signals)} אותות</span></div>
+  ${t >= MIN_VOTES ? `<div class="track" style="height:14px"><i style="width:0" data-w="${p}"></i><i class="no" style="width:0" data-w="${100-p}"></i></div>` : ''}
+  <div class="pct"><span>${t >= MIN_VOTES ? `<b>${p}%</b> בעד · ${fmt(i.yes)} מול ${fmt(i.no)}` : `התוצאות יוצגו אחרי ${MIN_VOTES} קולות נספרים`}</span><span>${+i.signals >= MIN_VOTES ? fmt(i.signals) + ' אותות' : ''}</span></div>
   ${i.my_vote ? `<p class="hint" style="margin-top:8px">${S.me.level>=2 ? '✓ הקול שלך נספר בתוצאה הרשמית' : 'הקול שלך מוצג כאות. אימות מיקום יספור אותו.'}</p>` : ''}
   ${i.official_response ? `<div class="official"><b>תשובה רשמית (${date(i.official_at)})</b>${esc(i.official_response)}</div>` : ''}
   <h3 style="font-size:18px;margin-top:20px">מה קרה אחרי ההצבעה</h3>
@@ -283,6 +290,22 @@ const BILL_STAGES = ['הונחה','קריאה ראשונה','בוועדה','לפ
 const lockI = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const chatI = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
 const extI = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+const MIN_VOTES = 10, MIN_COMMENTS = 3, MIN_VERIFIED = 100;
+function guestMe(){ let c = 'ירושלים'; try { c = localStorage.getItem('b2me_city') || c; } catch(e){} return {guest:true, name:'', last_name:'', level:0, hood:'', city:c, interests:[], votes:0, letters:0, impact_done:0, credits:0, doc_status:'none'}; }
+const NEEDS_JOIN = {vote:'להצביע', ivote:'להצביע', comment:'להשתתף בדיון', report:'לדווח על תגובה', letter:'ליצור מכתב לרשות', approve:'לאשר מכתב', pledge:'להתחייב לתרומה', aidpost:'לפרסם בלוח העזרה', aidreply:'לענות בלוח העזרה', answer:'לענות על סקר', publish:'לפתוח נושא', regps:'לאמת מיקום', agentok:'להפעיל את הסוכן'};
+function joinV(what){ return `<div class="ov" data-a="joinclose"><div class="sheet joins" role="dialog" aria-modal="true" aria-label="הצטרפות ל-B2ME"><button type="button" class="x" data-a="joinclose" aria-label="סגירה">×</button><div class="grab"></div>
+  <div class="jhd"><img src="/assets/biti-face.webp" alt="" width="64" height="64"><div><p class="kick">אנחנו הכוח</p><h2>כדי ${esc(what)} צריך להצטרף</h2></div></div>
+  <p class="lead2">הצפייה פתוחה לכולם. כדי שכל קול יהיה של אדם אמיתי אחד, הצבעה, תגובה ופתיחת נושא דורשות הרשמה קצרה.</p>
+  <ul class="jl"><li>${lockI}<span>שם פרטי ושם משפחה. אחרים יראו רק שם פרטי ועיר</span></li><li>${lockI}<span>טלפון וקוד חד-פעמי. המספר מוצפן ולא מוצג לאף אחד</span></li><li>${lockI}<span>פחות משתי דקות, ואפשר למחוק הכל בכל רגע</span></li></ul>
+  <div class="acts"><button type="button" class="cta" data-a="join" style="flex:1">אני חלק מהכוח</button></div><button type="button" class="ghost" data-a="joinclose" style="margin-top:6px">אולי אחר כך</button></div></div>`; }
+function joinCard(what){ return `<div class="card jcard in"><img src="/assets/biti-face.webp" alt="" width="52" height="52"><div><b>כדי ${esc(what)} צריך להצטרף</b><p class="hint">פחות משתי דקות: שם, טלפון וקוד חד-פעמי.</p><button type="button" class="btn co" data-a="join">הצטרפות</button></div></div>`; }
+function guestHomeV(){
+  return `<div class="card hero in"><div class="ring"></div><p class="hslo">${esc(dailySlogan())}</p><h2>ברוך הבא ל-B2ME</h2><p>כאן כולנו מחליטים יחד מה קורה סביבנו: בשכונה, בעיר ובמדינה. אפשר לצפות בכל הנושאים עכשיו, ולהצטרף כשתרצה להצביע ולהשפיע.</p><div class="acts"><button type="button" class="btn co" data-a="join">אני חלק מהכוח</button></div></div>
+  ${S.hot.length ? `<div class="sec in2"><h2>הרגעים האחרונים להשפיע</h2><button type="button" class="lnk" data-a="gonat">לכל הנושאים</button></div>${S.hot.map(itemCard).join('')}` : `<div class="sec in2"><h2>על הפרק בכנסת</h2><button type="button" class="lnk" data-a="tab" data-v="nat">למדינה</button></div><div class="card in2 empty-c"><b>אלפי הצעות חוק, במקום אחד</b><p class="hint">כל הצעות החוק בכנסת מתעדכנות כל לילה מהמאגר הרשמי, עם צבע לכל שלב.</p><div class="acts" style="justify-content:center"><button type="button" class="btn alt" data-a="tab" data-v="nat">לחוקים בכנסת</button></div></div>`}
+  ${S.cityItems.length ? `<div class="sec in3"><h2>על הפרק ב${esc(cityName())}</h2><button type="button" class="lnk" data-a="tab" data-v="city">לעיר</button></div>${S.cityItems.filter(i => i.color !== 'red').slice(0,3).map(itemCard).join('')}` : ''}
+  ${S.issues.length ? `<div class="sec in3"><h2>הצעות של תושבי ${esc(cityName())}</h2></div>${S.issues.slice(0,4).map(issueCard).join('')}` : ''}
+  <button type="button" class="btn alt more" data-a="citypick">לצפות בעיר אחרת</button>`;
+}
 const dday = d => d ? new Date(d).toLocaleDateString('he-IL', {day:'numeric', month:'numeric', year:'numeric'}) : '';
 const cityName = () => (S.me && S.me.city) || 'ירושלים';
 const firstName = () => ((S.me && S.me.name) || '').trim().split(/\s+/)[0] || '';
@@ -291,7 +314,7 @@ const cbadge = c => `<span class="cb c-${c}"><i></i>${CLR[c] ? CLR[c].l : ''}</s
 function privNote(extra){ return `<p class="priv">${lockI}<span>רק אתה רואה את השכונה ואת שם המשפחה שלך. אחרים ב-B2ME רואים רק את השם הפרטי והעיר: <b>${esc(firstName())} · ${esc(cityName())}</b>${extra ? '. ' + extra : ''}</span></p>`; }
 function votesLine(i){
   const y = +i.yes, n = +i.no, a = +i.abstain, t = y + n + a;
-  if(!t) return `<span>עוד אין קולות</span>`;
+  if(t < MIN_VOTES) return '';
   return `<span>${Math.round(y/t*100)}% בעד · ${Math.round(n/t*100)}% נגד · ${fmt(t)} קולות</span>`;
 }
 function itemCard(i){
@@ -301,8 +324,8 @@ function itemCard(i){
     <h3>${esc(i.title)}</h3>
     ${i.color === 'red' && i.outcome ? `<p class="sum">${esc(i.outcome)}</p>` : i.summary ? `<p class="sum">${esc(i.summary)}</p>` : i.status_label ? `<p class="sum">${esc(i.status_label)}</p>` : ''}
     ${i.amount_ils ? `<p class="amt-l">${money(i.amount_ils)}</p>` : ''}
-    ${t ? `<div class="track tri"><i style="width:0" data-w="${Math.round(y/t*100)}"></i><i class="ab" style="width:0" data-w="${Math.round(a/t*100)}"></i><i class="no" style="width:0" data-w="${Math.round(n/t*100)}"></i></div>` : ''}
-    <div class="pct">${votesLine(i)}<span class="cm">${chatI}${fmt(i.comments)}${i.my_vote !== null && i.my_vote !== undefined ? ` · <b class="voted">הצבעת ${['נגד','נמנע','בעד'][+i.my_vote+1]}</b>` : ''}</span></div></button>`;
+    ${t >= MIN_VOTES ? `<div class="track tri"><i style="width:0" data-w="${Math.round(y/t*100)}"></i><i class="ab" style="width:0" data-w="${Math.round(a/t*100)}"></i><i class="no" style="width:0" data-w="${Math.round(n/t*100)}"></i></div>` : ''}
+    ${(t >= MIN_VOTES || +i.comments >= MIN_COMMENTS || (i.my_vote !== null && i.my_vote !== undefined)) ? `<div class="pct">${votesLine(i) || '<span></span>'}<span class="cm">${+i.comments >= MIN_COMMENTS ? chatI + fmt(i.comments) : ''}${i.my_vote !== null && i.my_vote !== undefined ? `${+i.comments >= MIN_COMMENTS ? ' · ' : ''}<b class="voted">הצבעת ${['נגד','נמנע','בעד'][+i.my_vote+1]}</b>` : ''}</span></div>` : ''}</button>`;
 }
 function legendV(){ return `<details class="card legend"><summary>מה הצבעים אומרים?</summary><ul>${['green','orange','red','gray'].map(c => `<li>${cbadge(c)}<span>${CLR[c].d}</span></li>`).join('')}</ul><p class="hint">חוקים מתעדכנים כל לילה מהמאגר הרשמי של הכנסת. חוק שעבר בקריאה שלישית ננעל. אם הממשלה תפתח אותו לשינוי, הוא יחזור לירוק.</p></details>`; }
 async function loadNat(append){
@@ -328,7 +351,7 @@ function natV(){
 }
 function cityV(){
   const m = mods();
-  const segs = [['topics','נושאי העיר',true],['hood','השכונה שלי',true],['aid','עזרה בין שכנים',m.aid],['com','מחויבויות',true],['fund','גיוסים',m.crowdfunding],['sur','סקרים',m.surveys]].filter(s => s[2]);
+  const segs = [['topics','נושאי העיר',true],['hood',S.guest ? 'הצעות תושבים' : 'השכונה שלי',true],['aid','עזרה בין שכנים',m.aid],['com','מחויבויות',true],['fund','גיוסים',m.crowdfunding],['sur','סקרים',m.surveys]].filter(s => s[2]);
   if(!segs.find(s => s[0] === S.cseg)) S.cseg = 'topics';
   let body = '';
   const lab = {ok:'מקיים',wip:'בתהליך',bad:'לא עמד'};
@@ -345,18 +368,21 @@ function cityV(){
   }
   else if(S.cseg === 'com') body = `<p class="hint">התג "מכבד את קול התושבים" ניתן רק למי שעמד בהתחייבות. אי אפשר לקנות אותו.</p>${S.commit.length ? `<div class="card">${S.commit.map(c => `<div class="com"><div class="who"><b>${esc(c.org_name)}${c.status==='ok' ? ' · מכבד את קול התושבים' : ''}</b><small>${esc(c.org_type||'')}${c.body ? ' · ' + esc(c.body) : ''}</small>${c.issue_title ? `<small>על: ${esc(c.issue_title)}</small>` : ''}${c.is_campaign ? '<small>ממומן (Campaign)</small>' : ''}</div><span class="pill st-${c.status}">${lab[c.status]}</span></div>`).join('')}</div>` : '<p class="empty">עוד אין מחויבויות</p>'}`;
   else if(S.cseg === 'fund'){ const L = S.issues.filter(i => i.fund_goal); body = (L.length ? L.map(i => { const p = Math.min(100, Math.round(i.pledged/i.fund_goal*100)); return `<div class="card"><h3 style="font-size:17px;margin-bottom:8px">${esc(i.title)}</h3><div class="track"><i style="width:0;background:var(--coral)" data-w="${p}"></i></div><div class="pct"><span>${money(i.pledged)} מתוך ${money(i.fund_goal)}</span><span>${p}%</span></div><div class="acts"><button type="button" class="btn alt" data-a="open" data-v="${i.id}">להתחייב לתרומה</button></div></div>`; }).join('') : '<p class="empty">אין גיוסים פתוחים</p>') + '<p class="hint">בפיילוט נרשמות התחייבויות בלבד, בלי חיוב. בהמשך הכסף יעבור דרך ספק סליקה מורשה ישירות למארגן, ו-B2ME תגבה עמלה של 5%.</p>'; }
+  else if(S.cseg === 'aid' && S.guest) body = joinCard('לראות את לוח העזרה בין שכנים');
+  else if(S.cseg === 'sur' && S.guest) body = joinCard('לענות על סקרים');
   else if(S.cseg === 'aid') body = `<div class="card" style="display:grid;gap:10px"><div class="chips">${[['offer','אני מציע עזרה'],['need','אני צריך עזרה']].map(([k,l]) => `<button type="button" class="chip ${S.aidKind===k?'on':''}" data-a="aidk" data-v="${k}">${l}</button>`).join('')}</div><input class="field sm" id="a-sk" maxlength="40" placeholder="תחום (למשל: הסעה, שיעורי עזר)"><textarea class="field" id="a-b" maxlength="400" placeholder="מה בדיוק?"></textarea><div class="acts"><button type="button" class="btn" data-a="aidpost">פרסם בלוח</button></div>${privNote()}</div>${S.aid.length ? S.aid.map(p => `<div class="card"><div class="meta"><span class="pill ${p.kind==='need'?'st':''}">${p.kind==='need'?'צריך עזרה':'מציע'}</span>${p.skill ? `<span class="pill">${esc(p.skill)}</span>` : ''}<span>· ${esc(p.author_name||'תושב')} · ${esc(p.city||'')} · ${date(p.created_at)}</span></div><p style="margin:8px 0 0;font-weight:600">${esc(p.body)}</p>${p.mine ? `<p class="hint">${(p.replies||[]).length ? (p.replies||[]).map(x => '• ' + esc(x.message)).join('<br>') : 'עוד אין תגובות'}</p>` : `<div class="acts"><button type="button" class="btn ${p.replied?'alt':''}" data-a="aidreply" data-v="${p.id}" ${p.replied?'disabled':''}>${p.replied ? 'נשלח ✓' : p.kind==='need' ? 'אני יכול לעזור' : 'אשמח לעזרה'}</button></div>`}</div>`).join('') : '<p class="empty">הלוח ריק. אפשר לפרסם ראשון</p>'}<p class="hint">מספרי טלפון לא נחשפים. התשובות מגיעות דרך B2ME.</p>`;
   else if(S.cseg === 'sur') body = (S.surveys.length ? S.surveys.map(s => `<div class="card"><div class="meta"><span class="pill st">ממומן: ${esc(s.client)}</span><span>· זיכוי ${money(s.credit)}</span></div><h3 style="font-size:17px;margin:8px 0">${esc(s.question)}</h3>${s.answered ? '<p class="voted">ענית, תודה ✓</p>' : `<div class="chips">${s.options.map(o => `<button type="button" class="chip" data-a="answer" data-v="${s.id}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`}</div>`).join('') : '<p class="empty">אין סקרים פתוחים</p>') + `<p class="hint">הלקוח מקבל רק תוצאות מצרפיות, ורק מסף של ${S.cfg.k_threshold} משיבים. ${S.me.level<2 ? 'סקרים פתוחים לתושבים ברמת "נספר".' : ''}</p>`;
-  return `<div class="city-hd in"><div><p class="kick">העיר שלך</p><h2>${esc(cityName())}</h2></div><span class="hint">${S.me.hood ? 'השכונה שלך: ' + esc(S.me.hood) + ' · רק אתה רואה' : ''}</span></div>
+  return `<div class="city-hd in"><div><p class="kick">העיר שלך</p><h2>${esc(cityName())}</h2></div>${S.guest ? '<button type="button" class="lnk" data-a="citypick">החלפת עיר</button>' : `<span class="hint">${S.me.hood ? 'השכונה שלך: ' + esc(S.me.hood) + ' · רק אתה רואה' : ''}</span>`}</div>
   <div class="pills in" role="tablist">${segs.map(([k,l]) => `<button type="button" class="pl ${S.cseg===k?'on':''}" data-a="cseg" data-v="${k}">${l}</button>`).join('')}</div><div class="in2" style="display:grid;gap:12px">${body}</div>`;
 }
 function discV(target, locked){
   const D = S.disc && S.disc.target === target ? S.disc : null;
   const list = D ? D.list : null;
-  return `<section class="disc"><h3>${chatI} דיון פתוח${list ? ` <small>${list.length}</small>` : ''}</h3>
+  return `<section class="disc"><h3>${chatI} דיון פתוח${list && list.length >= MIN_COMMENTS ? ` <small>${list.length}</small>` : ''}</h3>
   ${locked ? `<p class="lockn">${lockI}<span>הנושא נעול. ההחלטה כבר התקבלה, ולכן הדיון סגור. אפשר לקרוא את מה שנכתב.</span></p>` : ''}
   ${list === null ? '<p class="hint">טוען תגובות…</p>' : list.length ? list.map(c => `<div class="cmt"><div class="av sm">${esc((c.first_name||'?').slice(0,1))}</div><div class="cb2"><div class="cw"><b>${esc(c.first_name)}</b><span>${esc(c.city)} · ${date(c.created_at)}</span>${!c.mine ? `<button type="button" class="rep" data-a="report" data-v="${c.id}" ${c.reported?'disabled':''}>${c.reported ? 'דווח' : 'דיווח'}</button>` : '<span class="mine">שלך</span>'}</div><p>${esc(c.body)}</p></div></div>`).join('') : `<p class="hint">${locked ? 'לא נכתבו תגובות.' : 'עוד אין תגובות. אפשר לפתוח את הדיון ראשון.'}</p>`}
-  ${!locked ? (S.me.level >= 1 ? `<div class="composer"><textarea class="field" id="c-body" maxlength="600" rows="2" placeholder="מה דעתך? כתוב בכבוד ולעניין">${esc(S.cdraft||'')}</textarea><button type="button" class="btn co" data-a="comment" data-v="${esc(target)}">שלח</button></div>` : '<p class="hint">כדי להשתתף בדיון צריך לאמת טלפון.</p>') : ''}
+  ${!locked && S.guest ? `<button type="button" class="btn alt" data-a="comment" data-v="${esc(target)}">להצטרף לדיון</button>` : ''}
+  ${!locked && !S.guest ? (S.me.level >= 1 ? `<div class="composer"><textarea class="field" id="c-body" maxlength="600" rows="2" placeholder="מה דעתך? כתוב בכבוד ולעניין">${esc(S.cdraft||'')}</textarea><button type="button" class="btn co" data-a="comment" data-v="${esc(target)}">שלח</button></div>` : '<p class="hint">כדי להשתתף בדיון צריך לאמת טלפון.</p>') : ''}
   <p class="priv sm">${lockI}<span>בדיון מוצגים רק שם פרטי ועיר. תגובה פוגענית אפשר לדווח, וצוות B2ME בודק.</span></p></section>`;
 }
 async function loadDisc(target){ S.disc = {target, list:null}; try { S.disc.list = await get('/api/comments?target=' + encodeURIComponent(target)); } catch(e){ S.disc.list = []; } if(S.disc.target === target) render(); }
@@ -376,7 +402,7 @@ function itemSheetV(){
   ${i.amount_ils ? `<p class="amt-b">${money(i.amount_ils)}</p>` : ''}
   ${i.is_continuation ? '<p class="hint">ההצעה עברה מהכנסת הקודמת בדין רציפות, ולכן היא עדיין על הפרק.</p>' : ''}
   ${!L ? `<p class="vq">מה דעתך?</p><div class="vote v3"><button type="button" class="y ${i.my_vote===1?'on':''}" data-a="ivote" data-v="1">בעד</button><button type="button" class="ab ${i.my_vote===0?'on':''}" data-a="ivote" data-v="0">נמנע</button><button type="button" class="n ${i.my_vote===-1?'on':''}" data-a="ivote" data-v="-1">נגד</button></div>` : '<div style="height:10px"></div>'}
-  ${t ? `<div class="track tri" style="height:14px"><i style="width:0" data-w="${Math.round(y/t*100)}"></i><i class="ab" style="width:0" data-w="${Math.round(a/t*100)}"></i><i class="no" style="width:0" data-w="${Math.round(n/t*100)}"></i></div><div class="pct"><span><b>${Math.round(y/t*100)}%</b> בעד · ${Math.round(a/t*100)}% נמנעים · ${Math.round(n/t*100)}% נגד</span><span>${fmt(t)} קולות</span></div>` : `<p class="hint">${L ? 'לא נאספו קולות לפני הנעילה.' : 'עוד אין קולות. הקול שלך יכול להיות הראשון.'}</p>`}
+  ${t >= MIN_VOTES ? `<div class="track tri" style="height:14px"><i style="width:0" data-w="${Math.round(y/t*100)}"></i><i class="ab" style="width:0" data-w="${Math.round(a/t*100)}"></i><i class="no" style="width:0" data-w="${Math.round(n/t*100)}"></i></div><div class="pct"><span><b>${Math.round(y/t*100)}%</b> בעד · ${Math.round(a/t*100)}% נמנעים · ${Math.round(n/t*100)}% נגד</span><span>${fmt(t)} קולות</span></div>` : L ? '' : `<p class="hint">התוצאות יוצגו אחרי ${MIN_VOTES} קולות, כדי שיהיו משמעותיות.</p>`}
   ${i.by_city && Object.keys(i.by_city).length ? `<p class="hint">לפי עיר: ${Object.entries(i.by_city).map(([c,k]) => esc(c) + ' ' + fmt(k)).join(' · ')}</p>` : ''}
   ${i.my_vote !== null && i.my_vote !== undefined && !L ? '<p class="hint">✓ הקול שלך נשמר. אף אחד לא רואה איך הצבעת, רק את הסיכום.</p>' : ''}
   <div class="srcs">${i.source_url ? `<a class="btn alt" href="${esc(i.source_url)}" target="_blank" rel="noopener">${i.kind === 'bill' ? 'לנוסח הרשמי באתר הכנסת' : 'למקור הרשמי'} ${extI}</a>` : ''}${(i.sources||[]).filter(s => s.url !== i.source_url).map(s => `<a class="btn alt" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || 'מקור')} ${extI}</a>`).join('')}<button type="button" class="btn alt" data-a="bitiabout">ביטי, תסבירי לי</button></div>
@@ -429,9 +455,9 @@ function appV(){
   const keep = prev && prev.dataset.tab === S.tab ? prev.scrollTop : 0, keepSh = prevSh && !S.openAnim ? prevSh.scrollTop : 0;
   const views = {home:homeV, city:cityV, new:newV, nat:natV, me:meV, verify:verifyV};
   const tabs = [['home','בית'],['city','עיר'],['new',''],['nat','מדינה'],['me','אני']];
-  app.innerHTML = `<header class="top"><div class="hood"><b>${esc(cityName())}${S.me.hood ? ' · ' + esc(S.me.hood) : ''}</b><small>${fmt((S.summary && S.summary.verified) || 0)} תושבים מאומתים ב-B2ME</small></div><span class="badge">${LVL[S.me.level]}</span><div class="av" aria-hidden="true">${esc((S.me.name||'?').slice(0,1))}</div></header>
+  app.innerHTML = `<header class="top"><div class="hood"><b>${esc(cityName())}${S.me.hood ? ' · ' + esc(S.me.hood) : ''}</b><small>${S.summary && +S.summary.verified >= MIN_VERIFIED ? fmt(S.summary.verified) + ' תושבים מאומתים ב-B2ME' : 'אנחנו הכוח · פיילוט בכל הארץ'}</small></div>${S.guest ? '<button type="button" class="btn co hjoin" data-a="join">הצטרפות</button>' : `<span class="badge">${LVL[S.me.level]}</span><div class="av" aria-hidden="true">${esc((S.me.name||'?').slice(0,1))}</div>`}</header>
   <main class="scr" id="scr" data-tab="${S.tab}">${views[S.tab]()}</main>
-  <nav class="tabs" aria-label="ניווט">${tabs.map(([k,l]) => k === 'new' ? `<button type="button" class="plus ${S.tab===k?'on':''}" data-a="tab" data-v="new" aria-label="הצעה חדשה"><span>${ICONS.plus}</span></button>` : `<button type="button" class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${ICONS[k]}${l}</button>`).join('')}</nav>${S.issue ? sheetV() : ''}${S.item ? itemSheetV() : ''}${!S.biti.open && S.tab !== 'verify' ? '<button type="button" class="bfab" data-a="biti" aria-label="ביטי, המדריכה של B2ME"><span><img src="/assets/biti-face.webp" alt="" width="54" height="54"></span><em>ביטי</em></button>' : ''}${bitiV()}`;
+  <nav class="tabs" aria-label="ניווט">${tabs.map(([k,l]) => k === 'new' ? `<button type="button" class="plus ${S.tab===k?'on':''}" data-a="tab" data-v="new" aria-label="הצעה חדשה"><span>${ICONS.plus}</span></button>` : `<button type="button" class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${ICONS[k]}${l}</button>`).join('')}</nav>${S.issue ? sheetV() : ''}${S.item ? itemSheetV() : ''}${S.joinOpen ? joinV(S.joinWhat || 'להשתתף') : ''}${!S.biti.open && S.tab !== 'verify' ? '<button type="button" class="bfab" data-a="biti" aria-label="ביטי, המדריכה של B2ME"><span><img src="/assets/biti-face.webp" alt="" width="54" height="54"></span><em>ביטי</em></button>' : ''}${bitiV()}`;
   const scr = app.querySelector('#scr'); scr.scrollTop = keep;
   const sh = app.querySelector('.sheet'); if(sh) sh.scrollTop = keepSh;
   if(S.biti.open){ const bm = document.getElementById('bmsgs'); if(bm && S.bkeep !== undefined) bm.scrollTop = S.bkeep; const vd = document.getElementById('b-vid'); if(vd){ vd.muted = !S.biti.sound; if(S.bvt) vd.currentTime = S.bvt; vd.play().catch(() => {}); } }
@@ -453,8 +479,13 @@ function showDialog(html){ dlg.innerHTML = `<div style="padding:20px">${html}</d
 
 /* ---------- events ---------- */
 async function act(a, v, t){
+  if(S.guest && NEEDS_JOIN[a]){ S.joinWhat = NEEDS_JOIN[a]; S.joinOpen = true; return render(); }
   try {
     switch(a){
+    case 'join': S.joinOpen = false; S.item = null; S.issue = null; S.biti.open = false; S.guest = false; S.me = null; S.step = 0; history.replaceState(null, '', '/app?join=1'); return render();
+    case 'joinclose': S.joinOpen = false; return render();
+    case 'peek': S.guest = true; S.me = guestMe(); S.step = 99; history.replaceState(null, '', '/app'); await loadData(); return render();
+    case 'citypick': { const c = prompt('באיזו עיר או יישוב לצפות?', cityName()); if(!c || c.trim().length < 2) return; S.me.city = c.trim(); try { localStorage.setItem('b2me_city', S.me.city); } catch(e){} S.nat.loaded = false; await loadData(); render(); return toast('מציגים את ' + S.me.city); }
     case 'next': return next();
     case 'back': S.err = ''; if(S.step === 2 && S.lnStep){ S.lnStep = false; return render(); } if(S.step === 6 && S.loc && !S.loc.done){ S.loc = null; } else if(S.step === 5){ S.step = 4; } else S.step = Math.max(2, S.step - 1); return render();
     case 'house': return busy(async () => { const r = await patch('/api/me', {household:v}); S.me = r.resident; S.step = 4; });
@@ -574,6 +605,8 @@ dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
     S.cfg = await get('/api/config');
     await loadMe();
     if(S.me && S.me.onboarded){ return enterApp(); }
+    const wantJoin = new URLSearchParams(location.search).has('join');
+    if(!S.me && !wantJoin && !verifyId){ S.guest = true; S.me = guestMe(); return enterApp(); }
     S.step = resumeStep(S.me);
     S.lnStep = S.step === 2 && !!(S.me && S.me.name) && !(S.me && S.me.last_name);
     if(S.step >= 2) S.hoods = await get('/api/hoods').catch(() => []);

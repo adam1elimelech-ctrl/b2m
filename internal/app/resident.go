@@ -461,6 +461,8 @@ func (a *App) apiHoods(w http.ResponseWriter, r *http.Request) (any, error) {
 	city := "ירושלים"
 	if res, _ := a.currentResident(r); res != nil {
 		city = res.City
+	} else if c := strings.TrimSpace(r.URL.Query().Get("city")); c != "" && utf8.RuneCountInString(c) <= 40 {
+		city = c
 	}
 	return a.queryJSON(r.Context(), `select hood, count(*) filter (where level >= 2) as verified, count(*) as total
 		from residents where deleted_at is null and hood is not null and city = $1 group by hood order by verified desc limit 60`, city)
@@ -482,6 +484,9 @@ func (a *App) apiIssues(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, err
 	}
 	uid, hood, city := "", r.URL.Query().Get("hood"), "ירושלים"
+	if c := strings.TrimSpace(r.URL.Query().Get("city")); c != "" && utf8.RuneCountInString(c) <= 40 {
+		city = c // guests browse a city of their choice
+	}
 	if res != nil {
 		uid, city = res.ID, res.City
 		if hood == "" {

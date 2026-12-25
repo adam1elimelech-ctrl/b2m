@@ -390,3 +390,14 @@ dialog::backdrop{background:rgba(5,20,18,.5)}
 @media(prefers-color-scheme:dark){.okh{color:#8fe0cc}}
 .row2c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .row2c .field{width:100%}
+/* guest / join */
+.jhd{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.jhd img,.jcard img{border-radius:50%;object-fit:cover;object-position:50% 20%;background:#f4ede3;box-shadow:0 0 0 3px color-mix(in srgb,var(--sun) 60%,transparent);flex:none}
+.jhd h2{font-size:24px;margin:0}.jhd .kick{margin:0}
+.jl{list-style:none;padding:0;margin:12px 0 16px;display:grid;gap:10px}
+.jl li{display:flex;gap:10px;align-items:flex-start;font-size:15.5px}
+.jl svg{flex:none;margin-top:3px;color:var(--deep2)}
+@media(prefers-color-scheme:dark){.jl svg{color:#8fe0cc}}
+.jcard{display:flex;gap:14px;align-items:flex-start}
+.jcard b{display:block;font-size:17px}.jcard .btn{margin-top:8px}
+.hjoin{min-height:40px;padding:0 16px;font-size:15px}

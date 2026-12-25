@@ -155,7 +155,7 @@ footer nav{display:flex;gap:18px}
 </style>
 </head>
 <body>
-<header class="nav"><div class="wrap"><a class="logo" href="/"><img src="/assets/favicon.svg" alt="">B2ME</a><nav aria-label="ניווט ראשי"><a href="#how">איך זה עובד</a><a href="#levels">שכונה, עיר, מדינה</a><a href="#trust">אמון ופרטיות</a><a href="/orgs">לארגונים ולרשויות</a></nav><a class="btn pri" href="/app" id="nav-cta">הצטרפות</a></div></header>
+<header class="nav"><div class="wrap"><a class="logo" href="/"><img src="/assets/favicon.svg" alt="">B2ME</a><nav aria-label="ניווט ראשי"><a href="#how">איך זה עובד</a><a href="#levels">שכונה, עיר, מדינה</a><a href="#trust">אמון ופרטיות</a><a href="/orgs">לארגונים ולרשויות</a></nav><a class="btn pri" href="/app?join=1" id="nav-cta">הצטרפות</a></div></header>
 
 <main>
 <section class="hero"><div class="wrap">
@@ -163,7 +163,7 @@ footer nav{display:flex;gap:18px}
     <span class="kick">B2ME · אנחנו הכוח</span>
     <h1>הכוח <em>בידיים שלנו.</em></h1>
     <p class="lead">B2ME מחזירה את ההחלטות לאנשים שחיים אותן. כל אחד מאיתנו מצביע על מה שקורה באמת סביבו: ברחוב, בעיר ובמדינה. קול אחד אמיתי לכל אדם, בלי מתווכים ובלי רעש.</p>
-    <div class="cta"><a class="btn pri" href="/app" id="hero-cta">אני חלק מהכוח</a><a class="btn sec" href="#how">איך זה עובד</a></div>
+    <div class="cta"><a class="btn pri" href="/app?join=1" id="hero-cta">אני חלק מהכוח</a><a class="btn sec" href="/app">לצפות בנושאים</a></div>
     <div class="tick" aria-label="אנחנו הכוח · אנחנו הריבון · כוחנו באחדותנו · הכוח בידיים שלנו · אנחנו הולכים לעשות שינוי לטובה"><div class="tk" id="tk"></div></div>
   </div>
   <div class="ph" aria-hidden="true"><div class="scr">
@@ -255,7 +255,7 @@ footer nav{display:flex;gap:18px}
 <section class="final"><img class="bfull" src="/assets/biti-full.webp" alt="" aria-hidden="true" loading="lazy"><div class="wrap rv">
   <h2>אנחנו לא מחכים לשינוי.<br><em>אנחנו עושים אותו.</em></h2>
   <p>הצטרפות לוקחת פחות משתי דקות. מהרגע הזה, הקול שלך נספר.</p>
-  <a class="btn pri" href="/app" id="final-cta">אני חלק מהכוח</a>
+  <a class="btn pri" href="/app?join=1" id="final-cta">אני חלק מהכוח</a>
 </div></section>
 </main>
 
@@ -273,7 +273,7 @@ footer nav{display:flex;gap:18px}
   fetch('/api/civic/summary').then(r => r.ok ? r.json() : null).then(s => {
     if(!s) return; const c = s.counts || {}; let bills = 0, open = 0, locked = 0;
     for(const k in c){ const [kind, color] = k.split(':'); if(kind === 'bill') bills += +c[k]; if(color === 'green' || color === 'orange') open += +c[k]; if(color === 'red') locked += +c[k]; }
-    count(document.getElementById('s-bills'), bills); count(document.getElementById('s-open'), open); count(document.getElementById('s-locked'), locked); count(document.getElementById('s-votes'), +s.votes || 0);
+    count(document.getElementById('s-bills'), bills); count(document.getElementById('s-open'), open); count(document.getElementById('s-locked'), locked); if(+s.votes >= 100) count(document.getElementById('s-votes'), +s.votes); else { const v = document.getElementById('s-votes'); v.textContent = '3'; v.nextElementSibling.textContent = 'רמות השפעה: שכונה, עיר ומדינה'; }
   }).catch(() => {});
   const bv = document.getElementById('bvid'), bs = document.getElementById('bsnd');
   bs.addEventListener('click', () => { bv.muted = !bv.muted; if(!bv.muted){ bv.currentTime = 0; bv.play().catch(() => {}); } bs.textContent = bv.muted ? '🔇 להשמיע' : '🔊 להשתיק'; });
