@@ -454,3 +454,4 @@ button.sw{border:0;padding:0;cursor:pointer}button.sw:focus-visible{outline:3px 
 .gapn small{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-top:2px}
 .natseg button{font-size:13.5px;padding:0 4px}
 .newsnote{margin:-2px 2px 10px}
+.lead2{white-space:pre-line}
