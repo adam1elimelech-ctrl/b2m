@@ -24,6 +24,7 @@ func (a *App) pageRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /orgs", page("orgs.html"))
 	m.HandleFunc("GET /admin", page("admin.html"))
 	m.HandleFunc("GET /privacy", page("privacy.html"))
+	m.HandleFunc("GET /accessibility", page("accessibility.html"))
 	sub, _ := fs.Sub(a.Web, "assets")
 	assets := http.StripPrefix("/assets/", http.FileServerFS(sub))
 	m.Handle("GET /assets/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
