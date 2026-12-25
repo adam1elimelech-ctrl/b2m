@@ -164,7 +164,7 @@ func (a *App) askJSON(ctx context.Context, prompt string) ([]radarItem, error) {
 	return items, nil
 }
 
-func (a *App) saveRadarItem(ctx context.Context, it radarItem, defaultCity string) (bool, error) {
+func (a *App) saveRadarItem(ctx context.Context, it radarItem, defaultCity string, publish ...bool) (bool, error) {
 	it.Title = strings.TrimSpace(it.Title)
 	if utf8.RuneCountInString(it.Title) < 6 || (it.Kind != "city" && it.Kind != "gov" && it.Kind != "budget" && it.Kind != "news") {
 		return false, nil
@@ -204,8 +204,8 @@ func (a *App) saveRadarItem(ctx context.Context, it radarItem, defaultCity strin
 		decided = time.Now()
 	}
 	res, err := a.DB.ExecContext(ctx, `insert into civic_items (kind, source, external_id, title, summary, color, status_label, category, city, amount_ils, source_url, sources, published, decided_at, source_updated_at, subtype)
-		values ($1,'radar',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,false,$12,now(),$13) on conflict (source, external_id) do nothing`,
-		it.Kind, key, it.Title, nz(&it.Summary), it.Color, nz(&it.StatusLabel), nz(&it.Category), nz(&city), it.AmountILS, sources[0]["url"], sb, decided, nz(&it.Subtype))
+		values ($1,'radar',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$14,$12,now(),$13) on conflict (source, external_id) do nothing`,
+		it.Kind, key, it.Title, nz(&it.Summary), it.Color, nz(&it.StatusLabel), nz(&it.Category), nz(&city), it.AmountILS, sources[0]["url"], sb, decided, nz(&it.Subtype), len(publish) > 0 && publish[0])
 	if err != nil {
 		return false, err
 	}
@@ -219,26 +219,40 @@ func normTitle(s string) string {
 
 // ---------- news & social networks ----------
 
-const newsPrompt = `אתה עורך ניטרלי ורגיש של B2ME, פלטפורמה שבה כל תושבי ישראל, מכל דת, מגדר, עדה ודעה, מצביעים בעד או נגד על נושאים ציבוריים. התאריך היום: %s.
-חפש ברשת, באתרי החדשות המובילים בישראל וברשתות החברתיות, נושאים ציבוריים שמדברים עליהם השבוע %s.
-בחר רק נושאים שמשפיעים על חיי היומיום של כל האזרחים: יוקר המחיה, דיור, תחבורה, בריאות, חינוך, סביבה, צרכנות, שירותים עירוניים, תעסוקה, רווחה, טכנולוגיה.
+const newsPrompt = `אתה עורך ניטרלי ורגיש של B2ME, פלטפורמה שבה כל תושבי ישראל, מכל דת, מגדר, עדה ודעה, מצביעים בעד או נגד על נושאים ציבוריים. B2ME עצמה לא מביעה עמדה. התאריך היום: %s.
+חפש ברשת, באתרי החדשות המובילים בישראל (בעברית, בערבית, ברוסית ובאנגלית) וברשתות החברתיות, נושאים ציבוריים שמדברים עליהם בשבועות האחרונים %s.
+תחום החיפוש הפעם: %s.
+כל נושא ציבורי שיש עליו ויכוח או החלטה שממתינה מתאים, גם נושאים שנויים במחלוקת (למשל דת ומדינה, גיוס, מערכת המשפט, כלכלה), כל עוד הוא מנוסח כמדיניות שכל אזרח יכול להביע עליה דעה.
 לכל נושא נסח הצעה אחת ברורה שאפשר להגיד עליה "בעד" או "נגד" (למשל "להאריך את שעות הפעילות של התחבורה הציבורית בלילות").
 כללים מחייבים:
-- ניטרליות מלאה: בלי עמדה, בלי שמות תואר שיפוטיים, בלי לייחס כוונות. בתקציר הצג בקצרה ובאיזון את הטיעון של התומכים ואת הטיעון של המתנגדים.
-- בלי פוליטיקה מפלגתית, בלי שמות של פוליטיקאים או מפלגות, בלי בחירות, ובלי נושאים שמפרידים בין דתות, עדות, מגדרים או לאומים.
-- רגישות: בלי טרור, מלחמה, פיגועים, מוות, פשיעה, אסונות, נפגעים או אנשים פרטיים. בלי נושאים שעלולים להכאיב לקבוצה כלשהי.
-- רק עובדות שמופיעות במקורות אמינים (אתרי ממשלה ורשויות, הכנסת, ועיתונות מוכרת), עם קישור https לכל נושא.
+- ניטרליות מלאה: בלי עמדה, בלי שמות תואר שיפוטיים, בלי לייחס כוונות. בתקציר: רקע עובדתי במשפט אחד, ואז "התומכים אומרים ש..." ו"המתנגדים אומרים ש..." באיזון.
+- בלי מועמדים, מפלגות או בחירות, בלי שמות של אנשים פרטיים, ובלי ניסוח שפוגע או מכליל קבוצה כלשהי (דת, עדה, לאום, מגדר, נטייה).
+- רגישות: בלי פיגועים, מוות, נפגעים, פשיעה, אסונות או מבצעים צבאיים. מדיניות אזרחית בנושאי ביטחון (למשל מיגון או מילואים) מותרת.
+- רק עובדות שמופיעות במקורות אמינים (אתרי ממשלה ורשויות, הכנסת ועיתונות מוכרת), עם קישור https אמיתי לכל נושא.
+- אל תחזור על נושאים שכבר קיימים: %s
 color: "green" אם הנושא פתוח, "orange" אם ההחלטה צפויה בימים הקרובים.
 subtype: "חדשות" אם הנושא עלה בעיקר בעיתונות, או "רשתות חברתיות" אם הוא מדובר בעיקר ברשתות.
 החזר בסוף רק מערך JSON תקין, בלי טקסט נוסף, של עד %d פריטים במבנה:
 [{"title":"ההצעה, עד 90 תווים","summary":"רקע ניטרלי במשפט אחד, ואז: התומכים אומרים ש... המתנגדים אומרים ש...","category":"תחום","color":"green|orange","subtype":"חדשות|רשתות חברתיות","sources":[{"title":"שם המקור","url":"https://..."}]}]`
 
-type newsSettings struct {
-	Enabled  bool `json:"enabled"`
-	MaxItems int  `json:"max_items"`
+// newsThemes rotate night by night, so over a few weeks every area of public life is covered.
+var newsThemes = []string{
+	"יוקר המחיה, מחירים, מיסים ושכר", "דיור, שכר דירה, נדל\"ן ותכנון", "תחבורה, כבישים ותחבורה ציבורית", "בריאות ומערכת הבריאות",
+	"חינוך, בתי ספר, גנים והשכלה גבוהה", "סביבה, אנרגיה, מים ואקלים", "טכנולוגיה, פרטיות, רשתות חברתיות ובינה מלאכותית",
+	"רווחה, קצבאות, גיל שלישי ואנשים עם מוגבלות", "תעסוקה, עובדים, עסקים קטנים ועצמאים", "דת ומדינה, גיוס ושירות לאומי",
+	"מערכת המשפט, שלטון החוק וזכויות האזרח", "צרכנות, בנקים, ביטוח ותקשורת", "חקלאות, מזון וביטחון תזונתי",
+	"עורף, מיגון, מילואים ומשפחות", "ספורט, תרבות ותקשורת ציבורית", "שלטון מקומי, ארנונה ושירותים עירוניים",
 }
 
-// RunNews finds topics people are talking about, nationally and in the cities where residents live, and saves them as drafts.
+type newsSettings struct {
+	Enabled        bool  `json:"enabled"`
+	MaxItems       int   `json:"max_items"`
+	ThemesPerNight int   `json:"themes_per_night"`
+	AutoPublish    *bool `json:"auto_publish"`
+}
+
+// RunNews finds topics people are talking about, nationally (by rotating themes) and in the cities where residents live.
+// Items go live straight away unless the "news" setting has auto_publish: false, in which case they wait as drafts.
 func (a *App) RunNews(ctx context.Context) (map[string]any, error) {
 	var s newsSettings
 	if err := a.setting(ctx, "news", &s); err != nil || !s.Enabled {
@@ -247,15 +261,24 @@ func (a *App) RunNews(ctx context.Context) (map[string]any, error) {
 	if a.Cfg.AnthropicKey == "" {
 		return map[string]any{"skipped": "no ANTHROPIC_API_KEY"}, nil
 	}
-	if s.MaxItems <= 0 || s.MaxItems > 12 {
-		s.MaxItems = 6
+	if s.MaxItems <= 0 || s.MaxItems > 15 {
+		s.MaxItems = 10
 	}
-	scopes := []string{""}
+	if s.ThemesPerNight <= 0 || s.ThemesPerNight > len(newsThemes) {
+		s.ThemesPerNight = 4
+	}
+	publish := s.AutoPublish == nil || *s.AutoPublish
+	type job struct{ city, theme string }
+	var jobs []job
+	day := int(time.Now().In(israel()).Unix() / 86400)
+	for i := 0; i < s.ThemesPerNight; i++ {
+		jobs = append(jobs, job{"", newsThemes[(day*s.ThemesPerNight+i)%len(newsThemes)]})
+	}
 	if rows, err := a.DB.QueryContext(ctx, "select city from residents where deleted_at is null and city is not null group by city order by count(*) desc limit 3"); err == nil {
 		for rows.Next() {
 			var c string
 			if rows.Scan(&c) == nil {
-				scopes = append(scopes, c)
+				jobs = append(jobs, job{c, "כל נושא שמעסיק את תושבי העיר"})
 			}
 		}
 		rows.Close()
@@ -265,40 +288,53 @@ func (a *App) RunNews(ctx context.Context) (map[string]any, error) {
 		return nil, err
 	}
 	stats := map[string]any{}
-	err = func() error {
-		added := 0
-		for _, city := range scopes {
-			where := "בכל הארץ"
-			if city != "" {
-				where = "בעיר " + city + " ובסביבתה"
-			}
-			prompt := fmt.Sprintf(newsPrompt, time.Now().In(israel()).Format("02.01.2006"), where, s.MaxItems)
-			items, err := a.askJSON(ctx, prompt)
-			if err != nil {
-				return err
-			}
-			for _, it := range items {
-				it.Kind, it.City = "news", city
-				if it.Color != "orange" {
-					it.Color = "green"
-				}
-				ok, err := a.saveRadarItem(ctx, it, city)
-				if err != nil {
-					return err
-				}
-				if ok {
-					added++
-				}
-			}
-			key := city
-			if key == "" {
-				key = "national"
-			}
-			stats[key] = len(items)
+	added := 0
+	for _, j := range jobs {
+		if ctx.Err() != nil {
+			break
 		}
-		stats["new_drafts"] = added
-		return nil
-	}()
-	a.endRun(runID, stats, err)
-	return stats, err
+		where := "בכל הארץ"
+		if j.city != "" {
+			where = "בעיר " + j.city + " ובסביבתה"
+		}
+		var recent []string
+		if rows, err := a.DB.QueryContext(ctx, "select title from civic_items where kind='news' and coalesce(city,'')=$1 order by created_at desc limit 80", j.city); err == nil {
+			for rows.Next() {
+				var t string
+				if rows.Scan(&t) == nil {
+					recent = append(recent, t)
+				}
+			}
+			rows.Close()
+		}
+		avoid := "אין עדיין"
+		if len(recent) > 0 {
+			avoid = strings.Join(recent, " | ")
+		}
+		label := strings.TrimSpace(j.city + " " + j.theme)
+		items, err := a.askJSON(ctx, fmt.Sprintf(newsPrompt, time.Now().In(israel()).Format("02.01.2006"), where, j.theme, avoid, s.MaxItems))
+		if err != nil {
+			stats["error: "+label] = err.Error()
+			continue
+		}
+		for _, it := range items {
+			it.Kind, it.City = "news", j.city
+			if it.Color != "orange" {
+				it.Color = "green"
+			}
+			ok, err := a.saveRadarItem(ctx, it, j.city, publish)
+			if err != nil {
+				a.endRun(runID, stats, err)
+				return stats, err
+			}
+			if ok {
+				added++
+			}
+		}
+		stats[label] = len(items)
+	}
+	stats["new_items"] = added
+	stats["published"] = publish
+	a.endRun(runID, stats, nil)
+	return stats, nil
 }
