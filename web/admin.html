@@ -113,7 +113,7 @@ V.security = async () => {
 V.overview = async () => {
   const o = S.ov = await get(A('/overview'));
   const ai = o.ai || {}, used = ai.monthly_budget_ils ? Math.round(ai.used_ils / ai.monthly_budget_ils * 100) : 0;
-  return `<h1>סקירה</h1><p class="sub">${o.election_mode ? '<b style="color:var(--coral)">מצב בחירות פעיל</b> · ' : ''}SMS: ${S.state.sms === 'simulated' ? 'מצב בדיקה (1234)' : `Twilio · ${fmt(S.state.sms_month||0)} מתוך ${fmt(S.state.sms_cap||50)} החודש`} · AI: ${ai.mode === 'ai' && S.state.ai_key ? 'פעיל' : 'תבניות'} · בדיקת VPN: ${S.state.ip_check ? 'פעילה' : 'כבויה'}</p>
+  return `<h1>סקירה</h1><p class="sub">${o.election_mode ? '<b style="color:var(--coral)">מצב בחירות פעיל</b> · ' : ''}SMS: ${S.state.sms === 'simulated' ? 'מצב בדיקה (1234)' : `Twilio · ${fmt(S.state.sms_month||0)} מתוך ${fmt(S.state.sms_cap||50)} החודש`}${S.state.sms_error ? ` · <b style="color:var(--coral)">שגיאת SMS אחרונה: ${esc(S.state.sms_error)}</b>` : ''} · AI: ${ai.mode === 'ai' && S.state.ai_key ? 'פעיל' : 'תבניות'} · בדיקת VPN: ${S.state.ip_check ? 'פעילה' : 'כבויה'}</p>
   ${S.state.totp_on ? '' : '<div class="box" style="border-color:var(--coral)"><b>🔒 אין אימות דו-שלבי בחשבון הניהול.</b> <a href="#security">להפעלה עכשיו</a></div>'}
   <div class="kpis">${kpi(fmt(o.residents),'תושבים רשומים')}${kpi(fmt(o.lvl2 + o.lvl3),'נספרים (רמה 2–3)')}${kpi(fmt(o.new_today),'נרשמו ב-24 שעות')}${kpi(fmt(o.votes_counted),'קולות נספרים')}${kpi(fmt(o.votes_signals),'אותות (לא נספרים)')}${kpi(fmt(o.issues),'נושאים')}${kpi(fmt(o.awaiting_response),'ממתינים לתשובת רשות')}${kpi(fmt(o.letters),'מכתבים')}</div>
   <h2 style="font-size:20px;margin:6px 0 10px">הכנסות</h2>

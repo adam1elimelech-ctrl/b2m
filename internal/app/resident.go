@@ -301,6 +301,7 @@ func (a *App) apiOTPStart(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	if err := a.SMS.Start(r.Context(), phone); err != nil {
 		a.Log.Error("sms start", "err", err)
+		lastSMSError.Store(time.Now().In(israel()).Format("02.01 15:04") + " · " + err.Error())
 		return nil, errf(502, "שליחת ה-SMS נכשלה. נסה שוב בעוד רגע")
 	}
 	a.smsSent(r.Context(), ph, ip)

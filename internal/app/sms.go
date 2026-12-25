@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -70,6 +71,9 @@ func (t *twilioSMS) Check(ctx context.Context, phone, code string) (bool, error)
 }
 
 // otpAllowed enforces per-phone and per-IP limits on code requests (SMS costs money).
+// lastSMSError keeps the provider's last refusal, shown in the admin so a failure can be diagnosed.
+var lastSMSError atomic.Value
+
 type smsSettings struct {
 	MonthlyCap int `json:"monthly_cap"`
 	WarnAt     int `json:"warn_at"`

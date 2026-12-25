@@ -118,6 +118,9 @@ func (a *App) admState(w http.ResponseWriter, r *http.Request) (any, error) {
 			out["sms_month"] = n
 		}
 		out["sms_cap"] = a.smsQuota(r.Context()).MonthlyCap
+		if e, ok := lastSMSError.Load().(string); ok {
+			out["sms_error"] = e
+		}
 	}
 	return out, nil
 }
