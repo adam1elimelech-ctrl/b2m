@@ -125,7 +125,7 @@ func (a *App) askJSON(ctx context.Context, kind, prompt string) ([]radarItem, er
 	body, _ := json.Marshal(map[string]any{
 		"model":      a.bitiModel(ctx),
 		"max_tokens": 4000,
-		"tools":      []map[string]any{{"type": "web_search_20250305", "name": "web_search", "max_uses": 5, "user_location": map[string]string{"type": "approximate", "country": "IL", "city": "Jerusalem", "timezone": "Asia/Jerusalem"}}},
+		"tools":      []map[string]any{{"type": "web_search_20250305", "name": "web_search", "max_uses": 5}}, // no user_location: Anthropic web search does not support country IL
 		"messages":   []map[string]string{{"role": "user", "content": prompt}},
 	})
 	cctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
