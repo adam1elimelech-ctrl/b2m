@@ -456,11 +456,14 @@ function votesLine(i){
   if(t < MIN_VOTES) return '';
   return `<span>${Math.round(y/t*100)}% בעד · ${Math.round(n/t*100)}% נגד · ${fmt(t)} קולות</span>`;
 }
+// a law or decision without a photo of its own shows the photo of its category
+const CAT_PICS = ['ביטחון','משפט ושלטון','כלכלה ומיסים','דיור ותכנון','בריאות','חינוך','רווחה ועבודה','תחבורה','סביבה ואנרגיה','דת ומדינה','תקשורת ודיגיטל','חקלאות ומזון','שלטון מקומי','כללי'];
+const picOf = i => i.image_url || `/assets/topics/ai-bill-${(CAT_PICS.indexOf(i.category) + 1) || 14}.jpg`;
 function itemCard(i){
   const y = +i.yes, n = +i.no, a = +i.abstain, t = y + n + a;
   return `<button type="button" class="card civ k-${i.color}" data-a="item" data-v="${i.id}">
     <div class="meta">${cbadge(i.color)}${i.category ? `<span class="pill">${esc(i.category)}</span>` : ''}${i.kind === 'bill' && i.knesset === 25 ? '<span class="pill">הכנסת ה-25</span>' : ''}${i.is_continuation ? '<span class="pill">דין רציפות</span>' : ''}</div>
-    ${i.image_url ? `<img class="cth" src="${esc(i.image_url.replace(/\.jpg$/,'-thumb.jpg'))}" alt="" width="92" height="92" loading="lazy">` : ''}<h3>${esc(i.title)}</h3>
+    <img class="cth" src="${esc(picOf(i).replace(/\.jpg$/,'-thumb.jpg'))}" alt="" width="92" height="92" loading="lazy"><h3>${esc(i.title)}</h3>
     ${i.color === 'red' && i.outcome ? `<p class="sum">${esc(i.outcome)}</p>` : i.summary ? `<p class="sum">${esc(i.summary)}</p>` : i.status_label ? `<p class="sum">${esc(i.status_label)}</p>` : ''}
     ${i.amount_ils ? `<p class="amt-l">${money(i.amount_ils)}</p>` : ''}
     ${t >= MIN_VOTES ? `<div class="track tri"><i style="width:0" data-w="${Math.round(y/t*100)}"></i><i class="ab" style="width:0" data-w="${Math.round(a/t*100)}"></i><i class="no" style="width:0" data-w="${Math.round(n/t*100)}"></i></div>` : ''}
@@ -555,7 +558,7 @@ function itemSheetV(){
   <h2>${esc(i.title)}</h2>
   ${i.reopened_note ? `<div class="bnr c-green"><i class="dot c-green"></i><div><b>נפתח מחדש לדיון</b><span>${esc(i.reopened_note)}</span></div></div>` : banner}
   ${i.kind === 'bill' && i.color !== 'gray' ? `<ol class="bstg">${BILL_STAGES.map((s,k) => `<li class="${k < i.stage ? 'done' : k === i.stage ? 'now' : ''}"><i></i><span>${s}</span></li>`).join('')}</ol>` : ''}
-  ${i.image_url || i.video_url ? `<div class="tmedia">${i.image_url ? `<img src="${esc(i.image_url)}" alt="תמונה: ${esc(i.title)}" loading="lazy">${/\/ai-/.test(i.image_url) ? '<small>תמונת אילוסטרציה, נוצרה בבינה מלאכותית (Grok)</small>' : ''}` : ''}${i.video_url ? `<video src="${esc(i.video_url)}" poster="${esc(i.video_url.replace('.mp4','-poster.jpg'))}" controls playsinline muted preload="none" aria-label="סרטון: ${esc(i.title)}"></video>` : ''}</div>` : ''}
+  <div class="tmedia"><img src="${esc(picOf(i))}" alt="${i.image_url ? 'תמונה: ' + esc(i.title) : ''}" loading="lazy">${/\/ai-/.test(picOf(i)) ? '<small>תמונת אילוסטרציה, נוצרה בבינה מלאכותית (Grok)</small>' : ''}${i.video_url ? `<video src="${esc(i.video_url)}" poster="${esc(i.video_url.replace('.mp4','-poster.jpg'))}" controls playsinline muted preload="none" aria-label="סרטון: ${esc(i.title)}"></video>` : ''}</div>
   ${i.summary ? `<p class="lead2">${esc(i.summary)}</p>` : ''}
   ${i.amount_ils ? `<p class="amt-b">${money(i.amount_ils)}</p>` : ''}
   ${i.is_continuation ? '<p class="hint">ההצעה עברה מהכנסת הקודמת בדין רציפות, ולכן היא עדיין על הפרק.</p>' : ''}
