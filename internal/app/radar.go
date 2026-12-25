@@ -149,6 +149,13 @@ func (a *App) askJSON(ctx context.Context, kind, model, prompt string) ([]radarI
 			Error struct{ Message string } `json:"error"`
 		}
 		_ = json.NewDecoder(res.Body).Decode(&e)
+		if res.StatusCode == 400 || res.StatusCode == 404 {
+			// the cheap model may not take the search tool (or may not exist on this account): use ביטי's model instead
+			if fb := a.bitiModel(ctx); fb != "" && fb != model {
+				a.Log.Warn("radar model fallback", "model", model, "err", e.Error.Message)
+				return a.askJSON(ctx, kind, fb, prompt)
+			}
+		}
 		return nil, fmt.Errorf("anthropic status %d: %s", res.StatusCode, e.Error.Message)
 	}
 	var out struct {
