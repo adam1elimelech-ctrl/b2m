@@ -102,7 +102,9 @@ func (a *App) aiAllowed(ctx context.Context, kind string) bool {
 }
 
 // aiRecord prices one answer and adds it to the meter.
-func (a *App) aiRecord(ctx context.Context, kind string, u aiUsage) { a.aiRecordModel(ctx, kind, "", u) }
+func (a *App) aiRecord(ctx context.Context, kind string, u aiUsage) {
+	a.aiRecordModel(ctx, kind, "", u)
+}
 
 // modelPrices gives the price per million input and output tokens. Haiku 5.5 is priced by prompt
 // length ($0.10/$0.50 up to 100K tokens, $0.50/$2.50 above); other models use the ai_budget setting.
