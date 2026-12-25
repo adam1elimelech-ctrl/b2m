@@ -380,6 +380,7 @@ func (a *App) googleSuggest(ctx context.Context, q, session string) ([]addrSugge
 		"languageCode":        "he",
 		"regionCode":          "il",
 		"includedRegionCodes": []string{"il", "ps"},
+		"includedPrimaryTypes": []string{"route", "street_address", "premise", "locality", "neighborhood"},
 	}
 	if session != "" && len(session) <= 64 {
 		body["sessionToken"] = session
