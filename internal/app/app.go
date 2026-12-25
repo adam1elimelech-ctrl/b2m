@@ -74,6 +74,7 @@ func (a *App) Handler() http.Handler {
 	a.civicRoutes(mux)
 	a.bitiRoutes(mux)
 	a.voiceRoutes(mux)
+	a.totpRoutes(mux)
 	a.addressRoutes(mux)
 	a.shareRoutes(mux)
 	a.notifyRoutes(mux)

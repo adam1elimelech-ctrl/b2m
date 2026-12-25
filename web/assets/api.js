@@ -14,7 +14,7 @@ window.B2ME = (() => {
     let res;
     try { res = await fetch(path, init); } catch (e) { throw new Error('אין חיבור לשרת. בדוק את האינטרנט ונסה שוב'); }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { const e = new Error(data.error || ('שגיאה ' + res.status)); e.status = res.status; throw e; }
+    if (!res.ok) { const e = new Error(data.error || ('שגיאה ' + res.status)); e.status = res.status; e.data = data; throw e; }
     return data;
   }
   const get = p => api(p);

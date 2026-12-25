@@ -111,6 +111,9 @@ func (a *App) admState(w http.ResponseWriter, r *http.Request) (any, error) {
 	out := map[string]any{"needs_setup": n == 0, "logged_in": u != nil, "sms": a.SMS.Name(), "ai_key": a.Cfg.AnthropicKey != "", "ip_check": a.Cfg.IPInfoToken != ""}
 	if u != nil {
 		out["email"] = u.Email
+		var on bool
+		_ = a.DB.QueryRowContext(r.Context(), "select totp_on from admin_users where id=$1", u.ID).Scan(&on)
+		out["totp_on"] = on
 	}
 	return out, nil
 }
@@ -155,16 +158,42 @@ func (a *App) adminSession(w http.ResponseWriter, r *http.Request, id int64) err
 }
 
 func (a *App) admLogin(w http.ResponseWriter, r *http.Request) (any, error) {
-	var in struct{ Email, Password string }
+	var in struct{ Email, Password, Code string }
 	if err := readJSON(r, &in); err != nil {
 		return nil, err
 	}
+	email, ip := strings.TrimSpace(in.Email), clientIP(r)
+	if a.loginLocked(r.Context(), email, ip) {
+		return nil, errf(429, "יותר מדי ניסיונות כניסה. אפשר לנסות שוב בעוד רבע שעה")
+	}
 	var id int64
 	var ph string
-	err := a.DB.QueryRowContext(r.Context(), "select id, pass_hash from admin_users where email=lower($1)", strings.TrimSpace(in.Email)).Scan(&id, &ph)
+	var on bool
+	err := a.DB.QueryRowContext(r.Context(), "select id, pass_hash, totp_on from admin_users where email=lower($1)", email).Scan(&id, &ph, &on)
 	if err != nil || !checkPassword(ph, in.Password) {
+		a.loginFailed(r.Context(), email, ip)
 		time.Sleep(400 * time.Millisecond)
 		return nil, errf(401, "מייל או סיסמה שגויים")
+	}
+	if on {
+		if strings.TrimSpace(in.Code) == "" {
+			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "צריך את הקוד מאפליקציית האימות", "need_code": true})
+			return nil, errWritten
+		}
+		sec, last, err := a.adminSecret(r.Context(), "totp_secret", id)
+		if err != nil {
+			return nil, err
+		}
+		step := totpCheck(sec, in.Code, time.Now(), last)
+		if step == 0 {
+			a.loginFailed(r.Context(), email, ip)
+			time.Sleep(400 * time.Millisecond)
+			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "הקוד לא נכון או שכבר השתמשו בו. מחכים לקוד הבא", "need_code": true})
+			return nil, errWritten
+		}
+		if _, err := a.DB.ExecContext(r.Context(), "update admin_users set totp_last_step=$2 where id=$1", id, step); err != nil {
+			return nil, err
+		}
 	}
 	return nil, a.adminSession(w, r, id)
 }

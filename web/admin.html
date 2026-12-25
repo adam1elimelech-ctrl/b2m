@@ -73,7 +73,7 @@ const STAGES = ['הצבעה','מכתב נשלח','תשובת הרשות','בבי
 const PROD = {b2g:'רשות',business:'עסק',survey:'סקר',campaign:'Campaign',data:'דוחות מגמות',verify_api:'Verify API',verify_wl:'Verify white-label',pro:'Pro'};
 const LEAD_ST = {new:'חדש',contacted:'נוצר קשר',pilot:'בפיילוט',won:'נסגר',lost:'לא רלוונטי'};
 const FUNNEL = [['welcome','פתיחה'],['consent','הסכמה'],['name','שם'],['household','משק בית'],['phone','טלפון'],['otp','קוד SMS'],['location','מיקום'],['doc','מסמך'],['interests','תחומים'],['done','נכנס לשכונה']];
-const SECTIONS = [['overview','סקירה'],['funnel','משפך הרשמה'],['residents','תושבים'],['issues','נושאים ותצוגת רשות'],['civic','מדינה ועיר'],['comments','דיונים ודיווחים'],['sync','סנכרון ורדאר'],['activity','פעילות'],['leads','לידים ומכירות'],['subs','מנויים והכנסות'],['business','עסקים'],['surveys','סקרים מאומתים'],['verify','B2ME Verify'],['reports','דוחות מגמות'],['settings','הגדרות והגנות'],['privacy','יומן פרטיות']];
+const SECTIONS = [['overview','סקירה'],['funnel','משפך הרשמה'],['residents','תושבים'],['issues','נושאים ותצוגת רשות'],['civic','מדינה ועיר'],['comments','דיונים ודיווחים'],['sync','סנכרון ורדאר'],['activity','פעילות'],['leads','לידים ומכירות'],['subs','מנויים והכנסות'],['business','עסקים'],['surveys','סקרים מאומתים'],['verify','B2ME Verify'],['reports','דוחות מגמות'],['settings','הגדרות והגנות'],['security','אבטחה ואימות דו-שלבי'],['privacy','יומן פרטיות']];
 let S = {sec: (location.hash || '#overview').slice(1), state:null, ov:null};
 const tbl = (cols, rows, empty = 'אין עדיין נתונים') => rows.length ? `<div class="tw"><table class="stack"><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td data-l="${c[0]}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="empty">${empty}</p>`;
 const kpi = (n, l) => `<div class="card"><span class="num">${n}</span><small>${l}</small></div>`;
@@ -86,21 +86,35 @@ function loginV(setup){
   <form class="box formg" id="lf" novalidate>${setup ? '<label class="lb" for="s-token">קוד הקמה</label><input class="field sm" id="s-token" type="text" autocomplete="off" spellcheck="false" dir="ltr">' : ''}
   <label class="lb" for="s-email">מייל</label><input class="field sm" id="s-email" type="email" dir="ltr" autocomplete="username" value="adam@adam1.co.il">
   <label class="lb" for="s-pass">סיסמה${setup ? ' (12 תווים לפחות)' : ''}</label><input class="field sm" id="s-pass" type="password" autocomplete="${setup?'new-password':'current-password'}">
+  <div id="s-codew" hidden><label class="lb" for="s-code">קוד מאפליקציית האימות</label><input class="field sm" id="s-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" dir="ltr" placeholder="123456"></div>
   <p class="err" id="lerr"></p><button type="submit" class="btn">${setup ? 'יצירת מנהל' : 'כניסה'}</button></form></div>`;
   document.getElementById('lf').addEventListener('submit', async e => {
     e.preventDefault();
-    const body = {email:document.getElementById('s-email').value, password:document.getElementById('s-pass').value};
+    const body = {email:document.getElementById('s-email').value, password:document.getElementById('s-pass').value, code:document.getElementById('s-code').value};
     try { if(setup){ body.token = document.getElementById('s-token').value; await post(A('/setup'), body); } else await post(A('/login'), body); boot(); }
-    catch(err){ const le=document.getElementById('lerr'); le.textContent = '✖ ' + err.message; le.scrollIntoView({block:'center'}); B2ME.toast(err.message); }
+    catch(err){ const le=document.getElementById('lerr'); le.textContent = '✖ ' + err.message;
+      if(err.data && err.data.need_code){ const w = document.getElementById('s-codew'), c = document.getElementById('s-code'); w.hidden = false; c.value = ''; c.focus(); return; }
+      le.scrollIntoView({block:'center'}); B2ME.toast(err.message); }
   });
 }
 
 /* ---------- sections ---------- */
 const V = {};
+V.security = async () => {
+  const d = await get(A('/2fa'));
+  return `<h1>אבטחה ואימות דו-שלבי</h1><p class="sub">החשבון ${esc(d.email)}</p>
+  <div class="box"><h2>אימות דו-שלבי ${d.on ? '<span class="pill">פעיל ✓</span>' : '<span class="pill st">כבוי</span>'}</h2>
+  ${d.on ? `<p class="hint">בכל כניסה לאדמין צריך גם את הקוד בן 6 הספרות מאפליקציית האימות בטלפון. קוד עובד פעם אחת בלבד, ואחרי 5 ניסיונות שגויים הכניסה ננעלת לרבע שעה.</p>
+    <details><summary>כיבוי האימות הדו-שלבי</summary><div class="formg"><label class="lb" for="d-pass">סיסמה</label><input class="field sm" id="d-pass" type="password" autocomplete="current-password"><label class="lb" for="d-code">קוד מהאפליקציה</label><input class="field sm" id="d-code" inputmode="numeric" maxlength="7" dir="ltr"><button type="button" class="btn alt" data-a="2faoff">כיבוי</button></div></details>`
+  : `<p class="hint">בלי אימות דו-שלבי, מי שמשיג את הסיסמה נכנס לכל הנתונים. עם האימות צריך גם קוד שמתחלף כל 30 שניות באפליקציה בטלפון שלך.</p>
+    <ol class="hint"><li>מתקינים בטלפון את Google Authenticator או Microsoft Authenticator.</li><li>לוחצים על "התחלת הגדרה" וסורקים את הברקוד באפליקציה.</li><li>מקלידים כאן את הקוד בן 6 הספרות שמופיע באפליקציה.</li></ol>
+    <div id="tfa-box"></div><div class="acts"><button type="button" class="btn" data-a="2fastart">התחלת הגדרה</button></div>`}</div>`;
+};
 V.overview = async () => {
   const o = S.ov = await get(A('/overview'));
   const ai = o.ai || {}, used = ai.monthly_budget_ils ? Math.round(ai.used_ils / ai.monthly_budget_ils * 100) : 0;
   return `<h1>סקירה</h1><p class="sub">${o.election_mode ? '<b style="color:var(--coral)">מצב בחירות פעיל</b> · ' : ''}SMS: ${S.state.sms === 'simulated' ? 'מצב בדיקה (1234)' : 'Twilio'} · AI: ${ai.mode === 'ai' && S.state.ai_key ? 'פעיל' : 'תבניות'} · בדיקת VPN: ${S.state.ip_check ? 'פעילה' : 'כבויה'}</p>
+  ${S.state.totp_on ? '' : '<div class="box" style="border-color:var(--coral)"><b>🔒 אין אימות דו-שלבי בחשבון הניהול.</b> <a href="#security">להפעלה עכשיו</a></div>'}
   <div class="kpis">${kpi(fmt(o.residents),'תושבים רשומים')}${kpi(fmt(o.lvl2 + o.lvl3),'נספרים (רמה 2–3)')}${kpi(fmt(o.new_today),'נרשמו ב-24 שעות')}${kpi(fmt(o.votes_counted),'קולות נספרים')}${kpi(fmt(o.votes_signals),'אותות (לא נספרים)')}${kpi(fmt(o.issues),'נושאים')}${kpi(fmt(o.awaiting_response),'ממתינים לתשובת רשות')}${kpi(fmt(o.letters),'מכתבים')}</div>
   <h2 style="font-size:20px;margin:6px 0 10px">הכנסות</h2>
   <div class="kpis">${kpi(money(o.mrr),'הכנסה חודשית ממנויים פעילים')}${kpi(fmt(o.trials),'מנויי ניסיון')}${kpi(money(o.pipeline),'צנרת לידים פתוחים')}${kpi(fmt(o.leads_new),'לידים חדשים')}${kpi(money(o.verify_month),'חיובי Verify החודש')}${kpi(money(o.survey_revenue),'הכנסות סקרים')}${kpi(money(o.pledge_fees),'עמלות גיוס (5%)')}${kpi(money(o.credits_owed),'זיכויים לתושבים')}</div>
@@ -281,7 +295,10 @@ async function act(a, t){
         if(r.budget){ why = 'נעצר בתקציב ה-AI היומי, וימשיך בלילה'; break; }
         if(r.done){ why = 'כל הערים מלאות'; break; } }
       toast(`נוספו ${fmt(total)} נושאים חדשים` + (why ? ' · ' + why : '') + (r.cities_left != null ? ` · ${fmt(r.cities_left)} ערים עוד לא מלאות` : '')); return show(); }
-    case 'syncr': { t.disabled = true; t.innerHTML = '<span class="spin"></span> הרדאר מחפש…'; const r = await post(A('/sync/radar')); const n = r.news || {}; toast((r.skipped ? 'הרדאר לא רץ: ' + r.skipped : `רדאר: ${fmt(r.new_drafts||0)} טיוטות חדשות`) + ' · ' + (r.news_error ? 'חדשות: שגיאה' : n.skipped ? 'חדשות: ' + n.skipped : `חדשות: ${fmt(n.new_items||0)} נושאים חדשים`)); return show(); }
+    case '2fastart': { const r = await post(A('/2fa/start')); document.getElementById('tfa-box').innerHTML = `<div class="formg"><img src="${r.qr}" alt="ברקוד להוספת B2ME לאפליקציית האימות" width="220" height="220" style="background:#fff;padding:8px;border-radius:12px"><p class="hint">אי אפשר לסרוק? מקלידים באפליקציה את המפתח: <b dir="ltr" style="font-family:monospace">${esc(r.key)}</b></p><label class="lb" for="e-code">הקוד מהאפליקציה</label><input class="field sm" id="e-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" dir="ltr" placeholder="123456"><button type="button" class="btn" data-a="2faon">הפעלה</button></div>`; t.hidden = true; document.getElementById('e-code').focus(); return; }
+    case '2faon': await post(A('/2fa/enable'), {code: val('e-code')}); toast('האימות הדו-שלבי הופעל ✓'); return show();
+    case '2faoff': await post(A('/2fa/disable'), {password: val('d-pass'), code: val('d-code')}); toast('האימות הדו-שלבי כובה'); return show();
+    case 'syncr': { t.disabled = true; t.innerHTML = '<span class="spin"></span> הרדאר מחפש…'; const r = await post(A('/sync/radar')); const n = r.news || {}; toast((r.skipped ? 'הרדאר לא רץ: ' + r.skipped : `רדאר: ${fmt(r.new_drafts||0)} נושאים חדשים`) + ' · ' + (r.news_error ? 'חדשות: שגיאה' : n.skipped ? 'חדשות: ' + n.skipped : `חדשות: ${fmt(n.new_items||0)} נושאים חדשים`)); return show(); }
     case 'voicemake': case 'voiceone': { const sel = document.getElementById('bvoice'); t.disabled = true; t.innerHTML = '<span class="spin"></span> ' + (a === 'voicemake' ? 'מקליט את ביטי…' : 'מקליט…'); const r = await post(A('/biti/voice'), {voice: sel ? sel.value : '', id: a === 'voiceone' ? v : ''}); toast(`נוצרו ${fmt(r.made)} הקלטות בקול ${r.voice.replace('he-IL-','')}`); return show(); }
     case 'ctokshow': { const f = document.getElementById('ctok'); f.type = f.type === 'password' ? 'text' : 'password'; return; }
     case 'phone': { const r = await post(A(`/residents/${v}/phone`)); document.getElementById('ph-' + v).textContent = r.phone || '—'; t.remove(); return; }
@@ -325,6 +342,7 @@ root.addEventListener('change', async e => {
 root.addEventListener('submit', async e => {
   e.preventDefault();
   const id = e.target.id;
+  if(id === 'lf') return; // the login form has its own handler
   try {
     if(id === 'cf') await post(A('/commitments'), {issue_id: +val('c-issue'), org_name: val('c-org'), org_type: val('c-type'), body: val('c-body'), is_campaign: document.getElementById('c-camp').checked});
     if(id === 'if') await post(A('/issues'), {title: val('i-t'), description: val('i-d'), category: val('i-cat'), hood: val('i-hood'), scope: val('i-scope')});

@@ -26,10 +26,10 @@ type aiBudgetSettings struct {
 var errAIBudget = errors.New("ai budget reached")
 
 func (a *App) aiBudget(ctx context.Context) aiBudgetSettings {
-	s := aiBudgetSettings{MonthlyUSD: 24, BackgroundUSD: 13, InPerM: 2, OutPerM: 10, SearchEach: 0.01}
+	s := aiBudgetSettings{MonthlyUSD: 25, BackgroundUSD: 10, InPerM: 2, OutPerM: 10, SearchEach: 0.01}
 	_ = a.setting(ctx, "ai_budget", &s)
 	if s.MonthlyUSD <= 0 {
-		s.MonthlyUSD = 24
+		s.MonthlyUSD = 25
 	}
 	if s.BackgroundUSD < 0 || s.BackgroundUSD > s.MonthlyUSD {
 		s.BackgroundUSD = s.MonthlyUSD / 2

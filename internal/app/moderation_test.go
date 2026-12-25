@@ -3,6 +3,7 @@ package app
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestModerateBlocks(t *testing.T) {
@@ -46,5 +47,18 @@ func TestParseRadarJSONTruncated(t *testing.T) {
 	it, err := parseRadarJSON(cut)
 	if err != nil || len(it) != 1 || it[0].Title != "נושא אחד ארוך" {
 		t.Fatalf("cut: %v %+v", err, it)
+	}
+}
+
+func TestTOTP(t *testing.T) {
+	sec := []byte("12345678901234567890")
+	if got := totpAt(sec, 59/30); got != "287082" {
+		t.Fatalf("rfc6238 vector: %s", got)
+	}
+	now := time.Unix(1111111109, 0)
+	code := totpAt(sec, now.Unix()/30)
+	st := totpCheck(sec, code[:3]+" "+code[3:], now, 0)
+	if st == 0 || totpCheck(sec, code, now, st) != 0 || totpCheck(sec, "000000", now, 0) != 0 && totpAt(sec, now.Unix()/30) != "000000" {
+		t.Fatal("totp check / replay")
 	}
 }

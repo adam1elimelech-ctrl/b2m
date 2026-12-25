@@ -100,7 +100,7 @@ func (a *App) RunRadar(ctx context.Context) (map[string]any, error) {
 				return err
 			}
 			for _, it := range items {
-				ok, err := a.saveRadarItem(ctx, it, city)
+				ok, err := a.saveRadarItem(ctx, it, city, true) // goes live straight away, like the news
 				if err != nil {
 					return err
 				}
