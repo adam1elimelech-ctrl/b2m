@@ -481,12 +481,10 @@ func (a *App) syncKnesset(ctx context.Context, stats map[string]any) error {
 			if err := a.odata(ctx, path, &page); err != nil {
 				return fmt.Errorf("%s at %d: %w", set.name, skip, err)
 			}
-			for _, b := range page.Value {
-				if err := a.upsertBill(ctx, b, labels); err != nil {
-					return fmt.Errorf("bill %d: %w", b.ID, err)
-				}
-				n++
+			if err := a.upsertBills(ctx, page.Value, labels); err != nil {
+				return fmt.Errorf("%s page %d: %w", set.name, skip, err)
 			}
+			n += len(page.Value)
 			if len(page.Value) < 100 {
 				break
 			}
@@ -498,56 +496,67 @@ func (a *App) syncKnesset(ctx context.Context, stats map[string]any) error {
 	return nil
 }
 
-func (a *App) upsertBill(ctx context.Context, b knessetBill, labels map[int]string) error {
-	status := 0
-	if b.StatusID != nil {
-		status = *b.StatusID
+// upsertBills writes one page of bills in a single statement (one round trip to the database).
+func (a *App) upsertBills(ctx context.Context, bills []knessetBill, labels map[int]string) error {
+	if len(bills) == 0 {
+		return nil
 	}
-	color, stage := billColor(status)
-	label := labels[status]
-	if label == "" {
-		label = billStages[stage]
-	}
-	subtype := ""
-	if b.SubTypeDesc != nil {
-		subtype = *b.SubTypeDesc
-	}
-	cont := b.IsContinuationBill != nil && *b.IsContinuationBill
-	title := cleanBillTitle(b.Name)
-	var outcome, decided any
-	if color == "red" {
-		decided = knessetTime(b.PublicationDate)
-		if decided == nil {
-			decided = knessetTime(b.LastUpdatedDate)
+	const cols = 14
+	vals := make([]string, 0, len(bills))
+	args := make([]any, 0, len(bills)*cols)
+	for k, b := range bills {
+		status := 0
+		if b.StatusID != nil {
+			status = *b.StatusID
 		}
-		if b.SummaryLaw != nil && strings.TrimSpace(*b.SummaryLaw) != "" {
-			outcome = strings.TrimSpace(*b.SummaryLaw)
-		} else {
-			outcome = fmt.Sprintf("החוק התקבל בקריאה שלישית בכנסת ה-%d.", b.KnessetNum)
+		color, stage := billColor(status)
+		label := labels[status]
+		if label == "" {
+			label = billStages[stage]
 		}
+		subtype := ""
+		if b.SubTypeDesc != nil {
+			subtype = *b.SubTypeDesc
+		}
+		cont := b.IsContinuationBill != nil && *b.IsContinuationBill
+		var outcome, decided any
+		if color == "red" {
+			decided = knessetTime(b.PublicationDate)
+			if decided == nil {
+				decided = knessetTime(b.LastUpdatedDate)
+			}
+			if b.SummaryLaw != nil && strings.TrimSpace(*b.SummaryLaw) != "" {
+				outcome = strings.TrimSpace(*b.SummaryLaw)
+			} else {
+				outcome = fmt.Sprintf("החוק התקבל בקריאה שלישית בכנסת ה-%d.", b.KnessetNum)
+			}
+		}
+		link := fmt.Sprintf("https://main.knesset.gov.il/Activity/Legislation/Laws/Pages/LawBill.aspx?t=lawsuggestionssearch&lawitemid=%d", b.ID)
+		ph := make([]string, cols)
+		for c := 0; c < cols; c++ {
+			ph[c] = "$" + strconv.Itoa(k*cols+c+1)
+		}
+		vals = append(vals, "('bill','knesset',"+strings.Join(ph, ",")+")")
+		args = append(args, strconv.FormatInt(b.ID, 10), b.KnessetNum, cleanBillTitle(b.Name), status, label, stage, color, categorize(b.Name), subtype,
+			link, cont, outcome, decided, knessetTime(b.LastUpdatedDate))
 	}
-	link := fmt.Sprintf("https://main.knesset.gov.il/Activity/Legislation/Laws/Pages/LawBill.aspx?t=lawsuggestionssearch&lawitemid=%d", b.ID)
 	_, err := a.DB.ExecContext(ctx, `insert into civic_items (kind, source, external_id, knesset, title, status_code, status_label, stage, color, category, subtype,
 			source_url, is_continuation, outcome, decided_at, source_updated_at)
-		values ('bill','knesset',$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+		values `+strings.Join(vals, ",")+`
 		on conflict (source, external_id) do update set knesset=excluded.knesset, title=excluded.title, status_code=excluded.status_code,
 			status_label=excluded.status_label, stage=excluded.stage, color=excluded.color, subtype=excluded.subtype, source_url=excluded.source_url,
 			is_continuation=excluded.is_continuation, outcome=coalesce(civic_items.outcome, excluded.outcome), decided_at=coalesce(excluded.decided_at, civic_items.decided_at),
 			source_updated_at=excluded.source_updated_at, updated_at=now()
-		where civic_items.status_code is distinct from excluded.status_code or civic_items.source_updated_at is distinct from excluded.source_updated_at`,
-		strconv.FormatInt(b.ID, 10), b.KnessetNum, title, status, label, stage, color, categorize(b.Name), subtype, link, cont, outcome, decided, knessetTime(b.LastUpdatedDate))
+		where civic_items.status_code is distinct from excluded.status_code or civic_items.source_updated_at is distinct from excluded.source_updated_at`, args...)
 	return err
 }
 
-// ensureFirstSync fills an empty database once, so the first visitor after a fresh install sees real data.
+// ensureFirstSync fills the database once, so the first visitor after a fresh install sees real data.
 func (a *App) ensureFirstSync(w http.ResponseWriter, r *http.Request) {
-	var n int
-	if err := a.DB.QueryRowContext(r.Context(), "select count(*) from civic_items where source='knesset'").Scan(&n); err != nil || n > 0 {
-		return
-	}
-	var recent bool
-	_ = a.DB.QueryRowContext(r.Context(), "select exists(select 1 from sync_runs where job='knesset' and started_at > now() - interval '30 minutes')").Scan(&recent)
-	if recent {
+	// Runs only until the first successful sync; after that the nightly job keeps the data fresh.
+	var synced, recent bool
+	if err := a.DB.QueryRowContext(r.Context(), `select exists(select 1 from sync_runs where job='knesset' and ok),
+		exists(select 1 from sync_runs where job='knesset' and finished_at is null and started_at > now() - interval '10 minutes')`).Scan(&synced, &recent); err != nil || synced || recent {
 		return
 	}
 	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(4 * time.Minute))
