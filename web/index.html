@@ -56,7 +56,7 @@
 .sheet:has(.ahero) .grab{position:absolute;inset-inline:0;z-index:3;background:rgba(255,255,255,.75);margin:8px auto 0}
 .sheet:has(.ahero) .x{position:sticky;top:10px;z-index:4;margin:12px 2px -52px;background:rgba(255,255,255,.92);color:#0e4f4a;border:0;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .ahero{position:relative;margin:0 -18px 14px;aspect-ratio:16/10;max-height:46vh;min-height:220px;overflow:hidden;background:#0a2320;isolation:isolate;border-radius:28px 28px 0 0}
-.ahero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;animation:ahZoom 9s ease-out both}
+.ahero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 @keyframes ahZoom{from{transform:scale(1.08)}to{transform:scale(1)}}
 .ahg{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 30%,rgba(4,18,16,.55) 58%,rgba(4,18,16,.94) 100%)}
 .aht{position:absolute;inset:auto 0 0 0;padding:16px 18px 14px;color:#fff;display:flex;flex-direction:column;gap:8px}
@@ -119,6 +119,27 @@
   .phone:has(.tabs) .scr > .hero{grid-column:span 1}
   .phone:has(.tabs) .scr > .wk{grid-column:span 2}
 }
+
+/* topic gallery */
+.ahero .gs{position:absolute;inset:0;z-index:-2}
+.ahero .gs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ahero .gs.one img{animation:ahZoom 9s ease-out both}
+.ahero.gal .gtr{position:absolute;inset:0;z-index:-2;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.ahero.gal .gtr::-webkit-scrollbar{display:none}
+.ahero.gal .gs{position:relative;inset:auto;z-index:auto;flex:0 0 100%;height:100%;scroll-snap-align:start;background:#061412}
+.ahero .gv iframe,.ahero .gv video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;object-fit:contain}
+.ahero.gal .ahg,.ahero.gal .aht{pointer-events:none;transition:opacity .3s}
+.ahero.gal.von .ahg,.ahero.gal.von .aht{opacity:0}
+.ahero.gal .aht{padding-bottom:30px}
+.gnav{position:absolute;top:12px;inset-inline-end:62px;z-index:3;display:flex;align-items:center;gap:6px}
+.ga{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#0e4f4a;font:700 20px/1 Rubik,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.gcnt{min-width:46px;text-align:center;font:700 12px/1 Rubik,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:7px 9px;border-radius:999px}
+.gdots{position:absolute;inset:auto 0 10px 0;z-index:3;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.gdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45);transition:width .25s,background .25s}
+.gdots i.on{width:20px;border-radius:4px;background:#fff}
+.gdots i.v{box-shadow:0 0 0 1.5px rgba(255,255,255,.8)}
+.ahero.gal.von .gdots{bottom:auto;top:56px}
+@media(hover:none){.ga{display:none}}
 </style>
 <script>try{const t=localStorage.getItem('b2me_theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script src="/assets/i18n.js"></script>
@@ -604,6 +625,71 @@ function savedCard(){
   if(!SAVED.length) return '';
   return `<div class="card in2"><h3 style="font-size:17px">נושאים ששמרתי <small class="hint">(${SAVED.length})</small></h3>${SAVED.slice(0, 30).map(x => `<button type="button" class="wki" data-a="item" data-v="${x.id}"><i class="wdot c-${esc(x.color || 'green')}" aria-hidden="true"></i><span><b>${esc(x.title)}</b></span></button>`).join('')}</div>`;
 }
+/* ---------- גלריית תמונות וסרטונים בראש דף הנושא ---------- */
+const GAL = { id:0, i:0, stopped:false, t:null };
+function galSlides(i){
+  const L = [], seen = new Set(), add = x => { if(x && x.url && !seen.has(x.url)){ seen.add(x.url); L.push(x); } };
+  add({kind:'image', url:picOf(i), cover:true});
+  (i.media || []).forEach(m => add(m));
+  if(i.video_url) add({kind:'video', url:i.video_url, thumb:i.video_url.replace('.mp4', '-poster.jpg')});
+  return L;
+}
+function galSlide(m, k, i){
+  if(m.kind === 'video'){
+    if(m.embed) return `<div class="gs gv" data-k="${k}"><iframe src="${esc(m.embed)}" title="סרטון: ${esc(m.caption || i.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+    return `<div class="gs gv" data-k="${k}"><video src="${esc(m.url)}"${m.thumb ? ` poster="${esc(m.thumb)}"` : ''} controls playsinline preload="metadata" aria-label="סרטון: ${esc(m.caption || i.title)}"></video></div>`;
+  }
+  return `<div class="gs" data-k="${k}"><img src="${esc(m.url)}" alt="${m.cover ? (i.image_url ? 'תמונה: ' + esc(i.title) : '') : esc(m.caption || 'תמונה נוספת: ' + i.title)}" ${k ? 'loading="lazy"' : ''} decoding="async"></div>`;
+}
+function galOpen(i){
+  const L = galSlides(i);
+  if(L.length < 2) return `<figure class="ahero">${galSlide(L[0], 0, i).replace('<div class="gs"', '<div class="gs one"')}`;
+  if(GAL.id !== i.id){ GAL.id = i.id; GAL.i = 0; GAL.stopped = false; }
+  return `<figure class="ahero gal${L[GAL.i] && L[GAL.i].kind === 'video' ? ' von' : ''}" aria-roledescription="גלריה" aria-label="תמונות וסרטונים (${L.length})"><div class="gtr" id="gtr">${L.map((m, k) => galSlide(m, k, i)).join('')}</div>`;
+}
+function galClose(i){
+  const L = galSlides(i); if(L.length < 2) return '';
+  return `<div class="gnav"><button type="button" class="ga" data-g="-1" aria-label="הקודם">‹</button><span class="gcnt" aria-live="polite">${GAL.i + 1} / ${L.length}</span><button type="button" class="ga" data-g="1" aria-label="הבא">›</button></div>
+  <div class="gdots" aria-hidden="true">${L.map((m, k) => `<i class="${k === GAL.i ? 'on' : ''}${m.kind === 'video' ? ' v' : ''}"></i>`).join('')}</div>`;
+}
+function galGo(k, smooth){
+  const tr = document.getElementById('gtr'); if(!tr) return;
+  const n = tr.children.length; GAL.i = (k + n) % n;
+  const r = tr.children[GAL.i].getBoundingClientRect(), R = tr.getBoundingClientRect();
+  tr.scrollBy({left: r.left - R.left, behavior: smooth === false ? 'auto' : 'smooth'});
+  galPaint();
+}
+function galPaint(){
+  const tr = document.getElementById('gtr'); if(!tr) return; const fig = tr.closest('.ahero');
+  const cur = tr.children[GAL.i]; fig.classList.toggle('von', !!(cur && cur.classList.contains('gv')));
+  fig.querySelectorAll('.gdots i').forEach((e, k) => e.classList.toggle('on', k === GAL.i));
+  const c = fig.querySelector('.gcnt'); if(c) c.textContent = (GAL.i + 1) + ' / ' + tr.children.length;
+  // a video that scrolled out of view stops playing
+  tr.querySelectorAll('video').forEach(v => { if(v.closest('.gs') !== cur && !v.paused) v.pause(); });
+}
+function galInit(){
+  clearInterval(GAL.t); GAL.t = null;
+  const tr = document.getElementById('gtr'); if(!tr) return; const fig = tr.closest('.ahero');
+  requestAnimationFrame(() => galGo(GAL.i, false));
+  let st;
+  tr.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => {
+    const R = tr.getBoundingClientRect(); let best = 0, bd = 1e9;
+    [...tr.children].forEach((e, k) => { const d = Math.abs(e.getBoundingClientRect().left - R.left); if(d < bd){ bd = d; best = k; } });
+    if(best !== GAL.i){ GAL.i = best; galPaint(); }
+  }, 90); }, {passive:true});
+  const stop = () => { GAL.stopped = true; clearInterval(GAL.t); GAL.t = null; };
+  ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => fig.addEventListener(ev, stop, {passive:true}));
+  tr.querySelectorAll('video').forEach(v => v.addEventListener('play', stop));
+  fig.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); stop(); galGo(GAL.i + (+b.dataset.g)); }));
+  if(GAL.stopped || heroStill()) return;
+  GAL.t = setInterval(() => {
+    const t = document.getElementById('gtr'); if(!t){ clearInterval(GAL.t); GAL.t = null; return; }
+    if(document.hidden || S.shareOpen || S.votePop) return;
+    const n = t.children.length; let k = (GAL.i + 1) % n; let guard = n;
+    while(t.children[k].classList.contains('gv') && guard--) k = (k + 1) % n;   // the moving gallery skips videos; they play only when chosen
+    if(k !== GAL.i) galGo(k);
+  }, 5000);
+}
 /* ---------- סליידר תמונות מוביל בראש הבית ---------- */
 const HSL = { i:0, t:null, paused:false, ids:'' };
 function heroItems(){
@@ -765,11 +851,11 @@ function itemSheetV(){
     : i.color === 'gray' ? `<div class="bnr c-gray"><i class="dot c-gray"></i><div><b>${esc(i.status_label || 'ההצעה נעצרה')}</b><span>ההצעה לא מתקדמת כרגע ולכן סגורה להצבעה.</span></div></div>`
     : `<div class="bnr c-green"><i class="dot c-green"></i><div><b>פתוח להצבעה ולדיון</b><span>${esc(i.status_label || '')}</span></div></div>`;
   return `<div class="ov ${S.openAnim?'':'still'}" data-a="iclose"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(i.title)}"><button type="button" class="x" data-a="iclose" aria-label="סגירה">×</button><div class="grab"></div>
-  <figure class="ahero"><img src="${esc(picOf(i))}" alt="${i.image_url ? 'תמונה: ' + esc(i.title) : ''}" decoding="async"><span class="ahg" aria-hidden="true"></span>
-  <figcaption class="aht"><span class="ahk">${cbadge(i.color)}<span class="ahp">${KIND1[i.kind]}${i.category ? ' · ' + esc(i.category) : ''}${i.city ? ' · ' + esc(i.city) : ''}</span></span><h2>${esc(i.title)}</h2>${/\/ai-|\/assets\/t\//.test(picOf(i)) ? '<small>תמונת אילוסטרציה, נוצרה בבינה מלאכותית</small>' : ''}</figcaption></figure>
+  ${galOpen(i)}<span class="ahg" aria-hidden="true"></span>
+  <figcaption class="aht"><span class="ahk">${cbadge(i.color)}<span class="ahp">${KIND1[i.kind]}${i.category ? ' · ' + esc(i.category) : ''}${i.city ? ' · ' + esc(i.city) : ''}</span></span><h2>${esc(i.title)}</h2>${/\/ai-|\/assets\/t\//.test(picOf(i)) ? '<small>תמונת אילוסטרציה, נוצרה בבינה מלאכותית</small>' : ''}</figcaption>${galClose(i)}</figure>
   ${i.reopened_note ? `<div class="bnr c-green"><i class="dot c-green"></i><div><b>נפתח מחדש לדיון</b><span>${esc(i.reopened_note)}</span></div></div>` : banner}
   ${i.kind === 'bill' && i.color !== 'gray' ? `<ol class="bstg">${BILL_STAGES.map((s,k) => `<li class="${k < i.stage ? 'done' : k === i.stage ? 'now' : ''}"><i></i><span>${s}</span></li>`).join('')}</ol>` : ''}
-  ${i.video_url ? `<div class="tmedia">` : ''}${i.video_url ? `<video src="${esc(i.video_url)}" poster="${esc(i.video_url.replace('.mp4','-poster.jpg'))}" controls playsinline muted preload="none" aria-label="סרטון: ${esc(i.title)}"></video></div>` : ''}
+
   ${i.summary ? `<p class="lead2">${esc(i.summary)}</p>` : ''}
   ${i.amount_ils ? `<p class="amt-b">${money(i.amount_ils)}</p>` : ''}
   ${i.is_continuation ? '<p class="hint">ההצעה עברה מהכנסת הקודמת בדין רציפות, ולכן היא עדיין על הפרק.</p>' : ''}
@@ -904,6 +990,7 @@ function render(){
   S.openAnim = false;
   manageFocus();
   if(S.step >= 99 && S.tab === 'home') heroInit(); else { clearInterval(HSL.t); HSL.t = null; }
+  if(S.item && document.getElementById('gtr')) galInit(); else { clearInterval(GAL.t); GAL.t = null; }
 }
 async function refresh(){ await Promise.all([loadMe(), loadData()]); render(); }
 async function loadVerify(){ try { S.vreq = await get('/api/verify/' + verifyId); } catch(e){ S.vreq = null; } }

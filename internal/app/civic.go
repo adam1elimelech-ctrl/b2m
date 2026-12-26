@@ -257,6 +257,9 @@ func (a *App) apiCivicItem(w http.ResponseWriter, r *http.Request) (any, error) 
 	if g := a.itemGap(r.Context(), id); g != nil {
 		m["gap"] = g
 	}
+	if md := a.topicMedia(r, id); len(md) > 0 {
+		m["media"] = md
+	}
 	return m, nil
 }
 

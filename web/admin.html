@@ -55,6 +55,18 @@ select.field.sm,input.field.sm{font-size:15px;min-height:44px}
 @media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.side{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:10px 10px;gap:8px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:sticky;top:0;z-index:5}.side::-webkit-scrollbar{display:none}.side b{display:none}.side button{flex:0 0 auto;white-space:nowrap;min-height:38px;padding:8px 14px;font-size:15px;border-radius:999px;background:rgba(255,255,255,.07);justify-content:center;scroll-snap-align:start}.side button.on{background:#fff;color:var(--deep)}.side .sp{display:none}}
 #toast{position:fixed;bottom:24px}
 .covg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mbox{border:1px solid var(--line,#e5e0d6);border-radius:14px;padding:12px;margin:6px 0}
+.mbox h3{font-size:16px;margin:0 0 4px}
+.mlist{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.mi{width:120px;border:1px solid var(--line,#e5e0d6);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.mi.cover{outline:3px solid #e8b931}
+.mi img,.mi .mv{width:120px;height:80px;object-fit:cover;display:grid;place-items:center;background:#0b2b27;color:#fff;font-size:24px}
+.mi small{padding:4px 6px;font-size:12px}
+.mib{display:flex;gap:2px;padding:0 4px 6px}
+.mib button{flex:1;border:1px solid var(--line,#e5e0d6);background:#faf7f0;border-radius:8px;cursor:pointer;min-height:30px}
+.mib button:disabled{opacity:.35}
+.macts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mup{cursor:pointer}
 </style>
 <script src="/assets/a11y.js" defer></script>
 </head>
@@ -211,7 +223,57 @@ function civicForm(r){
   <label class="lb" for="f-out">מה הוחלט / מה עבר (מוצג כשהנושא אדום)</label><textarea class="field" id="f-out" maxlength="1200">${esc(r.outcome||'')}</textarea>
   <div class="row"><div><label class="lb" for="f-city">עיר (ריק = ארצי)</label><input class="field sm" id="f-city" value="${esc(r.city||'')}"></div><div><label class="lb" for="f-cat">תחום</label><input class="field sm" id="f-cat" value="${esc(r.category||'')}"></div></div>
   <div class="row"><div><label class="lb" for="f-amt">סכום בש"ח (תקציבים)</label><input class="field sm" id="f-amt" type="number" min="0" value="${r.amount_ils||''}"></div><div><label class="lb" for="f-url">קישור למקור (https)</label><input class="field sm" id="f-url" dir="ltr" value="${esc(r.source_url||'')}"></div></div>
+  ${r.id ? `<div class="mbox"><h3>תמונות וסרטונים</h3><p class="hint">יותר מפריט אחד הופך לגלריה נעה בראש דף הנושא. התמונה הראשית (★) מופיעה גם בכרטיס, בסליידר ובשיתוף. שינויים כאן נשמרים מיד.</p>
+    <div id="m-list" class="mlist"><span class="hint">טוען…</span></div>
+    <div class="macts"><label class="btn alt sm mup">הוספת תמונות<input type="file" id="m-img" accept="image/*" multiple hidden></label><label class="btn alt sm mup">העלאת סרטון (עד 30MB)<input type="file" id="m-vid" accept="video/mp4,video/webm,video/quicktime" hidden></label></div>
+    <div class="row"><div style="flex:3"><label class="lb" for="m-url">או קישור (יוטיוב, ווימאו, או קובץ תמונה/וידאו ב-https)</label><input class="field sm" id="m-url" dir="ltr" placeholder="https://youtu.be/…"></div><div style="flex:1;align-self:end"><button type="button" class="btn alt sm" id="m-addurl">הוספה</button></div></div>
+    <p class="hint" id="m-st" aria-live="polite"></p></div>` : '<p class="hint">אחרי השמירה הראשונה אפשר להוסיף לנושא תמונות וסרטונים.</p>'}
   <div class="acts"><button type="button" class="btn" id="f-save">שמירה</button><button type="button" class="btn alt" id="f-cancel">ביטול</button></div></div>`;
+}
+/* ---------- תמונות וסרטונים לנושא ---------- */
+function jpegOf(img, maxW, maxH, crop){
+  let w = img.naturalWidth, h = img.naturalHeight, sx = 0, sy = 0, sw = w, sh = h;
+  if(crop){ const ar = maxW / maxH; if(w / h > ar){ sw = h * ar; sx = (w - sw) / 2; } else { sh = w / ar; sy = (h - sh) / 2; } w = maxW; h = maxH; }
+  else { const k = Math.min(1, maxW / w, maxH / h); w = Math.round(w * k); h = Math.round(h * k); }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', crop ? .8 : .86);
+}
+function loadImg(file){ return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('לא הצלחתי לקרוא את התמונה ' + file.name)); im.src = u; }); }
+async function mediaBind(id){
+  const box = document.getElementById('m-list'), st = document.getElementById('m-st'); if(!box) return;
+  const say = t => st.textContent = t;
+  const load = async () => {
+    const d = await get(A(`/civic/${id}/media`));
+    box.innerHTML = (d.items.length ? '' : '<span class="hint">אין עדיין תמונות או סרטונים נוספים.</span>') + d.items.map((m, k) => {
+      const isCover = m.kind === 'image' && d.cover && (d.cover === m.url);
+      const pic = m.thumb || (m.kind === 'image' ? m.url : '');
+      return `<div class="mi${isCover ? ' cover' : ''}">${pic ? `<img src="${esc(pic)}" alt="">` : `<span class="mv">▶</span>`}<small>${m.kind === 'video' ? 'סרטון' : 'תמונה'}${isCover ? ' · ראשית' : ''}</small>
+        <div class="mib">${m.kind === 'image' && !isCover ? `<button type="button" data-m="cover" data-id="${m.id}" title="קביעה כתמונה ראשית">★</button>` : ''}<button type="button" data-m="up" data-id="${m.id}" title="מוקדם יותר" ${k ? '' : 'disabled'}>→</button><button type="button" data-m="down" data-id="${m.id}" title="מאוחר יותר" ${k < d.items.length - 1 ? '' : 'disabled'}>←</button><button type="button" data-m="del" data-id="${m.id}" title="מחיקה">🗑</button></div></div>`; }).join('');
+  };
+  box.onclick = async e => { const b = e.target.closest('[data-m]'); if(!b) return; const mid = b.dataset.id;
+    try { if(b.dataset.m === 'del'){ if(!confirm('למחוק את הפריט מהגלריה?')) return; await del(A('/media/' + mid)); }
+      else if(b.dataset.m === 'cover') await post(A(`/media/${mid}/cover`), {});
+      else await post(A(`/media/${mid}/move?dir=${b.dataset.m === 'up' ? -1 : 1}`), {});
+      await load(); } catch(err){ toast(err.message); } };
+  document.getElementById('m-img').onchange = async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    for(const [k, f] of files.entries()){ say(`מעלה תמונה ${k + 1} מתוך ${files.length}…`);
+      try { const im = await loadImg(f); await post(A(`/civic/${id}/media`), {kind:'image', full:jpegOf(im, 1600, 1600, false), thumb:jpegOf(im, 480, 320, true)}); }
+      catch(err){ toast(err.message); } }
+    say(files.length ? 'התמונות נוספו' : ''); await load(); };
+  document.getElementById('m-vid').onchange = e => {
+    const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+    if(f.size > 30 * 1024 * 1024){ toast('הסרטון גדול מ-30MB. אפשר להעלות אותו ליוטיוב ולהדביק כאן קישור'); return; }
+    const x = new XMLHttpRequest(); x.open('POST', A(`/civic/${id}/media/video`)); x.setRequestHeader('X-B2ME', '1'); x.setRequestHeader('Content-Type', f.type || 'video/mp4');
+    x.upload.onprogress = ev => { if(ev.lengthComputable) say(`מעלה סרטון… ${Math.round(ev.loaded / ev.total * 100)}%`); };
+    x.onload = async () => { if(x.status === 200){ say('הסרטון נוסף'); await load(); } else { let m = 'ההעלאה נכשלה'; try { m = JSON.parse(x.responseText).error || m; } catch(_){} say(''); toast(m); } };
+    x.onerror = () => { say(''); toast('ההעלאה נכשלה'); }; x.send(f); };
+  document.getElementById('m-addurl').onclick = async () => {
+    const u = val('m-url').trim(); if(!u) return;
+    const kind = /youtu|vimeo|\.(mp4|webm|mov)(\?|$)/i.test(u) ? 'video' : 'image';
+    try { await post(A(`/civic/${id}/media`), {kind, url:u}); document.getElementById('m-url').value = ''; say(kind === 'video' ? 'הסרטון נוסף' : 'התמונה נוספה'); await load(); } catch(err){ toast(err.message); } };
+  try { await load(); } catch(err){ box.innerHTML = `<span class="hint">${esc(err.message)}</span>`; }
 }
 V.comments = async () => {
   const rows = await get(A('/comments'));
@@ -278,6 +340,7 @@ async function act(a, t){
     case 'cnew': case 'cedit': {
       let r = null; if(a === 'cedit'){ const rows = await get(A(`/civic?view=${S.cview||'drafts'}&kind=${S.ckind||''}&q=${encodeURIComponent(S.cq||'')}`)); r = rows.find(x => x.id === +v); }
       dlg.innerHTML = `<div style="padding:20px;max-width:560px">${civicForm(r)}</div>`; dlg.showModal();
+      if(r) mediaBind(r.id);
       document.getElementById('f-cancel').onclick = () => dlg.close();
       document.getElementById('f-save').onclick = async () => {
         const body = {title:val('f-title'), summary:val('f-sum'), color:val('f-color'), status_label:val('f-status'), outcome:val('f-out'), city:val('f-city'), category:val('f-cat'), source_url:val('f-url')};
