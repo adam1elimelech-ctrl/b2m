@@ -65,6 +65,56 @@
 .still .ahero img,.a11y-still .ahero img{animation:none}
 @media(prefers-reduced-motion:reduce){.ahero img{animation:none}}
 .tmedia img{aspect-ratio:16/9;object-fit:cover;max-height:50vh}
+
+/* ================= desktop: a full news-site layout instead of a phone frame ================= */
+@media (min-width:960px){
+  .stage:has(.phone .tabs){padding:0;grid-template-rows:auto minmax(0,1fr)}
+  .stage:has(.phone .tabs) .bar{width:100%;max-width:none;margin:0;padding:12px max(24px,calc((100% - 1240px)/2));background:var(--deep);border-bottom:1px solid rgba(255,255,255,.08)}
+  .phone:has(.tabs){width:100%;max-width:none;max-height:none;height:100%;border-radius:0;box-shadow:none}
+  .phone:has(.tabs) #app{display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:100%}
+  .phone:has(.tabs) .top{grid-row:1;padding:18px max(24px,calc((100% - 1240px)/2)) 8px;background:var(--bg)}
+  .phone:has(.tabs) .top .hood b{font-size:26px}
+  .phone:has(.tabs) .tabs{grid-row:2;display:flex;justify-content:flex-start;gap:4px;padding:6px max(24px,calc((100% - 1240px)/2)) 0;border-top:0;border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:2}
+  .phone:has(.tabs) .tabs button{flex-direction:row;gap:8px;font-size:15px;font-weight:600;min-height:46px;padding:0 16px;border-radius:12px 12px 0 0;border-bottom:3px solid transparent}
+  .phone:has(.tabs) .tabs button svg{width:20px;height:20px}
+  .phone:has(.tabs) .tabs button:hover{background:var(--card);color:var(--ink)}
+  .phone:has(.tabs) .tabs button.on{border-bottom-color:var(--coral);color:var(--ink)}
+  .phone:has(.tabs) .tabs .plus{margin-inline-start:auto;order:9;border:0!important;background:none!important}
+  .phone:has(.tabs) .tabs .plus span{width:auto;height:40px;margin:0;padding:0 16px 0 12px;border-radius:12px;gap:6px;display:inline-flex;align-items:center;box-shadow:none}
+  .phone:has(.tabs) .tabs .plus span::after{content:'הצעה חדשה';font:700 15px Rubik,sans-serif}
+  .phone:has(.tabs) .tabs .plus:hover span{transform:none;filter:brightness(1.08)}
+  .phone:has(.tabs) .scr{grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:18px 20px;padding:22px max(24px,calc((100% - 1240px)/2)) 60px}
+  .phone:has(.tabs) .scr > *{grid-column:1/-1}
+  .phone:has(.tabs) .scr > .civ,.phone:has(.tabs) .scr > .iss{grid-column:auto;margin:0;height:100%}
+  .phone:has(.tabs) .scr > .civ:hover,.phone:has(.tabs) .scr > .iss:hover{transform:translateY(-3px);box-shadow:0 16px 34px -20px rgba(0,0,0,.35)}
+  .phone:has(.tabs) .scr > .more{justify-self:center;width:auto;min-width:280px}
+  .phone:has(.tabs) .scr > .hero,.phone:has(.tabs) .scr > .wk{grid-column:auto}
+  .phone:has(.tabs) .scr > .sec{margin-top:14px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+  .phone:has(.tabs) .scr > .sec h2{font-size:22px}
+  .phone:has(.tabs) .scr[data-tab=me] > .card{grid-column:auto}
+  .phone:has(.tabs) .hs{margin:0}
+  .phone:has(.tabs) .hs-tr{padding:0;gap:16px}
+  .phone:has(.tabs) .hs-s{flex-basis:100%;aspect-ratio:21/9;max-height:480px;border-radius:26px}
+  .phone:has(.tabs) .hs-s:not(.on){transform:none;opacity:1}
+  .phone:has(.tabs) .hs-tx{padding:32px 40px 34px;max-width:860px}
+  .phone:has(.tabs) .hs-h{font-size:clamp(28px,2.6vw,40px);-webkit-line-clamp:2}
+  .phone:has(.tabs) .hs-c{font-size:16px}
+  .phone:has(.tabs) .hs-bars{inset-inline:40px;top:18px}
+  .phone:has(.tabs) .hs-nav{display:block}
+  .phone:has(.tabs) .hs-a{opacity:1;width:46px;height:46px}
+  .phone:has(.tabs) .hs-a[data-hs=prev]{inset-inline-start:16px}.phone:has(.tabs) .hs-a[data-hs=next]{inset-inline-end:16px}
+  .phone:has(.tabs) .ov{align-items:center;justify-content:center;padding:4vh 24px}
+  .phone:has(.tabs) .ov .sheet{width:min(780px,100%);max-height:92vh;border-radius:26px;box-shadow:0 40px 90px -30px rgba(0,0,0,.6)}
+  .phone:has(.tabs) .ahero{border-radius:26px 26px 0 0;aspect-ratio:16/8;max-height:420px}
+  .phone:has(.tabs) .bfab{bottom:28px;inset-inline-start:28px}
+  .phone:has(.tabs) .scr > .hero{align-self:start}
+  .phone:has(.tabs) .ov .grab{display:none}
+}
+@media (min-width:1400px){
+  .phone:has(.tabs) .scr{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .phone:has(.tabs) .scr > .hero{grid-column:span 1}
+  .phone:has(.tabs) .scr > .wk{grid-column:span 2}
+}
 </style>
 <script>try{const t=localStorage.getItem('b2me_theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script src="/assets/i18n.js"></script>
