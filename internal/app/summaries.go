@@ -131,6 +131,12 @@ func (a *App) writeSummaries(ctx context.Context, items []sumIn) ([]sumOut, erro
 		items[i].Kind = kindHe[items[i].Kind]
 	}
 	list, _ := json.Marshal(items)
+	// laws are explained from their name alone, which needs real knowledge of Israeli law: the stronger
+	// model. Items with an article are grounded in it, so the cheap model is enough.
+	model := "claude-sonnet-5-5"
+	if withSrc {
+		model = "claude-haiku-5-5"
+	}
 	prompt := `אתה עורך חדשות ומתמלל עברי מקצועי. לכל נושא ברשימה כתוב תיאור קצר בעברית תקנית וברורה, 2 עד 3 משפטים (בין 180 ל-380 תווים), שמסביר לאזרח מן השורה במה מדובר ומה ההצעה או ההחלטה באה לשנות.
 
 כללים מחייבים:
@@ -139,6 +145,7 @@ func (a *App) writeSummaries(ctx context.Context, items []sumIn) ([]sumOut, erro
 - לנושא עם source_url: חפש את הכתבה וכתוב לפי מה שכתוב בה בפועל, במילים שלך (בלי ציטוט ארוך).
 - לחוק בלי מקור: הסבר מה החוק המוצע עושה לפי שמו ולפי מה שבסוגריים (למשל "תיקון - ..."), ומה המשמעות המעשית לאזרחים. אם השם לא מספיק כדי להבין את הפרטים, כתוב רק את מה שהשם אומר בבירור.
 - כתוב כמו כתב חדשות שמסביר את הנושא, לא כמו מי שמתאר נתונים: אסור לכתוב "לפי השם", "לפי שמו", "בנתונים", "לא מופיע", "לא ידוע", "פרטים נוספים" וכדומה. פשוט הסבר את מה שברור.
+- דייק במונחים של החוק הישראלי (למשל "מס רכוש וקרן פיצויים" עוסק בפיצוי על נזקי מלחמה ופעולות איבה, לא בפיצויי פיטורים). אם אינך בטוח מה מונח מסוים אומר, תאר רק את השינוי עצמו בלי להסביר השלכות.
 - אל תכתוב באיזה שלב החקיקה נמצאת ואל תזכיר קריאה ראשונה, דיון מוקדם וכדומה: זה מוצג בנפרד.
 - כל תיאור מתחיל במשפט שלם ועומד בפני עצמו. אל תתחיל במילים "הצעת החוק" בכל פעם; גוון. אל תחזור על הכותרת מילה במילה.
 - כל התיאור בשורה אחת, בלי ירידת שורה.
@@ -149,7 +156,7 @@ func (a *App) writeSummaries(ctx context.Context, items []sumIn) ([]sumOut, erro
 הנושאים:
 ` + string(list)
 	body := map[string]any{
-		"model":      "claude-haiku-5-5",
+		"model":      model,
 		"max_tokens": 6000,
 		"messages":   []map[string]string{{"role": "user", "content": prompt}},
 	}
