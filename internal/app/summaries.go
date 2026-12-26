@@ -35,7 +35,7 @@ type sumOut struct {
 	Summary string `json:"summary"`
 }
 
-const sumBatch = 20
+const sumBatch = 12
 
 // missingSummaries counts the published topics that still have no description.
 func (a *App) missingSummaries(ctx context.Context) (int, error) {
@@ -50,7 +50,7 @@ func (a *App) FillSummaries(ctx context.Context, batches int) (map[string]any, e
 		coalesce(city,''), coalesce(outcome,''), coalesce(source_url,'')
 		from civic_items where published and coalesce(trim(summary),'') = ''
 		order by (color in ('green','orange')) desc, (source_url is not null and kind in ('news','city')) desc, coalesce(source_updated_at, created_at) desc
-		limit $1`, batches*sumBatch)
+		limit $1`, (batches+1)*sumBatch)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +229,8 @@ func (a *App) askSummaries(ctx context.Context, body map[string]any, retry bool)
 }
 
 func (a *App) admFillSummaries(w http.ResponseWriter, r *http.Request) (any, error) {
-	return a.FillSummaries(r.Context(), 3)
+	// one batch per call: the Cloudflare edge cuts a request after 100 seconds; the admin page calls again and again
+	return a.FillSummaries(r.Context(), 0)
 }
 
 func (a *App) admSummariesInfo(w http.ResponseWriter, r *http.Request) (any, error) {
