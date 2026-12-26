@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>B2ME · סטודיו תמונות לנושאים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&family=Assistant:wght@400;600;700&display=swap">
+<style>
+  :root { --g:#0f5b4c; --g2:#0b3f35; --o:#d9481f; --bg:#f4f6f5; --line:#dfe5e2; --mut:#5d6b66; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Assistant, system-ui, sans-serif; background: var(--bg); color:#13201c; }
+  header { background: linear-gradient(135deg, var(--g), var(--g2)); color:#fff; padding:14px 20px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header img { width:38px; height:38px; border-radius:10px; }
+  header h1 { font: 700 19px Rubik, sans-serif; margin:0; flex:1; }
+  .pill { background: rgba(255,255,255,.14); padding:6px 12px; border-radius:999px; font-weight:600; font-size:14px; }
+  button { font: 600 14px Assistant, sans-serif; border:0; border-radius:10px; padding:9px 14px; cursor:pointer; background: var(--g); color:#fff; }
+  button.ghost { background:#fff; color: var(--g); border:1px solid var(--line); }
+  button.warm { background: var(--o); }
+  main { display:grid; grid-template-columns: minmax(320px, 420px) 1fr; gap:18px; padding:18px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; }
+  #list { display:flex; flex-direction:column; gap:8px; max-height: calc(100vh - 150px); overflow:auto; }
+  .it { display:grid; grid-template-columns: 56px 1fr; gap:10px; padding:8px; border-radius:10px; border:1px solid transparent; cursor:pointer; }
+  .it:hover { background:#f2f7f5; }
+  .it.on { border-color: var(--g); background:#eaf4f0; }
+  .it img { width:56px; height:56px; object-fit:cover; border-radius:8px; background:#e8ecea; }
+  .it b { font: 600 14px Rubik, sans-serif; display:block; line-height:1.3; }
+  .it small { color: var(--mut); }
+  .tag { display:inline-block; font-size:12px; padding:1px 7px; border-radius:6px; background:#fde9e2; color:#a3361a; margin-inline-start:4px; }
+  h2 { font: 700 17px Rubik, sans-serif; margin: 0 0 8px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .muted { color: var(--mut); font-size:14px; }
+  #srcbox img { max-width:100%; max-height:260px; border-radius:10px; display:block; margin-top:8px; }
+  .prev { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px; }
+  .prev figure { margin:0; }
+  .prev canvas, .prev img { width:100%; border-radius:10px; border:1px solid var(--line); display:block; }
+  figcaption { font-size:13px; color: var(--mut); margin-top:4px; }
+  #status { font-weight:600; }
+  .ok { color: #137a4b; } .err { color: #b3261e; }
+  textarea { width:100%; min-height:110px; font: 14px/1.5 Assistant, sans-serif; border:1px solid var(--line); border-radius:10px; padding:10px; direction:ltr; text-align:left; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/assets/icon-192.png" alt="">
+  <h1>סטודיו תמונות לנושאים</h1>
+  <span class="pill" id="counts">טוען…</span>
+  <button class="warm" id="openGrok" type="button">פתיחת Grok בחלון מחובר</button>
+  <span class="pill" id="link">Grok לא מחובר</span>
+</header>
+<main>
+  <section class="card">
+    <div class="row" style="justify-content:space-between"><h2>נושאים בלי תמונה משלהם</h2><button class="ghost" id="reload" type="button">רענון</button></div>
+    <div id="list" class="muted">טוען…</div>
+  </section>
+  <section class="card" id="work">
+    <h2 id="t">בחרו נושא מהרשימה</h2>
+    <p class="muted" id="sum"></p>
+    <div class="row"><button class="ghost" id="srcBtn" type="button">תמונה וכותרת מהכתבה המקורית</button><span class="muted" id="srcState"></span></div>
+    <div id="srcbox"></div>
+    <h2 style="margin-top:16px">הבקשה ל-Grok</h2>
+    <textarea id="prompt" placeholder="Prompt"></textarea>
+    <div class="row" style="margin-top:10px"><span id="status" class="muted">ממתין לתמונה מ-Grok</span></div>
+    <div class="prev">
+      <figure><canvas id="cFull" width="1280" height="720"></canvas><figcaption>תמונה ראשית 1280×720</figcaption></figure>
+      <figure><canvas id="cShare" width="1200" height="630"></canvas><figcaption>כרטיס שיתוף 1200×630</figcaption></figure>
+      <figure style="max-width:160px"><canvas id="cThumb" width="240" height="240"></canvas><figcaption>ממוזערת</figcaption></figure>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const api = async (path, opt = {}) => {
+    const r = await fetch(path, { credentials: 'same-origin', ...opt, headers: { 'X-B2ME': '1', 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const S = { items: [], cur: null, grok: null, logo: null, src: {}, last: null };
+
+  async function load() {
+    try {
+      const d = await api('/admin/api/topic-image/queue?limit=200');
+      S.items = d.items;
+      $('counts').textContent = `נשארו ${d.left} · נוצרו ${d.done}`;
+      $('list').innerHTML = d.items.map(i => `<div class="it${S.cur && S.cur.id === i.id ? ' on' : ''}" data-id="${i.id}">
+        <img src="${esc(i.image ? i.image.replace(/\.jpg$/, '-thumb.jpg') : '/assets/icon-192.png')}" alt="" loading="lazy" onerror="this.src='/assets/icon-192.png'">
+        <div><b>${esc(i.title)}</b><small>#${i.id} · ${esc(i.city || 'ארצי')} · ${esc(i.category || i.kind)}${i.shared > 1 ? `<span class="tag">משותפת ל-${i.shared}</span>` : (i.image ? '' : '<span class="tag">בלי תמונה</span>')}</small></div></div>`).join('') || 'לכל הנושאים יש תמונה משלהם 🎉';
+    } catch (e) {
+      $('list').innerHTML = `<span class="err">${esc(e.message)}</span> · <a href="/admin">כניסה לניהול</a>`;
+    }
+  }
+  $('list').addEventListener('click', e => { const el = e.target.closest('.it'); if (el) select(+el.dataset.id); });
+  $('reload').onclick = load;
+
+  function select(id) {
+    const i = S.items.find(x => x.id === id) || { id, title: '#' + id, summary: '' };
+    S.cur = i;
+    document.querySelectorAll('.it').forEach(el => el.classList.toggle('on', +el.dataset.id === id));
+    $('t').textContent = i.title;
+    $('sum').textContent = [i.city || 'ארצי', i.category, i.summary].filter(Boolean).join(' · ');
+    $('srcbox').innerHTML = ''; $('srcState').textContent = ''; $('prompt').value = '';
+    status('ממתין לתמונה מ-Grok', 'muted');
+    return i;
+  }
+
+  async function source(id) {
+    id = id || (S.cur && S.cur.id);
+    if (!id) return null;
+    $('srcState').textContent = 'קורא את הכתבה…';
+    try {
+      const d = S.src[id] || (S.src[id] = await api('/admin/api/topic-image/source/' + id));
+      $('srcState').textContent = d.url ? new URL(d.url).hostname : 'אין קישור למקור';
+      $('srcbox').innerHTML = `${d.title ? `<p><b>${esc(d.title)}</b></p>` : ''}${d.description ? `<p class="muted">${esc(d.description)}</p>` : ''}${d.image ? `<img src="${esc(d.image)}" alt="" referrerpolicy="no-referrer">` : '<p class="muted">לכתבה אין תמונה ציבורית</p>'}`;
+      return d;
+    } catch (e) { $('srcState').textContent = e.message; return null; }
+  }
+  $('srcBtn').onclick = () => source();
+
+  function status(t, cls) { $('status').textContent = t; $('status').className = cls || ''; }
+
+  // ---------- the connected image tool window ----------
+  $('openGrok').onclick = () => {
+    S.grok = window.open('https://grok.com/imagine', 'b2meGrok');
+    $('link').textContent = S.grok ? 'Grok נפתח · מחובר' : 'הדפדפן חסם את החלון';
+  };
+
+  // ---------- drawing ----------
+  function cover(ctx, img, W, H, fy = 0.5) {
+    const s = Math.max(W / img.width, H / img.height);
+    const w = img.width * s, h = img.height * s;
+    ctx.drawImage(img, (W - w) / 2, (H - h) * fy, w, h);
+  }
+  function lines(ctx, text, max, n) {
+    const words = text.split(/\s+/); const out = []; let cur = '';
+    for (const w of words) {
+      const t = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(t).width <= max || !cur) cur = t; else { out.push(cur); cur = w; }
+    }
+    if (cur) out.push(cur);
+    if (out.length > n) { const keep = out.slice(0, n); keep[n - 1] = keep[n - 1].replace(/\s*\S*$/, '') + '…'; return keep; }
+    return out;
+  }
+  function round(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  const logo = () => S.logo || (S.logo = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '/assets/icon-192.png'; }));
+
+  async function draw(img, title) {
+    await document.fonts.load('800 60px Rubik'); await document.fonts.load('700 30px Rubik');
+    const f = $('cFull').getContext('2d'); cover(f, img, 1280, 720, 0.45);
+    const t = $('cThumb').getContext('2d'); cover(t, img, 240, 240, 0.45);
+    const c = $('cShare').getContext('2d'); cover(c, img, 1200, 630, 0.42);
+    const g = c.createLinearGradient(0, 250, 0, 630);
+    g.addColorStop(0, 'rgba(6,28,23,0)'); g.addColorStop(0.55, 'rgba(6,28,23,.72)'); g.addColorStop(1, 'rgba(6,28,23,.93)');
+    c.fillStyle = g; c.fillRect(0, 0, 1200, 630);
+    const lg = await logo();
+    if (lg) { c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 18; round(c, 1060, 34, 84, 84, 20); c.clip(); c.drawImage(lg, 1060, 34, 84, 84); c.restore(); }
+    c.direction = 'rtl'; c.textAlign = 'right'; c.textBaseline = 'alphabetic';
+    let size = 60; c.font = `800 ${size}px Rubik`;
+    let L = lines(c, title, 1080, 2);
+    if (L.length > 1 && L.some(l => c.measureText(l).width > 1080)) { size = 52; c.font = `800 ${size}px Rubik`; L = lines(c, title, 1080, 2); }
+    if (L.length === 1 && title.length < 22) { size = 66; c.font = `800 ${size}px Rubik`; }
+    const pillY = 538, lh = size * 1.14;
+    c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 14;
+    L.forEach((l, k) => c.fillText(l, 1140, pillY - 34 - (L.length - 1 - k) * lh));
+    c.shadowBlur = 0;
+    c.font = '700 30px Rubik'; const pt = 'מה דעתך? מצביעים ב-B2ME'; const pw = c.measureText(pt).width + 56;
+    c.fillStyle = '#d9481f'; round(c, 1140 - pw, pillY, pw, 58, 29); c.fill();
+    c.fillStyle = '#fff'; c.fillText(pt, 1140 - 28, pillY + 40);
+  }
+  const jpg = (cv, q) => cv.toDataURL('image/jpeg', q);
+
+  async function receive(blob, id, prompt) {
+    const item = id ? (S.items.find(x => x.id === id) || select(id)) : S.cur;
+    if (!item) { status('לא נבחר נושא', 'err'); return { ok: false, error: 'no topic' }; }
+    if (S.cur !== item) select(item.id);
+    if (prompt) $('prompt').value = prompt;
+    status('מעבד את התמונה…', 'muted');
+    try {
+      const img = await createImageBitmap(blob);
+      if (img.width < 600) throw new Error('התמונה קטנה מדי (' + img.width + 'px)');
+      await draw(img, item.title);
+      const body = { id: item.id, full: jpg($('cFull'), 0.86), thumb: jpg($('cThumb'), 0.82), share: jpg($('cShare'), 0.86), prompt: $('prompt').value };
+      const d = await api('/admin/api/topic-image', { method: 'POST', body: JSON.stringify(body) });
+      status('נשמר ✓ ' + d.image_url, 'ok');
+      S.last = { id: item.id, url: d.image_url, w: img.width, h: img.height };
+      S.items = S.items.filter(x => x.id !== item.id);
+      load();
+      return { ok: true, ...S.last };
+    } catch (e) { status('שגיאה: ' + e.message, 'err'); return { ok: false, error: e.message }; }
+  }
+
+  window.addEventListener('message', e => {
+    if (e.origin !== 'https://grok.com' || !e.data || e.data.type !== 'b2me-img') return;
+    $('link').textContent = 'Grok מחובר ✓';
+    receive(e.data.blob, e.data.id, e.data.prompt).then(r => { try { e.source.postMessage({ type: 'b2me-saved', ...r }, 'https://grok.com'); } catch (_) {} });
+  });
+
+  window.B2 = { load, select, source, receive, state: S, next: () => S.items[0] };
+  load();
+})();
+</script>
+</body>
+</html>

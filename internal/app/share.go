@@ -71,7 +71,9 @@ func (a *App) sharePage(w http.ResponseWriter, r *http.Request) {
 	}
 	image := "/assets/share-" + color + ".jpg"
 	// a topic with its own photo has a 1200x630 card next to it: name.jpg -> name-share.jpg
-	if card := strings.TrimSuffix(photo.String, ".jpg") + "-share.jpg"; photo.String != "" {
+	if card, ok := topicShareCard(photo.String); ok {
+		image = card
+	} else if card := strings.TrimSuffix(photo.String, ".jpg") + "-share.jpg"; photo.String != "" {
 		if _, err := fs.Stat(a.Web, strings.TrimPrefix(card, "/")); err == nil {
 			image = card
 		}

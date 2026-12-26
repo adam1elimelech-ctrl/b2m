@@ -81,6 +81,7 @@ func (a *App) Handler() http.Handler {
 	a.addressRoutes(mux)
 	a.shareRoutes(mux)
 	a.notifyRoutes(mux)
+	a.topicImageRoutes(mux)
 	a.pageRoutes(mux)
 	return canonical(a.middleware(mux))
 }
