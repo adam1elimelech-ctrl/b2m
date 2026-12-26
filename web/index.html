@@ -558,7 +558,7 @@ function itemSheetV(){
   <h2>${esc(i.title)}</h2>
   ${i.reopened_note ? `<div class="bnr c-green"><i class="dot c-green"></i><div><b>נפתח מחדש לדיון</b><span>${esc(i.reopened_note)}</span></div></div>` : banner}
   ${i.kind === 'bill' && i.color !== 'gray' ? `<ol class="bstg">${BILL_STAGES.map((s,k) => `<li class="${k < i.stage ? 'done' : k === i.stage ? 'now' : ''}"><i></i><span>${s}</span></li>`).join('')}</ol>` : ''}
-  <div class="tmedia"><img src="${esc(picOf(i))}" alt="${i.image_url ? 'תמונה: ' + esc(i.title) : ''}" loading="lazy">${/\/ai-/.test(picOf(i)) ? '<small>תמונת אילוסטרציה, נוצרה בבינה מלאכותית (Grok)</small>' : ''}${i.video_url ? `<video src="${esc(i.video_url)}" poster="${esc(i.video_url.replace('.mp4','-poster.jpg'))}" controls playsinline muted preload="none" aria-label="סרטון: ${esc(i.title)}"></video>` : ''}</div>
+  <div class="tmedia"><img src="${esc(picOf(i))}" alt="${i.image_url ? 'תמונה: ' + esc(i.title) : ''}" loading="lazy">${/\/ai-/.test(picOf(i)) ? '<small>תמונת אילוסטרציה, נוצרה בבינה מלאכותית</small>' : ''}${i.video_url ? `<video src="${esc(i.video_url)}" poster="${esc(i.video_url.replace('.mp4','-poster.jpg'))}" controls playsinline muted preload="none" aria-label="סרטון: ${esc(i.title)}"></video>` : ''}</div>
   ${i.summary ? `<p class="lead2">${esc(i.summary)}</p>` : ''}
   ${i.amount_ils ? `<p class="amt-b">${money(i.amount_ils)}</p>` : ''}
   ${i.is_continuation ? '<p class="hint">ההצעה עברה מהכנסת הקודמת בדין רציפות, ולכן היא עדיין על הפרק.</p>' : ''}
@@ -633,8 +633,32 @@ function appV(){
 }
 let lastKey = '', lastOv = '', ovOpener = null, lastAct = null;
 function overlayKey(){ return S.step < 99 ? '' : S.votePop ? 'vote' : S.shareOpen ? 'share' : S.nOpen ? 'notifs' : S.joinOpen ? 'join' : S.item ? 'item' + S.item : S.issue ? 'issue' + S.issue : S.biti.open ? 'biti' : ''; }
+// The phone's back button closes the open window (topic, discussion, Biti, notifications…) instead of leaving the app:
+// while a window is open there is one extra history entry, and going back over it closes the top window.
+let ovHist = false, histSkip = false;
+function syncHistory(k){
+  if(k && !ovHist){ ovHist = true; try { history.pushState({b2meOv:1}, ''); } catch(e){} }
+  else if(!k && ovHist){ ovHist = false; histSkip = true; try { history.back(); } catch(e){ histSkip = false; } }
+}
+function closeTop(){
+  if(S.votePop){ S.votePop = null; return true; }
+  if(S.shareOpen){ S.shareOpen = null; return true; }
+  if(S.nOpen){ S.nOpen = false; return true; }
+  if(S.joinOpen){ S.joinOpen = false; return true; }
+  if(S.item){ S.item = null; S.itemData = null; S.disc = null; return true; }
+  if(S.issue){ S.issue = null; S.letter = null; S.disc = null; return true; }
+  if(S.biti.open){ S.biti.open = false; if(window.BitiVoice) BitiVoice.stop(); return true; }
+  return false;
+}
+window.addEventListener('popstate', () => {
+  if(histSkip){ histSkip = false; return; }
+  if(!ovHist) return;
+  ovHist = false;
+  if(closeTop()) render();
+});
 function manageFocus(){
   const k = overlayKey();
+  syncHistory(k);
   if(k && k === lastOv){
     // the window's content arrived after it opened: make sure keyboard focus is inside it
     const box = [...app.querySelectorAll('.vpop,.ov,.bpanel')].pop();
