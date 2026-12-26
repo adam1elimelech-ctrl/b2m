@@ -1014,7 +1014,7 @@ async function act(a, v, t){
 }
 app.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t || t.disabled) return;
-  if((t.dataset.a === 'close' || t.classList.contains('ov') || t.classList.contains('vpop')) && e.target !== t) return;
+  if((t.dataset.a === 'close' || t.classList.contains('ov') || t.classList.contains('vpop') || t.classList.contains('bov')) && e.target !== t) return;
   if(!t.closest('.ov,.vpop,.bpanel')) lastAct = {a:t.dataset.a, v:t.dataset.v};
   act(t.dataset.a, t.dataset.v, t);
 });
