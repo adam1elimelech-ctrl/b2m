@@ -5,7 +5,11 @@ import (
 	"html"
 	"io/fs"
 	"net/http"
+	"regexp"
 )
+
+// every link to /orgs, with the separator that follows it in running text
+var orgsLinkRe = regexp.MustCompile(`<a [^>]*href="/orgs"[^>]*>[^<]*</a>( · )?`)
 
 func (a *App) pageRoutes(m *http.ServeMux) {
 	page := func(name string) http.HandlerFunc {
@@ -17,6 +21,9 @@ func (a *App) pageRoutes(m *http.ServeMux) {
 			}
 			if name == "home.html" {
 				b = homeSlogan(b, r)
+			}
+			if name != "admin.html" && (a.DB == nil || !a.modules(r.Context()).Orgs) {
+				b = orgsLinkRe.ReplaceAll(b, nil)
 			}
 			// link previews (WhatsApp, Facebook) need absolute addresses
 			if bytes.Contains(b, []byte("{{BASE}}")) {

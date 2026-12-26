@@ -229,7 +229,7 @@ V.sync = async () => {
 };
 V.settings = async () => {
   const rows = await get(A('/settings')); const s = Object.fromEntries(rows.map(r => [r.key, r.value]));
-  const M = {crowdfunding:'גיוס המונים',aid:'עזרה הדדית',surveys:'סקרים מאומתים',campaign:'Campaign',data_reports:'דוחות מגמות',business:'עסקים',verify:'Verify API'};
+  const M = {crowdfunding:'גיוס המונים',aid:'עזרה הדדית',surveys:'סקרים מאומתים',campaign:'Campaign',data_reports:'דוחות מגמות',business:'עסקים',verify:'Verify API',orgs:'כפתור לארגונים ולרשויות'};
   return `<h1>הגדרות והגנות</h1><p class="sub">כל שינוי נרשם ביומן הפרטיות.</p>
   <div class="grid2"><div class="box"><h2>מודולים</h2><p class="hint">אפשר לכבות כל מודול בלי לפגוע בליבה, למשל אם רגולציה תחייב.</p>${Object.entries(M).map(([k,l]) => `<div class="tog"><div><b>${l}</b></div><button type="button" class="sw ${s.modules[k]?'on':''}" data-a="mod" data-v="${k}" aria-pressed="${!!s.modules[k]}" aria-label="${l}"></button></div>`).join('')}</div>
   <div class="box"><h2>רגולציה</h2><div class="tog"><div><b>מצב בחירות</b><small>מקפיא Campaign, סקרים ונושאים פוליטיים</small></div><button type="button" class="sw ${s.election_mode?'on':''}" data-a="elect" aria-pressed="${!!s.election_mode}" aria-label="מצב בחירות"></button></div>

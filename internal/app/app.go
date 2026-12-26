@@ -378,6 +378,7 @@ type modules struct {
 	DataReports  bool `json:"data_reports"`
 	Business     bool `json:"business"`
 	Verify       bool `json:"verify"`
+	Orgs         bool `json:"orgs"` // links to the page for organisations; off unless the admin turns them on
 }
 
 func (a *App) modules(ctx context.Context) modules {
