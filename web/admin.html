@@ -226,7 +226,7 @@ function civicForm(r){
   ${r.id ? `<div class="mbox"><h3>תמונות וסרטונים</h3><p class="hint">יותר מפריט אחד הופך לגלריה נעה בראש דף הנושא. התמונה הראשית (★) מופיעה גם בכרטיס, בסליידר ובשיתוף. שינויים כאן נשמרים מיד.</p>
     <div id="m-list" class="mlist"><span class="hint">טוען…</span></div>
     <div class="macts"><label class="btn alt sm mup">הוספת תמונות<input type="file" id="m-img" accept="image/*" multiple hidden></label><label class="btn alt sm mup">העלאת סרטון (עד 30MB)<input type="file" id="m-vid" accept="video/mp4,video/webm,video/quicktime" hidden></label></div>
-    <div class="row"><div style="flex:3"><label class="lb" for="m-url">או קישור (יוטיוב, ווימאו, או קובץ תמונה/וידאו ב-https)</label><input class="field sm" id="m-url" dir="ltr" placeholder="https://youtu.be/…"></div><div style="flex:1;align-self:end"><button type="button" class="btn alt sm" id="m-addurl">הוספה</button></div></div>
+    <div class="row"><div style="flex:3"><label class="lb" for="m-url">או קישור: יוטיוב, פייסבוק, אינסטגרם, טיקטוק, ווימאו, או קובץ תמונה/וידאו (הסרטון צריך להיות ציבורי)</label><input class="field sm" id="m-url" dir="ltr" placeholder="https://youtu.be/…"></div><div style="flex:1;align-self:end"><button type="button" class="btn alt sm" id="m-addurl">הוספה</button></div></div>
     <p class="hint" id="m-st" aria-live="polite"></p></div>` : '<p class="hint">אחרי השמירה הראשונה אפשר להוסיף לנושא תמונות וסרטונים.</p>'}
   <div class="acts"><button type="button" class="btn" id="f-save">שמירה</button><button type="button" class="btn alt" id="f-cancel">ביטול</button></div></div>`;
 }
@@ -271,7 +271,7 @@ async function mediaBind(id){
     x.onerror = () => { say(''); toast('ההעלאה נכשלה'); }; x.send(f); };
   document.getElementById('m-addurl').onclick = async () => {
     const u = val('m-url').trim(); if(!u) return;
-    const kind = /youtu|vimeo|\.(mp4|webm|mov)(\?|$)/i.test(u) ? 'video' : 'image';
+    const kind = /youtu|vimeo|facebook\.com|fb\.watch|instagram\.com|tiktok\.com|\.(mp4|webm|mov)(\?|$)/i.test(u) ? 'video' : 'image';
     try { await post(A(`/civic/${id}/media`), {kind, url:u}); document.getElementById('m-url').value = ''; say(kind === 'video' ? 'הסרטון נוסף' : 'התמונה נוספה'); await load(); } catch(err){ toast(err.message); } };
   try { await load(); } catch(err){ box.innerHTML = `<span class="hint">${esc(err.message)}</span>`; }
 }

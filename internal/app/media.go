@@ -7,6 +7,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -106,6 +107,61 @@ func (a *App) topicMedia(r *http.Request, itemID int64) []mediaItem {
 	return out
 }
 
+var fbHost = regexp.MustCompile(`(^|\.)(facebook\.com|fb\.watch|fb\.com)$`)
+var igPost = regexp.MustCompile(`instagram\.com/(?:[A-Za-z0-9_.]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)`)
+var ttVideo = regexp.MustCompile(`tiktok\.com/@[^/]+/video/(\d+)`)
+
+// isSocialVideo: links that are videos even without a file ending
+func isSocialVideo(u *url.URL) bool {
+	h := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	return fbHost.MatchString(h) || strings.HasSuffix(h, "instagram.com") || strings.HasSuffix(h, "tiktok.com") ||
+		strings.Contains(h, "youtu") || strings.HasSuffix(h, "vimeo.com")
+}
+
+// resolveShare follows a short share link (facebook.com/share/..., fb.watch, vm.tiktok.com) to the
+// real post address, which is what the players need. Best effort: on any failure the link stays as is.
+func resolveShare(ctx context.Context, raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	h := strings.ToLower(u.Hostname())
+	short := strings.Contains(u.Path, "/share/") || strings.HasSuffix(h, "fb.watch") || strings.HasPrefix(h, "vm.tiktok.com") || strings.HasPrefix(h, "vt.tiktok.com")
+	if !short {
+		return raw
+	}
+	c := publicHTTP()
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	cur := raw
+	for i := 0; i < 4; i++ {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, cur, nil)
+		req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+		req.Header.Set("Accept-Language", "he,en;q=0.8")
+		res, err := c.Do(req)
+		if err != nil {
+			break
+		}
+		res.Body.Close()
+		loc := res.Header.Get("Location")
+		if res.StatusCode < 300 || res.StatusCode >= 400 || loc == "" {
+			break
+		}
+		next, err := u.Parse(loc)
+		if err != nil || next.Scheme != "https" {
+			break
+		}
+		// facebook sends visitors without a session to the login page with the post in "next"
+		if strings.Contains(next.Path, "/login") {
+			if n := next.Query().Get("next"); strings.HasPrefix(n, "https://") {
+				cur = n
+			}
+			break
+		}
+		cur, u = next.String(), next
+	}
+	return cur
+}
+
 var ytID = regexp.MustCompile(`(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})`)
 var vimeoID = regexp.MustCompile(`vimeo\.com/(?:video/)?(\d+)`)
 
@@ -116,6 +172,15 @@ func videoEmbed(u string) string {
 	}
 	if m := vimeoID.FindStringSubmatch(u); m != nil {
 		return "https://player.vimeo.com/video/" + m[1]
+	}
+	if m := igPost.FindStringSubmatch(u); m != nil {
+		return "https://www.instagram.com/p/" + m[1] + "/embed"
+	}
+	if m := ttVideo.FindStringSubmatch(u); m != nil {
+		return "https://www.tiktok.com/embed/v2/" + m[1]
+	}
+	if p, err := url.Parse(u); err == nil && fbHost.MatchString(strings.TrimPrefix(strings.ToLower(p.Hostname()), "www.")) {
+		return "https://www.facebook.com/plugins/video.php?href=" + url.QueryEscape(u) + "&show_text=false&width=734"
 	}
 	return ""
 }
@@ -166,7 +231,10 @@ func (a *App) admMediaAdd(w http.ResponseWriter, r *http.Request) (any, error) {
 		if err != nil || u.Scheme != "https" || u.Host == "" {
 			return nil, errf(400, "צריך קישור מלא שמתחיל ב-https")
 		}
-		link = u.String()
+		if isSocialVideo(u) {
+			in.Kind = "video"
+		}
+		link = resolveShare(r.Context(), u.String())
 	}
 	var mid int64
 	err := a.DB.QueryRowContext(r.Context(), `insert into topic_media (item_id, kind, url, body, thumb, mime, caption, sort)
