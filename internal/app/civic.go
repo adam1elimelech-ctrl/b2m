@@ -113,6 +113,8 @@ func (a *App) civicRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /admin/api/sync/knesset", a.h(a.adminOnly(a.long(a.admSyncKnesset))))
 	m.HandleFunc("POST /admin/api/sync/radar", a.h(a.adminOnly(a.long(a.admSyncRadar))))
 	m.HandleFunc("POST /admin/api/sync/fill", a.h(a.adminOnly(a.long(a.admFillCities))))
+	m.HandleFunc("POST /admin/api/sync/summaries", a.h(a.adminOnly(a.long(a.admFillSummaries))))
+	m.HandleFunc("GET /admin/api/sync/summaries", a.h(a.adminOnly(a.admSummariesInfo)))
 }
 
 // long lets a handler run for up to four minutes (sync jobs) instead of the usual 15 s / 30 s limits.
@@ -199,10 +201,16 @@ func (a *App) apiCivicList(w http.ResponseWriter, r *http.Request) (any, error) 
 		}
 		add("c.city = ?", canonCity(city))
 	}
+	if q.Get("photo") == "1" {
+		where = append(where, "c.image_url is not null and c.image_url <> ''")
+	}
 	args = append(args, limit+1, offset)
 	order := "case c.color when 'orange' then 0 when 'green' then 1 when 'red' then 2 else 3 end, coalesce(c.source_updated_at, c.created_at) desc, c.id desc"
 	if color == "red" {
 		order = "coalesce(c.decided_at, c.source_updated_at, c.created_at) desc, c.id desc"
+	}
+	if q.Get("order") == "random" {
+		order = "random()"
 	}
 	query := fmt.Sprintf(`select %s, (select v.value from civic_votes v where v.item_id=c.id and v.resident_id::text=$1) as my_vote
 		from civic_items c where %s order by %s limit $%d offset $%d`, civicCols, strings.Join(where, " and "), order, len(args)-1, len(args))
@@ -662,6 +670,11 @@ func (a *App) cronNightly(w http.ResponseWriter, r *http.Request) {
 		out["news_error"] = err.Error()
 	} else {
 		out["news"] = st
+	}
+	if st, err := a.FillSummaries(ctx, 5); err != nil {
+		out["summaries_error"] = err.Error()
+	} else {
+		out["summaries"] = st
 	}
 	writeJSON(w, http.StatusOK, out)
 }

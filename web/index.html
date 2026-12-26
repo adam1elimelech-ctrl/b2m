@@ -295,9 +295,10 @@ async function loadData(){
   const cq = S.guest ? '?city=' + encodeURIComponent(cityName()) : '';
   const jobs = [get('/api/issues' + cq), get('/api/hoods' + cq), get('/api/commitments'), m.business ? get('/api/businesses') : [], m.aid && !S.guest ? get('/api/aid') : [], m.surveys && !S.guest ? get('/api/surveys') : []];
   jobs.push(get('/api/weekly' + cq).catch(() => null));
-  jobs.push(get('/api/civic/summary').catch(() => null), get('/api/civic?kind=city&color=all&limit=20&city=' + encodeURIComponent(cityName())).catch(() => ({items:[]})), get('/api/civic?color=orange&limit=3').catch(() => ({items:[]})), get('/api/civic?kind=&color=open&limit=60').catch(() => ({items:[]})));
+  jobs.push(get('/api/civic/summary').catch(() => null), get('/api/civic?kind=city&color=all&limit=20&city=' + encodeURIComponent(cityName())).catch(() => ({items:[]})), get('/api/civic?color=orange&limit=3').catch(() => ({items:[]})), get('/api/civic?kind=&color=open&photo=1&order=random&limit=50').catch(() => ({items:[]})));
   const [iss, hoods, commit, biz, aid, surveys, week, summary, city, hot, heroPool] = await Promise.all(jobs.map(j => Promise.resolve(j).catch(() => [])));
   Object.assign(S, {issues:iss, hoods, commit, biz, aid, surveys, week, summary, cityItems:(city && city.items) || [], hot:(hot && hot.items) || [], heroPool:(heroPool && heroPool.items) || []});
+  loadHeroLike();
   await loadNotifs();
 }
 async function loadNotifs(){ if(S.guest || !S.me || !S.me.onboarded) return; try { S.notifs = await get('/api/notifications'); } catch(e){} }
@@ -565,6 +566,15 @@ const LS = { get(k, d){ try { const v = JSON.parse(localStorage.getItem(k)); ret
 const SEEN = new Set(LS.get('b2me_seen', []));
 const SAVED = LS.get('b2me_saved', []);
 const LASTV = (() => { const v = LS.get('b2me_lastvisit', 0); LS.set('b2me_lastvisit', Date.now()); return v || Date.now() - 2 * 864e5; })();
+/* מה הקורא אוהב: ניקוד לפי קטגוריה, נשמר במכשיר */
+const CATS = LS.get('b2me_cats', {});
+function likeCat(c, w){ if(!c) return; CATS[c] = Math.round(((CATS[c] || 0) * 0.97 + w) * 100) / 100; LS.set('b2me_cats', CATS); }
+function topCats(n){ return Object.entries(CATS).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]); }
+async function loadHeroLike(){
+  const cats = topCats(2); if(!cats.length){ S.heroLike = []; return; }
+  try { const rs = await Promise.all(cats.map(c => get('/api/civic?kind=&color=open&photo=1&order=random&limit=10&cat=' + encodeURIComponent(c)).catch(() => ({items:[]}))));
+    S.heroLike = rs.flatMap(r => r.items || []); if(S.tab === 'home' && S.step >= 99 && !S.item && !S.issue) render(); } catch(e){ S.heroLike = []; }
+}
 function markSeen(id){ if(SEEN.has(id)) return; SEEN.add(id); LS.set('b2me_seen', [...SEEN].slice(-3000)); }
 function isSaved(id){ return SAVED.some(x => x.id === id); }
 function toggleSaved(i){ const k = SAVED.findIndex(x => x.id === i.id); if(k >= 0) SAVED.splice(k, 1); else SAVED.unshift({id:i.id, title:i.title, color:i.color, at:Date.now()}); LS.set('b2me_saved', SAVED.slice(0, 200)); return k < 0; }
@@ -593,15 +603,18 @@ function savedCard(){
 /* ---------- סליידר תמונות מוביל בראש הבית ---------- */
 const HSL = { i:0, t:null, paused:false, ids:'' };
 function heroItems(){
+  if(HSL.list && HSL.key === (S.heroPool || []).length + ':' + (S.heroLike || []).length) return HSL.list;
   const seen = new Set(), pool = [];
-  [...(S.hot||[]), ...(S.cityItems||[]), ...(S.heroPool||[])].forEach(i => { if(i && !seen.has(i.id) && i.image_url && i.color !== 'red' && i.color !== 'gray'){ seen.add(i.id); pool.push(i); } });
+  [...(S.heroLike||[]), ...(S.heroPool||[]), ...(S.hot||[]), ...(S.cityItems||[])].forEach(i => { if(i && !seen.has(i.id) && i.image_url && i.color !== 'red' && i.color !== 'gray'){ seen.add(i.id); pool.push(i); } });
   const uses = {}; pool.forEach(i => uses[i.image_url] = (uses[i.image_url] || 0) + 1);
-  const ints = (S.me && S.me.interests) || S.interests || [];
-  const score = i => (i.image_url.startsWith('/assets/t/') ? 4 : 0) + (uses[i.image_url] > 1 ? -5 : 0) + (ints.includes(i.category) ? 3 : 0) + (isNew(i) ? 2 : 0) + (SEEN.has(i.id) ? -2 : 0) + (i.color === 'orange' ? 1.5 : 0) + (i.kind === 'city' || i.kind === 'news' ? 1 : 0);
-  pool.sort((a, b) => score(b) - score(a));
-  const out = [], cats = new Set();
-  for(const i of pool){ const c = i.category || i.kind; if(!cats.has(c)){ cats.add(c); out.push(i); } if(out.length >= 7) break; }
-  for(const i of pool){ if(out.length >= 7) break; if(!out.includes(i)) out.push(i); }
+  const ints = [...((S.me && S.me.interests) || S.interests || [])], liked = topCats(3), mx = Math.max(1, ...Object.values(CATS));
+  const score = i => Math.random() * 4 + (i.image_url.startsWith('/assets/t/') ? 2.5 : 0) + (uses[i.image_url] > 1 ? -6 : 0)
+    + (CATS[i.category] ? 4 * CATS[i.category] / mx : 0) + (ints.includes(i.category) ? 2 : 0) + (isNew(i) ? 1.5 : 0) + (SEEN.has(i.id) ? -3 : 0) + (i.color === 'orange' ? 1 : 0);
+  pool.forEach(i => i._s = score(i)); pool.sort((a, b) => b._s - a._s);
+  const out = [], per = {};
+  for(const i of pool){ const c = i.category || i.kind, cap = liked.includes(c) ? 2 : 1; if((per[c] || 0) < cap){ per[c] = (per[c] || 0) + 1; out.push(i); } if(out.length >= 8) break; }
+  for(const i of pool){ if(out.length >= 8) break; if(!out.includes(i)) out.push(i); }
+  HSL.list = out; HSL.key = (S.heroPool || []).length + ':' + (S.heroLike || []).length;
   return out;
 }
 function heroSliderV(){
@@ -937,7 +950,7 @@ async function act(a, v, t){
     case 'tab': S.tab = v; S.issue = null; S.item = null; S.itemData = null; S.letter = null; if(v !== 'verify'){ history.replaceState(null, '', '/app'); } return render();
     case 'open': S.issue = +v; S.item = null; S.letter = null; S.openAnim = true; S.cdraft = ''; render(); return loadDisc('issue:' + v);
     case 'close': S.issue = null; S.letter = null; S.disc = null; return render();
-    case 'item': markSeen(+v); S.item = +v; S.issue = null; S.itemData = null; S.openAnim = true; S.cdraft = ''; render(); { const d = await get('/api/civic/' + v); if(S.item === +v){ S.itemData = d; render(); } } return loadDisc('item:' + v);
+    case 'item': markSeen(+v); S.item = +v; S.issue = null; S.itemData = null; S.openAnim = true; S.cdraft = ''; render(); { const d = await get('/api/civic/' + v); if(S.item === +v){ S.itemData = d; likeCat(d.category, 3); render(); } } return loadDisc('item:' + v);
     case 'isave': { const i = S.itemData; if(!i) return; const on = toggleSaved(i); render(); return toast(on ? 'הנושא נשמר. אפשר למצוא אותו בלשונית שלי' : 'הוסר מהשמורים'); }
     case 'iread': { const i = S.itemData; if(!i) return; if(speak.on){ speak.stop(); t.classList.remove('on'); t.lastChild.textContent = 'הקראה'; return; } speak.read(i); t.classList.add('on'); t.lastChild.textContent = 'עצירה'; return; }
     case 'fsize': if(window.B2ME_A11Y) window.B2ME_A11Y.set('size', +v); return render();
@@ -945,7 +958,7 @@ async function act(a, v, t){
     case 'motion': if(window.B2ME_A11Y) window.B2ME_A11Y.set('still', v === '1'); return render();
     case 'clearlocal': SEEN.clear(); SAVED.length = 0; LS.set('b2me_seen', []); LS.set('b2me_saved', []); render(); return toast('היסטוריית הצפייה והשמורים נמחקו מהמכשיר');
     case 'iclose': speak.stop(); S.item = null; S.itemData = null; S.disc = null; return render();
-    case 'ivote': { const d = await post(`/api/civic/${S.item}/vote`, {value:+v}); if(S.itemData && S.itemData.gap && !d.gap) d.gap = S.itemData.gap; S.itemData = d; const upd = L => L.forEach(x => { if(x.id === d.id) Object.assign(x, d); }); upd(S.nat.items); upd(S.cityItems); upd(S.hot); render(); return toast(+v === 1 ? 'הצבעת בעד. כוחנו באחדותנו!' : +v === -1 ? 'הצבעת נגד. הקול שלך נשמע' : 'נרשם שאתה נמנע'); }
+    case 'ivote': { const d = await post(`/api/civic/${S.item}/vote`, {value:+v}); likeCat(d.category, 5); if(S.itemData && S.itemData.gap && !d.gap) d.gap = S.itemData.gap; S.itemData = d; const upd = L => L.forEach(x => { if(x.id === d.id) Object.assign(x, d); }); upd(S.nat.items); upd(S.cityItems); upd(S.hot); render(); return toast(+v === 1 ? 'הצבעת בעד. כוחנו באחדותנו!' : +v === -1 ? 'הצבעת נגד. הקול שלך נשמע' : 'נרשם שאתה נמנע'); }
     case 'comment': { const body = (document.getElementById('c-body')||{}).value || ''; if(body.trim().length < 2) return toast('כתוב לפחות כמה מילים'); t.disabled = true; await post('/api/comments', {target:v, body}); S.cdraft = ''; await loadDisc(v); if(S.itemData && v === 'item:' + S.itemData.id) S.itemData.comments = (+S.itemData.comments || 0) + 1; return toast('התגובה פורסמה'); }
     case 'report': await post(`/api/comments/${v}/report`); if(S.disc){ const c = S.disc.list.find(x => x.id === +v); if(c) c.reported = true; } render(); return toast('תודה. צוות B2ME יבדוק את התגובה');
     case 'cseg': S.cseg = v; return render();
