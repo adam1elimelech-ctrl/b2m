@@ -525,7 +525,7 @@ html.lang-ar body,html.lang-ar button,html.lang-ar input{font-family:"Noto Sans 
 .civ .cth{position:absolute;top:14px;inset-inline-end:14px;width:92px;height:92px;border-radius:14px;object-fit:cover}
 .civ:has(.cth){min-height:122px;align-content:start}.civ:has(.cth)>.meta,.civ:has(.cth)>h3,.civ:has(.cth)>.sum{margin-inline-end:104px}
 
-.civ.seen h3{color:var(--mut);font-weight:600}
+.civ.is-read h3{color:var(--mut);font-weight:600}.civ .readp{background:transparent;border:1px solid var(--line);color:var(--mut)}
 .civ .seenl{font-size:12px;color:var(--mut);margin-top:-4px}
 .pill.newp{background:var(--coral);color:#fff;font-weight:700}
 .pill.savp{background:var(--sun);color:#3b2a00}
@@ -533,3 +533,9 @@ html.lang-ar body,html.lang-ar button,html.lang-ar input{font-family:"Noto Sans 
 .itools .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;font-size:15px}
 .itools .btn.on{background:var(--mint);border-color:var(--deep2);color:var(--ink)}
 .comfort .lb{margin:12px 0 6px;font-weight:700;font-size:14px}
+
+/* cards never shrink inside the scrolling column (a shrunk card with hidden overflow cut its title and overlapped the next one) */
+.scr>*,.sheet>*{flex-shrink:0}
+.scr>button.card,.scr>.civ,.scr>.iss{height:max-content}
+/* phones: the accessibility and language tabs stay reachable but take less of the screen edge */
+@media(max-width:720px){.a11y-ui{top:46%}.lang-ui{top:calc(46% + 42px)}.a11y-fab,.lang-fab{width:30px;height:38px;opacity:.92}.a11y-fab svg,.lang-fab svg{width:18px;height:18px}.lang-fab small,.lang-fab span{font-size:9px}}
