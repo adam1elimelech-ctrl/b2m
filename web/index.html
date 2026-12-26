@@ -30,6 +30,9 @@
 .hs-g{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 26%,rgba(0,0,0,0) 40%,rgba(4,18,16,.62) 66%,rgba(4,18,16,.93) 100%)}
 .hs-tx{position:absolute;inset:auto 0 0 0;padding:18px 18px 18px;display:flex;flex-direction:column;gap:8px;color:#fff;text-align:start}
 .hs-k{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font:700 12px/1 Rubik,sans-serif;letter-spacing:.02em;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22)}
+.hs-st{display:inline-flex;align-items:center;gap:6px;padding-inline-end:8px;margin-inline-end:2px;border-inline-end:1px solid rgba(255,255,255,.3)}
+.hs-st i{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.25)}
+.hs-st.c-orange i{background:#ff8a2a;box-shadow:0 0 0 0 rgba(255,138,42,.7);animation:hsPulse 1.8s infinite}
 .hs-live{width:8px;height:8px;border-radius:50%;background:#ff5a3c;box-shadow:0 0 0 0 rgba(255,90,60,.7);animation:hsPulse 1.8s infinite}
 @keyframes hsPulse{70%{box-shadow:0 0 0 8px rgba(255,90,60,0)}100%{box-shadow:0 0 0 0 rgba(255,90,60,0)}}
 .hs-h{font:700 clamp(19px,5vw,24px)/1.22 Rubik,sans-serif;text-wrap:balance;text-shadow:0 2px 14px rgba(0,0,0,.45);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -627,7 +630,7 @@ function heroSliderV(){
   <div class="hs-tr" id="hsT">${L.map((i, k) => `<button type="button" class="hs-s${k === HSL.i ? ' on' : ''}" data-a="item" data-v="${i.id}" aria-roledescription="שקופית" aria-label="${k + 1} מתוך ${L.length}: ${esc(i.title)}">
     <img src="${esc(picOf(i))}" alt="" ${k < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
     <span class="hs-g" aria-hidden="true"></span>
-    <span class="hs-tx"><span class="hs-k">${i.color === 'orange' ? '<i class="hs-live"></i>' : ''}${esc(kick(i))}</span><span class="hs-h">${esc(i.title)}</span><span class="hs-c">${isNew(i) ? '<b>חדש</b>' : ''}${i.color === 'orange' ? 'לפני הכרעה · ' : ''}לקרוא ולהצביע <span aria-hidden="true">←</span></span></span>
+    <span class="hs-tx"><span class="hs-k"><span class="hs-st c-${i.color}"><i></i>${i.color === 'orange' ? 'לפני הצבעה סופית' : 'פתוח להצבעה'}</span>${esc(kick(i))}</span><span class="hs-h">${esc(i.title)}</span><span class="hs-c">${isNew(i) ? '<b>חדש</b>' : ''}${i.color === 'orange' ? 'לפני הכרעה · ' : ''}לקרוא ולהצביע <span aria-hidden="true">←</span></span></span>
   </button>`).join('')}</div>
   <div class="hs-nav"><button type="button" class="hs-a" data-hs="prev" aria-label="הקודם">‹</button><button type="button" class="hs-a" data-hs="next" aria-label="הבא">›</button></div>
   </section>`;
@@ -656,12 +659,14 @@ function heroInit(){
     [...tr.children].forEach((e, k) => { const r = e.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if(d < bd){ bd = d; best = k; } });
     if(best !== HSL.i){ HSL.i = best; heroPaint(); }
   }, 90); }, {passive:true});
-  const pause = v => () => { HSL.paused = v; heroPaint(); };
-  sec.addEventListener('pointerenter', pause(true)); sec.addEventListener('pointerleave', pause(false));
-  sec.addEventListener('touchstart', pause(true), {passive:true}); sec.addEventListener('touchend', () => setTimeout(pause(false), 2500), {passive:true});
+  // a mouse resting on it pauses; any touch, click, drag, wheel or key stops the automatic run for the rest of the visit
+  const pause = v => () => { if(HSL.stopped) return; HSL.paused = v; heroPaint(); };
+  const stop = () => { if(HSL.stopped) return; HSL.stopped = true; HSL.paused = true; clearInterval(HSL.t); HSL.t = null; sec.classList.add('still'); heroPaint(); };
+  sec.addEventListener('pointerenter', e => { if(e.pointerType === 'mouse') pause(true)(); }); sec.addEventListener('pointerleave', e => { if(e.pointerType === 'mouse') pause(false)(); });
+  ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => sec.addEventListener(ev, stop, {passive:true}));
   sec.addEventListener('focusin', pause(true)); sec.addEventListener('focusout', pause(false));
   sec.querySelectorAll('[data-hs]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); heroGo(HSL.i + (b.dataset.hs === 'next' ? 1 : -1)); }));
-  if(heroStill()){ sec.classList.add('still'); return; }
+  if(heroStill() || HSL.stopped){ sec.classList.add('still'); return; }
   HSL.t = setInterval(() => { if(!document.querySelector('.hs')){ clearInterval(HSL.t); return; } if(HSL.paused || document.hidden || S.item || S.issue || S.biti.open) return; heroGo(HSL.i + 1); }, 6000);
 }
 function itemCard(i){
