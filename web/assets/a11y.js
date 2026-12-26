@@ -57,6 +57,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); open(false); } }, true);
   document.addEventListener('click', e => { if (!panel.hidden && !ui.contains(e.target)) open(false); });
   paint();
+  window.B2ME_A11Y = { get: () => ({...st}), set: (k, v) => { st[k] = v; save(); } };
   const mount = () => document.body.appendChild(ui);
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 })();

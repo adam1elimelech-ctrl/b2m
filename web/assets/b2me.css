@@ -524,3 +524,12 @@ html.lang-ar body,html.lang-ar button,html.lang-ar input{font-family:"Noto Sans 
 .tmedia small{color:var(--mut);font-size:13px;margin-top:-4px}
 .civ .cth{position:absolute;top:14px;inset-inline-end:14px;width:92px;height:92px;border-radius:14px;object-fit:cover}
 .civ:has(.cth){min-height:122px;align-content:start}.civ:has(.cth)>.meta,.civ:has(.cth)>h3,.civ:has(.cth)>.sum{margin-inline-end:104px}
+
+.civ.seen h3{color:var(--mut);font-weight:600}
+.civ .seenl{font-size:12px;color:var(--mut);margin-top:-4px}
+.pill.newp{background:var(--coral);color:#fff;font-weight:700}
+.pill.savp{background:var(--sun);color:#3b2a00}
+.itools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.itools .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;font-size:15px}
+.itools .btn.on{background:var(--mint);border-color:var(--deep2);color:var(--ink)}
+.comfort .lb{margin:12px 0 6px;font-weight:700;font-size:14px}
