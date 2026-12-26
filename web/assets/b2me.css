@@ -26,7 +26,7 @@ button{cursor:pointer;border:0;background:none}
 .in{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
 .in2{animation:rise .55s .08s cubic-bezier(.2,.8,.2,1) both}
 .in3{animation:rise .55s .16s cubic-bezier(.2,.8,.2,1) both}
-.calm .in,.calm .in2,.calm .in3,.still,.still .sheet{animation:none}
+.calm .in,.calm .in2,.calm .in3,.still,.still .sheet,.still>*{animation:none}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 .onb{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
 .sky{background:var(--deep);color:#fff;padding:22px 22px 0;position:relative}
