@@ -193,8 +193,16 @@
     } catch (e) { status('שגיאה: ' + e.message, 'err'); return { ok: false, error: e.message }; }
   }
 
-  window.addEventListener('message', e => {
-    if (e.origin !== 'https://grok.com' || !e.data || e.data.type !== 'b2me-img') return;
+  window.addEventListener('message', async e => {
+    if (e.origin !== 'https://grok.com' || !e.data) return;
+    if (e.data.type === 'b2me-queue') {
+      await load();
+      const n = Math.min(+e.data.n || 10, 60), skip = new Set(e.data.skip || []);
+      const items = S.items.filter(i => !skip.has(i.id)).slice(0, n).map(i => ({ id: i.id, title: i.title, city: i.city, category: i.category, kind: i.kind, summary: (i.summary || '').slice(0, 260) }));
+      try { e.source.postMessage({ type: 'b2me-queue', items, left: +($('counts').textContent.match(/\d+/) || [0])[0] }, 'https://grok.com'); } catch (_) {}
+      return;
+    }
+    if (e.data.type !== 'b2me-img') return;
     $('link').textContent = 'Grok מחובר ✓';
     receive(e.data.blob, e.data.id, e.data.prompt).then(r => { try { e.source.postMessage({ type: 'b2me-saved', ...r }, 'https://grok.com'); } catch (_) {} });
   });
