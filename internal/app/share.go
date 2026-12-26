@@ -3,7 +3,6 @@ package app
 import (
 	"database/sql"
 	"html/template"
-	"io/fs"
 	"net/http"
 	"strconv"
 	"strings"
@@ -35,6 +34,7 @@ var shareTpl = template.Must(template.New("share").Parse(`<!DOCTYPE html>
 
 func (a *App) shareRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /t/{kind}/{id}", a.sharePage)
+	m.HandleFunc("GET /t/card/{file}", a.serveShareCard)
 }
 
 func clipRunes(s string, n int) string {
@@ -70,13 +70,9 @@ func (a *App) sharePage(w http.ResponseWriter, r *http.Request) {
 		desc = clipRunes(summary.String, 150) + " · מה דעתך? בעד או נגד."
 	}
 	image := "/assets/share-" + color + ".jpg"
-	// a topic with its own photo has a 1200x630 card next to it: name.jpg -> name-share.jpg
-	if card, ok := topicShareCard(photo.String); ok {
-		image = card
-	} else if card := strings.TrimSuffix(photo.String, ".jpg") + "-share.jpg"; photo.String != "" {
-		if _, err := fs.Stat(a.Web, strings.TrimPrefix(card, "/")); err == nil {
-			image = card
-		}
+	// a topic with its own photo: the photo with Biti's panel over it (status, "מה דעתך?", בעד / נגד)
+	if kind == "item" && photo.String != "" && (color == "green" || color == "orange" || color == "red" || color == "gray") {
+		image = shareCardURL(id, color, photo.String)
 	}
 	data := map[string]any{
 		"Title": clipRunes(title, 110),
