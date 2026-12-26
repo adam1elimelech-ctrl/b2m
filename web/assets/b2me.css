@@ -533,3 +533,32 @@ html.lang-ar body,html.lang-ar button,html.lang-ar input{font-family:"Noto Sans 
 .itools .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;font-size:15px}
 .itools .btn.on{background:var(--mint);border-color:var(--deep2);color:var(--ink)}
 .comfort .lb{margin:12px 0 6px;font-weight:700;font-size:14px}
+/* ---------- hero slider: top stories with the headline on the photo ---------- */
+.hs{position:relative;margin:0 -16px 2px;flex:none}
+.hs-tr{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 16px;overscroll-behavior-x:contain}
+.hs-tr::-webkit-scrollbar{display:none}
+.hs-s{all:unset;box-sizing:border-box;cursor:pointer;position:relative;flex:0 0 calc(100% - 32px);aspect-ratio:4/3;max-height:420px;border-radius:22px;overflow:hidden;scroll-snap-align:center;background:#0a2320;box-shadow:0 14px 34px -16px rgba(0,0,0,.55);isolation:isolate;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s}
+.hs-s:not(.on){transform:scale(.955);opacity:.78}
+.hs-s:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.hs-s img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);transition:transform 7s ease-out;z-index:-2}
+.hs-s.on img{transform:scale(1.13)}
+.hs-g{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 26%,rgba(0,0,0,0) 40%,rgba(4,18,16,.62) 66%,rgba(4,18,16,.93) 100%)}
+.hs-tx{position:absolute;inset:auto 0 0 0;padding:18px 18px 18px;display:flex;flex-direction:column;gap:8px;color:#fff;text-align:start}
+.hs-k{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font:700 12px/1 Rubik,sans-serif;letter-spacing:.02em;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22)}
+.hs-live{width:8px;height:8px;border-radius:50%;background:#ff5a3c;box-shadow:0 0 0 0 rgba(255,90,60,.7);animation:hsPulse 1.8s infinite}
+@keyframes hsPulse{70%{box-shadow:0 0 0 8px rgba(255,90,60,0)}100%{box-shadow:0 0 0 0 rgba(255,90,60,0)}}
+.hs-h{font:700 clamp(20px,5.4vw,27px)/1.22 Rubik,sans-serif;text-wrap:balance;text-shadow:0 2px 14px rgba(0,0,0,.45);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hs-c{display:flex;align-items:center;gap:8px;font:600 13.5px/1 Assistant,sans-serif;opacity:.92}
+.hs-c b{background:var(--sun);color:#1c2a29;font:700 11px/1 Rubik,sans-serif;padding:5px 8px;border-radius:7px}
+.hs-bars{position:absolute;z-index:3;top:12px;inset-inline:32px;display:flex;gap:5px;pointer-events:none}
+.hs-bars span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.32);overflow:hidden}
+.hs-bars i{display:block;height:100%;width:0;background:#fff;border-radius:3px}
+.hs-bars .done i{width:100%}
+.hs-bars .on i{animation:hsFill 6s linear forwards}
+.hs.paused .hs-bars .on i,.hs.still .hs-bars .on i{animation-play-state:paused}
+.hs.still .hs-bars .on i{width:100%;animation:none}
+@keyframes hsFill{to{width:100%}}
+.hs-nav{display:none}
+@media(hover:hover) and (min-width:600px){.hs-nav{display:block}.hs-a{position:absolute;top:50%;z-index:3;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;background:rgba(255,255,255,.88);color:#0e4f4a;font:700 24px/1 Rubik,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:0;transition:opacity .25s}.hs:hover .hs-a,.hs-a:focus-visible{opacity:1}.hs-a[data-hs=prev]{inset-inline-start:26px}.hs-a[data-hs=next]{inset-inline-end:26px}}
+@media(min-width:700px){.hs-s{aspect-ratio:16/9}}
+@media(prefers-reduced-motion:reduce){.hs-s img,.hs-s.on img{transform:none;transition:none}.hs-live{animation:none}}

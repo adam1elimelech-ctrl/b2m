@@ -196,9 +196,9 @@ async function loadData(){
   const cq = S.guest ? '?city=' + encodeURIComponent(cityName()) : '';
   const jobs = [get('/api/issues' + cq), get('/api/hoods' + cq), get('/api/commitments'), m.business ? get('/api/businesses') : [], m.aid && !S.guest ? get('/api/aid') : [], m.surveys && !S.guest ? get('/api/surveys') : []];
   jobs.push(get('/api/weekly' + cq).catch(() => null));
-  jobs.push(get('/api/civic/summary').catch(() => null), get('/api/civic?kind=city&color=all&limit=20&city=' + encodeURIComponent(cityName())).catch(() => ({items:[]})), get('/api/civic?color=orange&limit=3').catch(() => ({items:[]})));
-  const [iss, hoods, commit, biz, aid, surveys, week, summary, city, hot] = await Promise.all(jobs.map(j => Promise.resolve(j).catch(() => [])));
-  Object.assign(S, {issues:iss, hoods, commit, biz, aid, surveys, week, summary, cityItems:(city && city.items) || [], hot:(hot && hot.items) || []});
+  jobs.push(get('/api/civic/summary').catch(() => null), get('/api/civic?kind=city&color=all&limit=20&city=' + encodeURIComponent(cityName())).catch(() => ({items:[]})), get('/api/civic?color=orange&limit=3').catch(() => ({items:[]})), get('/api/civic?kind=&color=open&limit=60').catch(() => ({items:[]})));
+  const [iss, hoods, commit, biz, aid, surveys, week, summary, city, hot, heroPool] = await Promise.all(jobs.map(j => Promise.resolve(j).catch(() => [])));
+  Object.assign(S, {issues:iss, hoods, commit, biz, aid, surveys, week, summary, cityItems:(city && city.items) || [], hot:(hot && hot.items) || [], heroPool:(heroPool && heroPool.items) || []});
   await loadNotifs();
 }
 async function loadNotifs(){ if(S.guest || !S.me || !S.me.onboarded) return; try { S.notifs = await get('/api/notifications'); } catch(e){} }
@@ -331,7 +331,7 @@ function homeV(){
   const done = S.issues.filter(i => i.stage >= 3).length;
   if(S.guest) return guestHomeV();
   const stats = [[me.votes,'הצבעות שלך'],[me.letters,'מכתבים שיצרת'],[me.impact_done,'בביצוע מתוך שהצבעת']].filter(x => +x[0] > 0);
-  return `<div class="card hero in"><div class="ring"></div><p class="hslo">${esc(dailySlogan())}</p><h2>${greet()}, ${esc(me.name)}</h2>${stats.length ? `<div class="row">${stats.map(x => `<div><span class="num">${fmt(x[0])}</span><small>${x[1]}</small></div>`).join('')}</div>` : ''}<p>${done ? `${done} נושאים ב${esc(me.hood||'אזור')} כבר בביצוע או בוצעו. כוחנו באחדותנו.` : 'הכוח בידיים שלנו: כל קול מוסיף כוח, וכל הצבעה מקרבת החלטה לביצוע.'}</p></div>
+  return `${heroSliderV()}<div class="card hero in"><div class="ring"></div><p class="hslo">${esc(dailySlogan())}</p><h2>${greet()}, ${esc(me.name)}</h2>${stats.length ? `<div class="row">${stats.map(x => `<div><span class="num">${fmt(x[0])}</span><small>${x[1]}</small></div>`).join('')}</div>` : ''}<p>${done ? `${done} נושאים ב${esc(me.hood||'אזור')} כבר בביצוע או בוצעו. כוחנו באחדותנו.` : 'הכוח בידיים שלנו: כל קול מוסיף כוח, וכל הצבעה מקרבת החלטה לביצוע.'}</p></div>
   ${weekV()}
   ${me.level < 2 ? `<div class="card in2"><b>הקול שלך עוד לא נספר בכוח של השכונה</b><p class="hint" style="margin-top:4px">רמת האימות שלך היא "${LVL[me.level]}". אימות מיקום ב-GPS מהשכונה יספור את הקולות שלך בתוצאה הרשמית.</p><div class="acts"><button type="button" class="btn" data-a="regps">אמת מיקום עכשיו</button></div></div>` : ''}
   ${props.length && me.level >= 1 ? `<div class="card agent in2"><h3><span class="dot"></span>הסוכן שלך הכין ${props.length} ${props.length===1?'פעולה':'פעולות'}</h3>${props.map(i => `<div class="prop"><p>להצביע בעד: ${esc(i.title)}</p><small>${me.interests.includes(i.category) ? 'תואם לתחום "' + esc(i.category) + '" שבחרת' : 'הצבעה פתוחה באזור שלך'}${(+i.yes)+(+i.no) ? ' · ' + pct(i) + '% בעד' : ''}</small><div class="acts"><button type="button" class="btn" data-a="agentok" data-v="${i.id}">אשר והצבע</button><button type="button" class="btn alt" data-a="open" data-v="${i.id}">פרטים</button><button type="button" class="btn alt" data-a="agentno" data-v="${i.id}">לא עכשיו</button></div></div>`).join('')}<p class="hint" style="margin-top:10px">שום דבר לא נשלח ולא נספר בלי האישור שלך.</p></div>` : ''}
@@ -440,7 +440,7 @@ function weekV(){
   ${(d.items||[]).map(it => `<button type="button" class="wki" data-a="wopen" data-v="${it.kind}:${it.id}"><i class="wdot c-${esc(it.color || 'issue')}" aria-hidden="true"></i><span><b>${esc(it.title)}</b><small>${esc(it.note || '')}</small></span></button>`).join('')}</section>`;
 }
 function guestHomeV(){
-  return `<div class="card hero in"><div class="ring"></div><p class="hslo">${esc(dailySlogan())}</p><h2>ברוך הבא ל-B2ME</h2><p>כאן כולנו מחליטים יחד מה קורה סביבנו: בשכונה, בעיר ובמדינה. אפשר לצפות בכל הנושאים עכשיו, ולהצטרף כשתרצה להצביע ולהשפיע.</p><div class="acts"><button type="button" class="btn co" data-a="join">אני חלק מהכוח</button></div></div>
+  return `${heroSliderV()}<div class="card hero in"><div class="ring"></div><p class="hslo">${esc(dailySlogan())}</p><h2>ברוך הבא ל-B2ME</h2><p>כאן כולנו מחליטים יחד מה קורה סביבנו: בשכונה, בעיר ובמדינה. אפשר לצפות בכל הנושאים עכשיו, ולהצטרף כשתרצה להצביע ולהשפיע.</p><div class="acts"><button type="button" class="btn co" data-a="join">אני חלק מהכוח</button></div></div>
   ${weekV()}
   ${S.hot.length ? `<div class="sec in2"><h2>הרגעים האחרונים להשפיע</h2><button type="button" class="lnk" data-a="gonat">לכל הנושאים</button></div>${S.hot.map(itemCard).join('')}` : `<div class="sec in2"><h2>על הפרק בכנסת</h2><button type="button" class="lnk" data-a="tab" data-v="nat">למדינה</button></div><div class="card in2 empty-c"><b>אלפי הצעות חוק, במקום אחד</b><p class="hint">כל הצעות החוק בכנסת מתעדכנות כל לילה מהמאגר הרשמי, עם צבע לכל שלב.</p><div class="acts" style="justify-content:center"><button type="button" class="btn alt" data-a="tab" data-v="nat">לחוקים בכנסת</button></div></div>`}
   ${S.cityItems.length ? `<div class="sec in3"><h2>על הפרק ב${esc(cityName())}</h2><button type="button" class="lnk" data-a="tab" data-v="city">לעיר</button></div>${S.cityItems.filter(i => i.color !== 'red').slice(0,3).map(itemCard).join('')}` : ''}
@@ -490,6 +490,66 @@ function comfortCard(){
 function savedCard(){
   if(!SAVED.length) return '';
   return `<div class="card in2"><h3 style="font-size:17px">נושאים ששמרתי <small class="hint">(${SAVED.length})</small></h3>${SAVED.slice(0, 30).map(x => `<button type="button" class="wki" data-a="item" data-v="${x.id}"><i class="wdot c-${esc(x.color || 'green')}" aria-hidden="true"></i><span><b>${esc(x.title)}</b></span></button>`).join('')}</div>`;
+}
+/* ---------- סליידר תמונות מוביל בראש הבית ---------- */
+const HSL = { i:0, t:null, paused:false, ids:'' };
+function heroItems(){
+  const seen = new Set(), pool = [];
+  [...(S.hot||[]), ...(S.cityItems||[]), ...(S.heroPool||[])].forEach(i => { if(i && !seen.has(i.id) && i.image_url && i.color !== 'red' && i.color !== 'gray'){ seen.add(i.id); pool.push(i); } });
+  const uses = {}; pool.forEach(i => uses[i.image_url] = (uses[i.image_url] || 0) + 1);
+  const ints = (S.me && S.me.interests) || S.interests || [];
+  const score = i => (i.image_url.startsWith('/assets/t/') ? 4 : 0) + (uses[i.image_url] > 1 ? -5 : 0) + (ints.includes(i.category) ? 3 : 0) + (isNew(i) ? 2 : 0) + (SEEN.has(i.id) ? -2 : 0) + (i.color === 'orange' ? 1.5 : 0) + (i.kind === 'city' || i.kind === 'news' ? 1 : 0);
+  pool.sort((a, b) => score(b) - score(a));
+  const out = [], cats = new Set();
+  for(const i of pool){ const c = i.category || i.kind; if(!cats.has(c)){ cats.add(c); out.push(i); } if(out.length >= 7) break; }
+  for(const i of pool){ if(out.length >= 7) break; if(!out.includes(i)) out.push(i); }
+  return out;
+}
+function heroSliderV(){
+  const L = heroItems(); if(L.length < 2) return '';
+  if(HSL.i >= L.length) HSL.i = 0;
+  const kick = i => [i.category, i.kind === 'city' ? (i.city || cityName()) : i.kind === 'news' ? 'חדשות' : i.kind === 'bill' ? 'כנסת' : i.kind === 'gov' ? 'ממשלה' : ''].filter(Boolean).join(' · ');
+  return `<section class="hs in" aria-roledescription="קרוסלה" aria-label="נושאים מובילים" data-ids="${L.map(i => i.id).join(',')}">
+  <div class="hs-bars" aria-hidden="true">${L.map((_, k) => `<span class="${k < HSL.i ? 'done' : k === HSL.i ? 'on' : ''}"><i></i></span>`).join('')}</div>
+  <div class="hs-tr" id="hsT">${L.map((i, k) => `<button type="button" class="hs-s${k === HSL.i ? ' on' : ''}" data-a="item" data-v="${i.id}" aria-roledescription="שקופית" aria-label="${k + 1} מתוך ${L.length}: ${esc(i.title)}">
+    <img src="${esc(picOf(i))}" alt="" ${k < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
+    <span class="hs-g" aria-hidden="true"></span>
+    <span class="hs-tx"><span class="hs-k">${i.color === 'orange' ? '<i class="hs-live"></i>' : ''}${esc(kick(i))}</span><span class="hs-h">${esc(i.title)}</span><span class="hs-c">${isNew(i) ? '<b>חדש</b>' : ''}${i.color === 'orange' ? 'לפני הכרעה · ' : ''}לקרוא ולהצביע <span aria-hidden="true">←</span></span></span>
+  </button>`).join('')}</div>
+  <div class="hs-nav"><button type="button" class="hs-a" data-hs="prev" aria-label="הקודם">‹</button><button type="button" class="hs-a" data-hs="next" aria-label="הבא">›</button></div>
+  </section>`;
+}
+function heroGo(k, smooth){
+  const tr = document.getElementById('hsT'); if(!tr) return;
+  const n = tr.children.length; HSL.i = (k + n) % n;
+  const r = tr.children[HSL.i].getBoundingClientRect(), R = tr.getBoundingClientRect(); tr.scrollBy({left: (r.left + r.width / 2) - (R.left + R.width / 2), behavior: smooth === false ? 'auto' : 'smooth'});
+  heroPaint();
+}
+function heroPaint(){
+  const sec = document.querySelector('.hs'); if(!sec) return;
+  sec.querySelectorAll('.hs-s').forEach((e, k) => e.classList.toggle('on', k === HSL.i));
+  sec.querySelectorAll('.hs-bars span').forEach((e, k) => { e.className = k < HSL.i ? 'done' : k === HSL.i ? 'on' : ''; });
+  sec.classList.toggle('paused', HSL.paused);
+}
+function heroStill(){ return matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-still') || (window.B2ME_A11Y && window.B2ME_A11Y.get && window.B2ME_A11Y.get().still); }
+function heroInit(){
+  clearInterval(HSL.t); HSL.t = null;
+  const sec = document.querySelector('.hs'), tr = document.getElementById('hsT'); if(!sec || !tr) return;
+  if(sec.dataset.ids !== HSL.ids){ HSL.ids = sec.dataset.ids; }
+  requestAnimationFrame(() => heroGo(HSL.i, false));
+  let st;
+  tr.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => {
+    const mid = tr.getBoundingClientRect().left + tr.clientWidth / 2; let best = 0, bd = 1e9;
+    [...tr.children].forEach((e, k) => { const r = e.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if(d < bd){ bd = d; best = k; } });
+    if(best !== HSL.i){ HSL.i = best; heroPaint(); }
+  }, 90); }, {passive:true});
+  const pause = v => () => { HSL.paused = v; heroPaint(); };
+  sec.addEventListener('pointerenter', pause(true)); sec.addEventListener('pointerleave', pause(false));
+  sec.addEventListener('touchstart', pause(true), {passive:true}); sec.addEventListener('touchend', () => setTimeout(pause(false), 2500), {passive:true});
+  sec.addEventListener('focusin', pause(true)); sec.addEventListener('focusout', pause(false));
+  sec.querySelectorAll('[data-hs]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); heroGo(HSL.i + (b.dataset.hs === 'next' ? 1 : -1)); }));
+  if(heroStill()){ sec.classList.add('still'); return; }
+  HSL.t = setInterval(() => { if(!document.querySelector('.hs')){ clearInterval(HSL.t); return; } if(HSL.paused || document.hidden || S.item || S.issue || S.biti.open) return; heroGo(HSL.i + 1); }, 6000);
 }
 function itemCard(i){
   const y = +i.yes, n = +i.no, a = +i.abstain, t = y + n + a;
@@ -719,6 +779,7 @@ function render(){
   else requestAnimationFrame(() => requestAnimationFrame(set));
   S.openAnim = false;
   manageFocus();
+  if(S.step >= 99 && S.tab === 'home') heroInit(); else { clearInterval(HSL.t); HSL.t = null; }
 }
 async function refresh(){ await Promise.all([loadMe(), loadData()]); render(); }
 async function loadVerify(){ try { S.vreq = await get('/api/verify/' + verifyId); } catch(e){ S.vreq = null; } }
