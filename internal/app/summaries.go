@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -65,11 +66,29 @@ func (a *App) FillSummaries(ctx context.Context, batches int) (map[string]any, e
 	rows.Close()
 	written, failed := 0, 0
 	var lastErr string
-	for start := 0; start < len(all); start += sumBatch {
-		end := min(start+sumBatch, len(all))
-		got, err := a.writeSummaries(ctx, all[start:end])
+	var withSrc, plain []sumIn
+	for _, it := range all {
+		if it.SourceURL != "" && (it.Kind == "news" || it.Kind == "city") {
+			withSrc = append(withSrc, it)
+		} else {
+			it.SourceURL = ""
+			plain = append(plain, it)
+		}
+	}
+	var groups [][]sumIn
+	for i := 0; i < len(withSrc); i += 5 {
+		groups = append(groups, withSrc[i:min(i+5, len(withSrc))])
+	}
+	for i := 0; i < len(plain); i += sumBatch {
+		groups = append(groups, plain[i:min(i+sumBatch, len(plain))])
+	}
+	if len(groups) > batches+1 {
+		groups = groups[:batches+1]
+	}
+	for _, grp := range groups {
+		got, err := a.writeSummaries(ctx, grp)
 		if err != nil {
-			failed += end - start
+			failed += len(grp)
 			lastErr = err.Error()
 			if err == errAIBudget {
 				break
@@ -120,9 +139,9 @@ func (a *App) writeSummaries(ctx context.Context, items []sumIn) ([]sumOut, erro
 - לנושא עם source_url: חפש את הכתבה וכתוב לפי מה שכתוב בה בפועל, במילים שלך (בלי ציטוט ארוך).
 - לחוק בלי מקור: הסבר מה החוק המוצע עושה לפי שמו ולפי מה שבסוגריים (למשל "תיקון - ..."), ומה המשמעות המעשית לאזרחים. אם השם לא מספיק כדי להבין את הפרטים, כתוב רק את מה שהשם אומר בבירור.
 - אל תתחיל במילים "הצעת החוק" בכל פעם; גוון. אל תחזור על הכותרת מילה במילה.
-- בלי מרכאות כפולות בתוך הטקסט.
 
-החזר JSON בלבד, מערך: [{"id": <id>, "summary": "<התיאור>"}], אחד לכל נושא, בלי שום טקסט נוסף.
+פורמט התשובה: שורה אחת לכל נושא, בדיוק כך: <id>|||<התיאור>
+בלי מספור, בלי כותרות ובלי שום טקסט נוסף לפני השורות או אחריהן. בראשי תיבות השתמש בסימן ״ (למשל מע״מ).
 
 הנושאים:
 ` + string(list)
@@ -181,18 +200,20 @@ func (a *App) askSummaries(ctx context.Context, body map[string]any, retry bool)
 			text.WriteString(c.Text)
 		}
 	}
-	t := text.String()
 	var got []sumOut
-	if m := jsonArrayRe.FindString(t); m != "" && json.Unmarshal([]byte(m), &got) == nil {
-		return got, nil
-	}
-	if s := strings.Index(t, "["); s >= 0 {
-		b := t[s:]
-		for e := strings.LastIndex(b, "}"); e > 0; e = strings.LastIndex(b[:e], "}") {
-			if json.Unmarshal([]byte(b[:e+1]+"]"), &got) == nil {
-				return got, nil
-			}
+	for _, line := range strings.Split(text.String(), "\n") {
+		k := strings.Index(line, "|||")
+		if k <= 0 {
+			continue
 		}
+		id, err := strconv.ParseInt(strings.Trim(strings.TrimSpace(line[:k]), "*-#. "), 10, 64)
+		if err != nil {
+			continue
+		}
+		got = append(got, sumOut{ID: id, Summary: strings.Trim(strings.TrimSpace(line[k+3:]), "\"")})
+	}
+	if len(got) > 0 {
+		return got, nil
 	}
 	return nil, fmt.Errorf("summaries: no JSON in answer")
 }
